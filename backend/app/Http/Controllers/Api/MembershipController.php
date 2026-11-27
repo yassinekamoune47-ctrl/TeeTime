@@ -365,7 +365,7 @@ class MembershipController extends Controller
 
         $req->update(['status' => $status]);
 
-        return $this->successResponse($req->load(['user', 'membership.club'])->toRequestDto(), "Request {$status}");
+        return $this->successResponse($req->load(['user', 'membership.club'])->toRequestDto(), 'Membership request updated');
     }
 
     private function isAdmin($user): bool

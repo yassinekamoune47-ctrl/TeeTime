@@ -27,3 +27,17 @@ test('Moroccan input uses the correct offset and handles clock changes', () => {
   assert.equal(moroccoInputTimestamp('2027-02-07T02:30', zone), Date.parse('2027-02-07T02:30Z'));
   assert.ok(Number.isNaN(moroccoInputTimestamp('2027-03-14T02:30', zone)));
 });
+
+test('APEX form dates use Casablanca time without device timezone settings', () => {
+  const zone = { until: Date.parse('2028-01-01'), transitions: [
+    [0, 3_600_000], [Date.parse('2027-02-07T02:00Z'), 0], [Date.parse('2027-03-14T02:00Z'), 3_600_000],
+  ] };
+  const opens = moroccoInputTimestamp('2026-12-04T12:00', zone);
+  const closes = moroccoInputTimestamp('2027-01-15T18:00', zone);
+  assert.equal(new Date(opens).toISOString(), '2026-12-04T11:00:00.000Z');
+  assert.equal(new Date(closes).toISOString(), '2027-01-15T17:00:00.000Z');
+  assert.equal(moroccoDateTime(new Date(opens).toISOString(), true, zone), '2026-12-04T12:00');
+  assert.equal(moroccoDateTime(new Date(closes).toISOString(), true, zone), '2027-01-15T18:00');
+  assert.equal(moroccoInputTimestamp('2027-02-07T02:30', zone), Date.parse('2027-02-07T02:30Z'));
+  assert.ok(Number.isNaN(moroccoInputTimestamp('2027-03-14T02:30', zone)));
+});

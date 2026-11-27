@@ -1,0 +1,10 @@
+﻿{"role":"PLAYER","session":200}
+{"role":"PLAYER","target":"/dashboard","path":"/dashboard","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/my-reservations","path":"/my-reservations","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/my-clubs","path":"/my-clubs","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/orders","path":"/orders","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/my-registrations","path":"/my-registrations","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/my-campus","path":"/my-campus","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/notifications","path":"/notifications","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"PLAYER","target":"/profile","path":"/profile","content":0,"ready":"complete","overflow":false,"exceptions":[]}
+{"role":"ADMIN_APEX","session":401}

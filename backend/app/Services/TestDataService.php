@@ -125,6 +125,9 @@ class TestDataService
                 }
             }
             foreach ($this->related($type, $row, $graph, $lock) as [$childType, $childId]) {
+                if (in_array($type, ['users', 'guests'], true) && in_array($childType, TournamentDeletionService::CHILDREN, true)) {
+                    $blockers[] = ParticipantDeletionService::HISTORY_BLOCKER;
+                }
                 $child = $byRecord->get($this->key($childType, $childId));
                 $selected = $child !== null;
                 $dependencies[] = ['parentType' => $type, 'parentId' => $id, 'type' => $childType, 'id' => $childId, 'selected' => $selected];

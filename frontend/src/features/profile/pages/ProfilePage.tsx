@@ -23,12 +23,6 @@ export default function ProfilePage() {
     { id: 'settings', label: t('profile.tabs.settings'), icon: Settings },
   ];
 
-//   const roleLabel: Record<string, string> = {
-//     PLAYER: 'Player',
-//     MANAGER: 'Manager',
-//     ADMIN: 'Admin',
-//   };
-
   return (
     <div className="flex flex-col gap-6">
       {user?.role === 'PLAYER' && <Link to="/my-registrations" className="self-start rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-brand-green hover:bg-muted">
@@ -39,7 +33,7 @@ export default function ProfilePage() {
           <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/20 blur-3xl" />
           <div className="relative space-y-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary"><Sparkles size={15} /> APEX NETWORK</div>
-            <h1 className="font-serif text-3xl font-bold sm:text-4xl">{t('profile.tabs.profile')}</h1>
+            <h1 className="hero-title">{t('profile.tabs.profile')}</h1>
             <p className="text-sm text-white/70">{user.firstName} {user.lastName}</p>
           </div>
         </section>
@@ -48,7 +42,7 @@ export default function ProfilePage() {
       <div className={`flex ${isDesktop ? 'flex-row' : 'flex-col'} gap-6`}>
         {/* Sidebar / Top buttons */}
         {isDesktop ? (
-          <aside className={`flex w-56 shrink-0 flex-col gap-1 border p-3 ${isApex ? 'rounded-2xl border-white/70 bg-white/90 dark:border-border dark:bg-card shadow-lg shadow-secondary/5' : 'rounded-lg border-border bg-surface'}`}>
+          <aside className={`flex w-56 shrink-0 flex-col gap-1 border p-3 ${isApex ? 'rounded-2xl border-border bg-card shadow-panel' : 'rounded-lg border-border bg-surface'}`}>
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -94,7 +88,7 @@ export default function ProfilePage() {
         )}
 
         {/* Content */}
-        <div className={`min-w-0 flex-1 border p-4 sm:p-6 ${isApex ? 'rounded-2xl border-border bg-card shadow-lg shadow-secondary/5' : 'rounded-lg border-border bg-surface'}`}>
+        <div className={`min-w-0 flex-1 border p-4 sm:p-6 ${isApex ? 'rounded-2xl border-border bg-card shadow-panel' : 'rounded-lg border-border bg-surface'}`}>
           {activeTab === 'profile' && <ProfileTab />}
           {activeTab === 'security' && <SecurityTab />}
           {activeTab === 'settings' && <SettingsTab />}

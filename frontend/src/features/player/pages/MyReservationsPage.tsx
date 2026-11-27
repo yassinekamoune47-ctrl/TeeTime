@@ -174,7 +174,7 @@ export default function MyReservationsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <img src={openReservation.clubLogo} alt={openReservation.clubName} className="h-16 w-16 rounded-full border-2 border-primary object-cover" />
         <div className="flex flex-col gap-1">
-          <h2 className="font-serif text-xl font-bold text-brand-green">{openReservation.clubName}</h2>
+          <h2 className="section-title text-brand-green">{openReservation.clubName}</h2>
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MapPin size={14} className="text-primary" />
             <span>{openReservation.courseName}</span>
@@ -231,7 +231,7 @@ export default function MyReservationsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif text-2xl font-bold text-brand-green">{t('reservations.title')}</h1>
+      <h1 className="page-title text-brand-green">{t('reservations.title')}</h1>
 
       {/* Search bar */}
       <div className="flex flex-row justify-between gap-2">

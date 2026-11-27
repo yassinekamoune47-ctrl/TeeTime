@@ -7,22 +7,22 @@ use Illuminate\Http\JsonResponse;
 
 trait ApiResponseTrait
 {
-    protected function successResponse($data = null, string $message = 'Success', int $statusCode = 200, array $extra = []): JsonResponse
+    protected function successResponse($data = null, string $message = 'Succès', int $statusCode = 200, array $extra = []): JsonResponse
     {
         return response()->json(array_merge([
             'success' => true,
-            'message' => $message,
+            'message' => __($message),
             'data' => $data,
         ], $extra), $statusCode);
     }
 
-    protected function paginatedResponse(array $data, int $total, int $page, int $size, string $message = 'Success'): JsonResponse
+    protected function paginatedResponse(array $data, int $total, int $page, int $size, string $message = 'Succès'): JsonResponse
     {
         $hasMore = (($page + 1) * $size) < $total;
 
         return response()->json([
             'success' => true,
-            'message' => $message,
+            'message' => __($message),
             'length' => count($data),
             'data' => [
                 'content' => $data,
@@ -35,8 +35,9 @@ trait ApiResponseTrait
         ]);
     }
 
-    protected function errorResponse(string $message = 'Error', int $statusCode = 400, $errors = null): JsonResponse
+    protected function errorResponse(string $message = 'Erreur', int $statusCode = 400, $errors = null): JsonResponse
     {
+        $message = __($message);
         $public = $statusCode < 500 && SafeErrors::isPublicText($message);
 
         return response()->json([

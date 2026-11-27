@@ -1,10 +1,13 @@
 {
   "nav": {
-    "Reservations": "Reservations",
+    "Reservations": "Réservations",
     "Memberships": "Adhésions",
     "Tournaments": "Tournois",
-    "shop": "Boutique"
+    "shop": "Boutique",
+    "primary": "Navigation principale"
   },
+  "menuOpen": "Ouvrir le menu",
+  "menuClose": "Fermer le menu",
   "auth": {
     "login": "Espace membre",
     "register": "Créer un compte",
@@ -13,8 +16,9 @@
   },
   "hero": {
     "eyebrow": "TeeTime Executive · Maroc",
-    "title": "Réservez votre tee time en quelques clics",
+    "title": "Réservez votre départ en quelques clics",
     "tagline": "Réservez les plus beaux parcours du Maroc, gérez vos adhésions et équipez-vous auprès de nos clubs partenaires — dans un seul espace pensé pour les golfeurs exigeants.",
+    "tournamentsTagline": "Découvrez les prochains tournois de golf et retrouvez vos inscriptions dans votre espace joueur.",
     "cta": "Réserver",
     "secondaryCta": "Découvrir les adhésions",
     "scroll": "Faites défiler"
@@ -56,7 +60,7 @@
       "subtitle": "Des fairways signés par les plus grands architectes, à réserver en quelques clics.",
       "viewAll": "Explorer les clubs",
       "courseCount": "{{count}} parcours",
-      "greenFee": "Green fee dès",
+      "greenFee": "Droit de jeu à partir de",
       "discover": "Découvrir le club",
       "error": "Impossible de charger les clubs pour le moment."
     },

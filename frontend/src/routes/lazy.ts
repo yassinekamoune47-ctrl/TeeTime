@@ -74,24 +74,8 @@ const lazyMyCampus = () =>
   import('@/features/player/pages/MyCampusPage').then((m) => ({ Component: m.default }));
 
 
-// Manager
-const lazyMyClub = () =>
-  import('@/features/manager/pages/MyClubPage').then((m) => ({ Component: m.default }));
-
-const lazyPlanning = () =>
-  import('@/features/manager/pages/PlanningPage').then((m) => ({ Component: m.default }));
-
-const lazyRequests = () =>
-  import('@/features/manager/pages/RequestsPage').then((m) => ({ Component: m.default }));
-
-const lazyMembers = () =>
-  import('@/features/manager/pages/MembersPage').then((m) => ({ Component: m.default }));
-
 const lazyManageTournaments = () =>
   import('@/features/manager/pages/ManageTournamentsPage').then((m) => ({ Component: m.default }));
-
-const lazyPackages = () =>
-  import('@/features/manager/pages/PackagesPage').then((m) => ({ Component: m.default }));
 
 // Admin
 const lazyUsers = () =>
@@ -120,8 +104,10 @@ export const shopDetail = { lazy: lazyShopDetail };
 export const login = { lazy: lazyLogin };
 export const mfaVerification = { lazy: lazyMfaVerification };
 export const register = { lazy: lazyRegister };
-export const forgotPassword = { lazy: lazyPlaceholder };
-export const resetPassword = { lazy: lazyPlaceholder };
+const lazyPasswordRecovery = () =>
+  import('@/features/auth/pages/PasswordRecoveryPage').then(m => ({ Component: m.default }));
+export const forgotPassword = { lazy: lazyPasswordRecovery };
+export const resetPassword = { lazy: lazyPasswordRecovery };
 export const verifyEmail = { lazy: lazyPlaceholder };
 
 // ─── shared ───
@@ -138,13 +124,7 @@ export const myOrders = { lazy: lazyMyOrders };
 export const myCampus = { lazy: lazyMyCampus };
 export const orderPayment = { lazy: lazyOrderPayment };
 
-// ─── Manager ───
-export const myClub = { lazy: lazyMyClub };
-export const planning = { lazy: lazyPlanning };
-export const requests = { lazy: lazyRequests };
-export const members = { lazy: lazyMembers };
 export const manageTournaments = { lazy: lazyManageTournaments };
-export const packages = { lazy: lazyPackages };
 
 // ─── Admin ───
 export const users = { lazy: lazyUsers };
@@ -157,15 +137,19 @@ export const forbidden = { lazy: lazyPlaceholder };
 export const notFound = { lazy: lazyPlaceholder };
 
 export const tournaments = { lazy: lazyTournaments };
+export const tournamentDetails = { lazy: () => import('@/features/tournaments/pages/TournamentDetailsPage').then(m => ({ Component: m.default })) };
 export const myRegistrations = { lazy: () => import('@/features/tournaments/pages/MyRegistrationsPage').then(m => ({ Component: m.default })) };
 export const tournamentParticipants = { lazy: () => import('@/features/tournaments/pages/TournamentParticipantsPage').then(m => ({ Component: m.default })) };
-export const apexPlayers = { lazy: () => import('@/features/tournaments/pages/ApexPlayersPage').then(m => ({ Component: m.default })) };
 
 export const memberships = { lazy: lazyMemberships };
 
 export const membershipPayment = { lazy: lazyMembershipPayment };
 
 export const competitionAdmin = { lazy: () => import('@/features/tournaments/pages/CompetitionAdminPage').then(m => ({ Component: m.default })) };
+export const scorekeeper = { lazy: () => import('@/features/tournaments/pages/ScorekeeperPage').then(m => ({ Component: m.default })) };
 export const testData = { lazy: () => import('@/features/admin/pages/TestDataPage').then(m => ({ Component: m.default })) };
 
 export const adminPlanning = { lazy: () => import('@/features/admin/pages/AdminPlanningPage').then(m => ({ Component: m.default })) };
+
+export const audit = { lazy: () => import('@/features/admin/pages/AuditPage').then(module => ({ Component: module.default })) };
+export const sessionSettings = { lazy: () => import('@/features/admin/pages/SessionSettingsPage').then(module => ({ Component: module.default })) };

@@ -15,6 +15,10 @@ class LeCercleController extends Controller
 
     public function store(Request $request, LeCercleService $cercle): JsonResponse
     {
+        if (! LeCercleService::enabled()) {
+            return $this->errorResponse('Les inscriptions au Cercle sont indisponibles.', 404);
+        }
+
         $validated = $request->validate(['email' => 'required|email|max:255']);
         $email = strtolower(trim($validated['email']));
         $user = $request->user('sanctum');

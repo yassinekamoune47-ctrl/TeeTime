@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\PublicApiException;
+use App\Services\RegistrationPayments;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -111,6 +112,7 @@ class Tournament extends Model
             'date' => 'datetime',
             'registration_opens_at' => 'datetime',
             'registration_closes_at' => 'datetime',
+            'handicaps_frozen_at' => 'datetime',
             'entry_fee' => 'decimal:2',
             'max_participants' => 'integer',
             'current_participants' => 'integer',
@@ -154,7 +156,15 @@ class Tournament extends Model
 
     public function confirmedRegistrations(): HasMany
     {
-        return $this->registrations()->where('status', 'CONFIRMED');
+        $registrations = $this->registrations()->where('status', 'CONFIRMED');
+        RegistrationPayments::settled($registrations->getQuery());
+
+        return $registrations;
+    }
+
+    public function activeRegistrations(): HasMany
+    {
+        return $this->registrations()->whereNotNull('active_key');
     }
 
     public function competitionEntries(): HasMany
@@ -205,7 +215,8 @@ class Tournament extends Model
                 ->where(fn (Builder $capacity) => $capacity
                     ->where(fn (Builder $legacy) => $legacy->legacy()
                         ->where(fn (Builder $places) => $places->whereNull('max_participants')
-                            ->orWhereRaw('max_participants > (SELECT COUNT(*) FROM registrations WHERE tournament_id = tournaments.id AND status = ?)', ['CONFIRMED'])))
+                            ->orWhere('max_participants', '>', RegistrationPayments::settled(TournamentRegistration::query()
+                                ->selectRaw('COUNT(*)')->whereColumn('registrations.tournament_id', 'tournaments.id')->where('status', 'CONFIRMED')))))
                     ->orWhere(fn (Builder $managed) => $managed->whereNotNull('competition_format')
                         ->whereRaw('max_participants > (SELECT COUNT(*) FROM competition_entries WHERE tournament_id = tournaments.id AND status = ?)', ['CONFIRMED'])));
         } elseif ($view === 'upcoming') {
@@ -253,12 +264,16 @@ class Tournament extends Model
     {
         $count = (int) ($this->confirmed_competition_entries_count ?? $this->competitionEntries()->where('status', 'CONFIRMED')->count());
         $remaining = max(0, $this->max_participants - $count);
-        $entry = $details && $viewer ? $this->competitionEntries()->with(['user', 'tournament'])->where('user_id', $viewer->id)->first() : null;
+        $entry = $details && $viewer ? $this->competitionEntries()->with(['user', 'tournament'])
+            ->where('user_id', $viewer->id)->latest('id')->first() : null;
+        $entryStatus = $entry?->status ?? $this->viewer_competition_entry_status;
         $rules = $this->competition_rules;
         $canWait = $rules['waitlist'] && $remaining === 0;
         $windowOpen = $this->competitionWindowOpen();
         $activePlayer = $viewer?->normalizedRole() === User::ROLE_PLAYER && $viewer->status === 'ACTIVE';
-        $venueAvailable = ! $details || ! $activePlayer || ! $windowOpen || $this->competitionVenueAvailable();
+        $venueAvailable = ! $activePlayer || ! $windowOpen || $this->competitionVenueAvailable();
+        $canRegister = $windowOpen && $venueAvailable && ($remaining > 0 || $canWait)
+            && in_array($entryStatus, [null, 'CANCELLED'], true) && $activePlayer;
 
         return [
             'id' => (string) $this->id,
@@ -278,24 +293,38 @@ class Tournament extends Model
             'maxParticipants' => $this->max_participants,
             'registrationOpensAt' => $this->registration_opens_at?->toISOString(),
             'registrationClosesAt' => $this->registration_closes_at?->toISOString(),
+            'localSchedule' => $this->localSchedule(),
             'registeredCount' => $count,
             'remainingPlaces' => $remaining,
             'registrationOpen' => $windowOpen,
-            'canRegister' => $windowOpen && $venueAvailable && ($remaining > 0 || $canWait) && $entry === null && $activePlayer,
+            'isRegistered' => $entryStatus === 'CONFIRMED',
+            'canRegister' => $canRegister,
             'registrationBlockReason' => match (true) {
-                ! $windowOpen => 'Les inscriptions sont fermées.',
+                ! $windowOpen => $this->windowBlockReason() ?? 'Les inscriptions sont fermées.',
                 ! $venueAvailable => 'Le parcours du tournoi est indisponible.',
+                $remaining === 0 && ! $canWait => 'Le tournoi est complet.',
                 default => null,
             },
             'configurationIncomplete' => false,
             'nextStatuses' => [],
             'rules' => $rules,
-            'entry' => $entry?->toEntryDto(),
+            'entry' => $canRegister && $entryStatus === 'CANCELLED' ? null : $entry?->toEntryDto(),
             'groups' => $details && $this->competition_state !== 'CANCELLED'
-                ? array_map(fn ($group) => array_diff_key($group, ['entryIds' => true]) + [
+                ? array_map(fn ($group) => array_intersect_key($group, array_flip(['round', 'time', 'hole', 'size'])) + [
                     'assigned' => $entry !== null && in_array($entry->id, $group['entryIds'], true),
                 ], $this->competition_groups ?? []) : [],
             'results' => $details && $this->status === self::STATUS_RESULTATS_PUBLIES ? ($this->competition_results ?? []) : [],
+        ];
+    }
+
+    private function localSchedule(): array
+    {
+        $zone = \App\Services\TournamentTimeZone::NAME;
+
+        return [
+            'date' => $this->date?->copy()->setTimezone($zone)->toIso8601String(),
+            'registrationOpensAt' => $this->registration_opens_at?->copy()->setTimezone($zone)->toIso8601String(),
+            'registrationClosesAt' => $this->registration_closes_at?->copy()->setTimezone($zone)->toIso8601String(),
         ];
     }
 
@@ -348,10 +377,10 @@ class Tournament extends Model
         if ($issues = $this->configurationIssues()) {
             return 'Configuration incomplète. '.implode(' ', $issues);
         }
-        if ($this->status !== self::STATUS_INSCRIPTIONS_OUVERTES) {
+        $now = now();
+        if (! in_array($this->status, [self::STATUS_A_VENIR, self::STATUS_INSCRIPTIONS_OUVERTES], true)) {
             return 'Les inscriptions ne sont pas ouvertes.';
         }
-        $now = now();
         if ($now->lt($this->registration_opens_at)) {
             return 'La période d’inscription n’a pas commencé.';
         }
@@ -359,7 +388,23 @@ class Tournament extends Model
             return 'La période d’inscription est terminée.';
         }
 
-        return null;
+        return $this->status === self::STATUS_A_VENIR
+            ? 'L’administration n’a pas encore ouvert les inscriptions.'
+            : null;
+    }
+
+    public function registrationHasClosed(): bool
+    {
+        return $this->status === self::STATUS_INSCRIPTIONS_FERMEES
+            || ($this->status === self::STATUS_INSCRIPTIONS_OUVERTES && $this->registration_closes_at?->lte(now()));
+    }
+
+    public function canAddLateParticipant(): bool
+    {
+        return $this->registrationHasClosed()
+            && $this->date?->isFuture()
+            && ($this->competition_format === null || $this->competition_state === 'PUBLISHED')
+            && $this->configurationIssues() === [];
     }
 
     public function toTournamentDto(?User $viewer = null): array
@@ -375,7 +420,10 @@ class Tournament extends Model
         $issues = $this->configurationIssues();
         $count = $this->confirmed_registrations_count ?? $this->confirmedRegistrations()->count();
         $remaining = $this->max_participants === null ? null : max(0, $this->max_participants - $count);
-        $reason = $this->windowBlockReason();
+        $isRegistered = $viewer?->normalizedRole() === User::ROLE_PLAYER
+            && ($this->viewer_is_registered ?? $this->activeRegistrations()->where('user_id', $viewer->id)->exists());
+        $windowReason = $this->windowBlockReason();
+        $reason = $windowReason;
         if ($reason === null && $remaining === 0) {
             $reason = 'Le tournoi est complet.';
         }
@@ -385,7 +433,7 @@ class Tournament extends Model
             $reason = 'Un compte joueur actif est requis.';
         } elseif ($reason === null && ! \App\Services\RegistrationService::validHandicap($viewer->getRawOriginal('current_handicap'))) {
             $reason = 'Complétez votre handicap (0 à 18, une décimale maximum) avant de vous inscrire.';
-        } elseif ($reason === null && ($this->viewer_is_registered ?? $this->confirmedRegistrations()->where('user_id', $viewer->id)->exists())) {
+        } elseif ($reason === null && $isRegistered) {
             $reason = 'Vous êtes déjà inscrit à ce tournoi.';
         }
 
@@ -405,14 +453,17 @@ class Tournament extends Model
             'maxParticipants' => $this->max_participants,
             'registrationOpensAt' => $this->registration_opens_at?->toISOString(),
             'registrationClosesAt' => $this->registration_closes_at?->toISOString(),
+            'localSchedule' => $this->localSchedule(),
             'registeredCount' => (int) $count,
             'remainingPlaces' => $remaining,
+            'isRegistered' => $isRegistered,
             'canRegister' => $reason === null,
             'registrationBlockReason' => $reason,
             'configurationIncomplete' => $issues !== [],
             'configurationIssues' => array_values($issues),
             'catalogStatus' => $this->catalogStatus(),
-            'registrationOpen' => $this->windowBlockReason() === null,
+            'registrationOpen' => $windowReason === null,
+            'canAddLateParticipant' => $viewer?->isAdmin() && $viewer->isActive() && $this->canAddLateParticipant(),
             'nextStatuses' => $nextStatuses,
             'registrationReopenBlockReason' => $viewer?->isAdmin() ? $reopenBlockReason : null,
         ];

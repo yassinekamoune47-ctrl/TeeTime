@@ -88,7 +88,7 @@ class NotificationController extends Controller
             $user->userNotifications()->where('is_read', false)->update(['is_read' => true]);
         });
 
-        return $this->successResponse('All notifications marked as read');
+        return $this->successResponse(__('All notifications marked as read'));
     }
 
     private function inbox(User $user): Builder

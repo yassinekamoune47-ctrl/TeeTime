@@ -585,8 +585,6 @@ class ApiIntegrationTest extends TestCase
 
         $slot = TimeSlot::where('status', 'OPEN')->whereDoesntHave('reservations')->orderBy('start_time')->firstOrFail();
 
-        $slot = \App\Models\TimeSlot::where('status', 'OPEN')->orderBy('start_time')->firstOrFail();
-
         $date = $slot->start_time->toDateString();
 
         $response = $this->actingAs($player)->postJson('/api/reservations/add', [
@@ -1540,6 +1538,28 @@ class ApiIntegrationTest extends TestCase
             collect($response->json('data.recentReservations'))->pluck('id')->all());
     }
 
+    public function test_legacy_manager_creation_is_no_longer_available_to_admins(): void
+    {
+        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+
+        $this->actingAs($admin)->postJson('/api/users/add-manager', [
+            'email' => 'new-manager@example.test',
+            'password' => 'password123',
+        ])->assertNotFound();
+        $this->assertDatabaseMissing('users', ['email' => 'new-manager@example.test']);
+    }
+
+    public function test_existing_club_owner_keeps_legacy_dashboard_access(): void
+    {
+        $owner = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+
+        $this->actingAs($owner)->getJson('/api/dashboard/manager')->assertOk();
+        $this->actingAs($admin)->getJson('/api/dashboard/manager')->assertOk();
+        $this->actingAs($player)->getJson('/api/dashboard/manager')->assertForbidden();
+    }
+
     public function test_player_dashboard_is_forbidden_for_non_players(): void
     {
         $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
@@ -1784,8 +1804,8 @@ class ApiIntegrationTest extends TestCase
             'reservationDate' => $date,
             'startTime' => "{$date} 10:00:00",
             'numberOfPlayers' => 2,
-        ])->assertStatus(422)
-            ->assertJsonPath('message', 'No tee time is published for this course on the selected date');
+        ], ['Accept-Language' => 'fr'])->assertStatus(422)
+            ->assertJsonPath('message', 'Aucun départ n’est publié pour ce parcours à la date sélectionnée.');
     }
 
     public function test_player_cannot_book_a_past_date(): void
@@ -1823,8 +1843,8 @@ class ApiIntegrationTest extends TestCase
                 'reservationDate' => $slot->start_time->toDateString(),
                 'startTime' => $slot->start_time->format('Y-m-d H:i:s'),
                 'numberOfPlayers' => 1,
-            ])->assertStatus(422)
-                ->assertJsonPath('message', 'This tee time is fully booked');
+            ], ['Accept-Language' => 'fr'])->assertStatus(422)
+                ->assertJsonPath('message', 'Ce départ est complet.');
     }
 
     public function test_manager_cannot_publish_a_tee_time_outside_the_schedule(): void
@@ -1863,8 +1883,8 @@ class ApiIntegrationTest extends TestCase
             'courseId' => $course->id,
             'startTime' => $date->copy()->setTime(9, 30)->format('Y-m-d H:i:s'),
             'endTime' => $date->copy()->setTime(11, 30)->format('Y-m-d H:i:s'),
-        ])->assertStatus(422)
-            ->assertJsonPath('message', 'A tee time already exists at that time');
+        ], ['Accept-Language' => 'fr'])->assertStatus(422)
+            ->assertJsonPath('message', 'Un départ existe déjà à cette heure.');
 
         $this->assertContains(
             $date->toDateString(),

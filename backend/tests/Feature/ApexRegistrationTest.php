@@ -71,6 +71,33 @@ class ApexRegistrationTest extends TestCase
             ->assertCreated()->json('data.id');
     }
 
+    public function test_admin_can_filter_accounts_and_read_both_registration_histories(): void
+    {
+        $this->other->update(['role' => 'ROLE_PLAYER']);
+        $keeper = $this->user(User::ROLE_SCOREKEEPER, 'Marker', 8);
+        $legacy = $this->user(User::ROLE_MANAGER, 'Legacy', null);
+        $tournament = $this->tournament();
+        $registration = $this->register($tournament);
+        $unrelated = $this->register($tournament, $this->other);
+        $competition = $this->tournament(['name' => 'Competition']);
+        $entry = $competition->competitionEntries()->create([
+            'user_id' => $this->player->id, 'reference' => (string) \Illuminate\Support\Str::ulid(),
+            'status' => 'CANCELLED', 'handicap' => 9, 'category' => 'FIRST_SERIES',
+        ]);
+        $path = "/api/users/{$this->player->id}/registration-history";
+        $this->getJson($path)->assertForbidden();
+        $this->actingAs($keeper)->getJson($path)->assertForbidden();
+        $this->actingAs($this->admin);
+        $this->postJson('/api/users/all')->assertOk()->assertJsonFragment(['id' => (string) $legacy->id]);
+        $this->postJson('/api/users/all', ['role' => 'ROLE_PLAYER'])->assertOk()->assertJsonCount(2, 'data');
+        $this->postJson('/api/users/all', ['role' => 'SCOREKEEPER'])->assertOk()->assertJsonPath('data.0.id', (string) $keeper->id);
+        $this->postJson('/api/users/all', ['role' => 'ADMIN'])->assertOk()->assertJsonPath('data.0.id', (string) $this->admin->id);
+        $this->getJson($path)->assertOk()->assertJsonCount(2, 'data.data')
+            ->assertJsonFragment(['id' => $entry->id, 'source' => 'competition', 'status' => 'CANCELLED'])
+            ->assertJsonFragment(['id' => (int) $registration, 'source' => 'registration'])
+            ->assertJsonMissing(['id' => (int) $unrelated]);
+    }
+
     private function guestPayload(array $overrides = []): array
     {
         return array_merge(['firstName' => 'Guest', 'lastName' => 'APEX', 'gender' => 'FEMALE', 'currentHandicap' => 9.1, 'email' => 'private@example.test', 'phoneNumber' => '0611223344'], $overrides);
@@ -186,7 +213,8 @@ class ApexRegistrationTest extends TestCase
             ->assertJsonPath('data.origin', 'PLAYER')->assertJsonPath('data.status', 'CONFIRMED')
             ->assertJsonPath('data.category', 'FIRST_SERIES')->assertJsonPath('data.handicapEvent', 9)
             ->assertJsonPath('data.canCancel', true)->assertJsonPath('data.canEditHandicap', false)->json('data');
-        $this->assertSame(['id', 'participantName', 'handicapEvent', 'category', 'status', 'tournamentId', 'userId', 'guestId', 'origin', 'createdAt', 'cancelledAt', 'canCancel', 'canEditHandicap', 'tournament'], array_keys($data));
+        $this->assertSame(['id', 'participantName', 'handicapEvent', 'category', 'status', 'paymentStatus', 'paymentAmount', 'tournamentId', 'userId', 'guestId', 'origin', 'createdAt', 'cancelledAt', 'canCancel', 'canEditHandicap', 'tournament'], array_keys($data));
+        $this->assertSame('NOT_REQUIRED', $data['paymentStatus']);
         $this->getJson('/api/tournaments/'.$t->id)->assertOk()->assertJsonPath('data.registeredCount', 1)
             ->assertJsonPath('data.remainingPlaces', 9)->assertJsonPath('data.canRegister', false);
         $this->assertDatabaseHas('registrations', ['active_key' => 'user:'.$this->player->id, 'handicap_event' => 9.0]);
@@ -222,8 +250,8 @@ class ApexRegistrationTest extends TestCase
             'before opening' => ['2026-11-17T11:59:59Z', 422],
             'at opening' => ['2026-11-17T12:00:00Z', 201],
             'before closing' => ['2026-11-17T12:59:59Z', 201],
-            'at closing' => ['2026-11-17T13:00:00Z', 422],
-            'after closing' => ['2026-11-17T13:00:01Z', 422],
+            'at closing' => ['2026-11-17T13:00:00Z', 403],
+            'after closing' => ['2026-11-17T13:00:01Z', 403],
         ];
     }
 
@@ -234,7 +262,31 @@ class ApexRegistrationTest extends TestCase
         $this->travelTo(\Carbon\Carbon::parse($now));
         $this->actingAs($this->player)->getJson('/api/tournaments/'.$t->id)->assertJsonPath('data.canRegister', $expected === 201);
         $this->postJson("/api/tournaments/{$t->id}/registrations")->assertStatus($expected);
-        $this->actingAs($this->admin)->postJson("/api/admin/tournaments/{$t->id}/participants", ['userId' => $this->other->id])->assertStatus($expected);
+        $this->actingAs($this->admin)->postJson("/api/admin/tournaments/{$t->id}/participants", ['userId' => $this->other->id, 'reason' => 'Ajout exceptionnel'])
+            ->assertStatus($expected === 403 ? 201 : $expected);
+    }
+
+    public function test_admin_can_add_late_participants_after_manual_closing(): void
+    {
+        $t = $this->tournament(['status' => 'INSCRIPTIONS_FERMEES', 'max_participants' => 3, 'entry_fee' => 0]);
+        $url = "/api/admin/tournaments/{$t->id}/participants";
+        $reason = 'Décision du comité';
+        $guest = ['guest' => $this->guestPayload(), 'reason' => $reason];
+
+        $this->actingAs($this->player)->postJson("/api/tournaments/{$t->id}/registrations")->assertForbidden();
+        $this->postJson($url, $guest)->assertForbidden();
+        $this->actingAs($this->admin)->postJson($url, ['userId' => $this->player->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson($url, ['userId' => $this->player->id, 'reason' => $reason])->assertCreated();
+        $this->postJson($url, ['userId' => $this->player->id, 'reason' => $reason])->assertUnprocessable();
+        $this->postJson($url, $guest)->assertCreated()->assertJsonPath('data.origin', 'GUEST');
+        $this->postJson($url, $guest)->assertUnprocessable()->assertJsonValidationErrors('registration');
+        $this->assertDatabaseCount('registrations', 2);
+        $this->assertDatabaseCount('guests', 1);
+        $this->assertSame('INSCRIPTIONS_FERMEES', $t->fresh()->status);
+        $audit = $this->getJson('/api/admin/audit')->assertOk()->json('data');
+        $events = array_values(array_filter($audit, fn ($row) => $row['action'] === 'registration.late_add'));
+        $this->assertSame([$reason, $reason], array_column($events, 'reason'));
     }
 
 
@@ -383,7 +435,7 @@ class ApexRegistrationTest extends TestCase
         $this->postJson("/api/admin/tournaments/{$t->id}/participants", ['guestId' => $guestId, 'handicapEvent' => 9])
             ->assertCreated()->assertJsonPath('data.origin', 'GUEST')->assertJsonPath('data.userId', null)->assertJsonPath('data.category', 'FIRST_SERIES');
         $this->assertSame('9.1', Guest::find($guestId)->current_handicap);
-        $this->postJson("/api/admin/tournaments/{$t->id}/participants", ['guest' => $this->guestPayload(['firstName' => 'Inline'])])
+        $this->postJson("/api/admin/tournaments/{$t->id}/participants", ['guest' => $this->guestPayload(['firstName' => 'Inline', 'email' => 'inline@example.com'])])
             ->assertCreated()->assertJsonPath('data.origin', 'GUEST');
         $this->postJson("/api/admin/tournaments/{$t->id}/participants", ['guestId' => $guestId])->assertUnprocessable();
         $this->getJson('/api/admin/players?q=Nine')->assertOk()->assertJsonCount(2, 'data');
@@ -484,7 +536,8 @@ class ApexRegistrationTest extends TestCase
         $id = $this->register($t);
         $t->update(['status' => $status]);
         $this->postJson('/api/registrations/'.$id.'/cancel')->assertUnprocessable();
-        $this->actingAs($this->other)->postJson("/api/tournaments/{$t->id}/registrations")->assertUnprocessable();
+        $this->actingAs($this->other)->postJson("/api/tournaments/{$t->id}/registrations")
+            ->assertStatus($status === 'INSCRIPTIONS_FERMEES' ? 403 : 422);
         $this->actingAs($this->admin)->patchJson('/api/admin/registrations/'.$id, ['handicapEvent' => 9.1])->assertUnprocessable();
         $this->postJson("/api/admin/tournaments/{$t->id}/participants", ['userId' => $this->other->id])->assertUnprocessable();
         $this->postJson('/api/registrations/'.$id.'/cancel')->assertOk();
@@ -513,7 +566,7 @@ class ApexRegistrationTest extends TestCase
         $this->assertStringContainsString($t->name, $csv);
         $participantUrl = "/api/admin/players/{$this->player->id}";
         $participantToken = $this->getJson($participantUrl.'/deletion-preview')->assertOk()
-            ->assertJsonPath('data.blockers.0', Tournament::ARCHIVED_MESSAGE)->json('data.token');
+            ->assertJsonPath('data.blockers.0', \App\Services\ParticipantDeletionService::HISTORY_BLOCKER)->json('data.token');
         $this->deleteJson($participantUrl, ['confirmed' => true, 'token' => $participantToken])->assertConflict();
         $this->postJson('/api/admin/test-data/markers', ['type' => 'registrations', 'id' => $id, 'confirmedTest' => true])
             ->assertCreated();
@@ -705,6 +758,13 @@ class ApexRegistrationTest extends TestCase
         $data = $this->postJson('/api/tournaments/public-search', ['view' => 'open'])->assertOk()->json('data');
         $this->assertSame([(string) $earlier->id, (string) $later->id], array_column($data, 'id'));
         $this->assertStringEndsWith('Z', $data[0]['date']);
+        $this->getJson('/api/tournaments/public-search?view=open&size=1&page=0')
+            ->assertOk()->assertJsonPath('data.0.id', (string) $earlier->id)->assertJsonPath('hasMore', true);
+        $this->getJson('/api/tournaments/public-search?view=open&size=1&page=1')
+            ->assertOk()->assertJsonPath('data.0.id', (string) $later->id)->assertJsonPath('hasMore', false);
+        $this->getJson('/api/tournaments/public-search?view=open&size=1&page=2')
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('hasMore', false);
+        $this->getJson('/api/tournaments/public-search?size=0')->assertUnprocessable();
         $this->postJson('/api/tournaments/public-search', ['view' => 'upcoming'])->assertJsonCount(2, 'data');
         $this->postJson('/api/tournaments/public-search', ['view' => 'finished'])->assertJsonCount(1, 'data');
         foreach ([['view' => 'all'], ['size' => 1000], ['page' => -1], ['q' => []], ['status' => 'wrong']] as $filter) {
@@ -795,6 +855,47 @@ class ApexRegistrationTest extends TestCase
         $this->assertSame(Tournament::STATUS_INSCRIPTIONS_FERMEES, $audit->metadata['fromStatus']);
         $this->assertSame(Tournament::STATUS_INSCRIPTIONS_OUVERTES, $audit->metadata['toStatus']);
         $this->register($tournament, $this->other);
+    }
+
+    public function test_closing_and_reclosing_freeze_the_current_handicap_and_series(): void
+    {
+        $tournament = $this->tournament();
+        $this->player->update(['current_handicap' => 9.1]);
+        $id = $this->register($tournament);
+        $profileUrl = '/api/users/updateMyData';
+        $closed = ['id' => $tournament->id, 'status' => Tournament::STATUS_INSCRIPTIONS_FERMEES];
+
+        $this->patchJson($profileUrl, $this->profilePayload(9))->assertOk();
+        $this->assertDatabaseHas('registrations', ['id' => $id, 'handicap_event' => 9.1, 'category' => 'SECOND_SERIES']);
+        $this->actingAs($this->admin)->putJson('/api/tournaments', $closed)->assertOk();
+        $this->assertNotNull($tournament->fresh()->handicaps_frozen_at);
+        $this->actingAs($this->player)->patchJson($profileUrl, $this->profilePayload(7))->assertOk();
+        $this->getJson('/api/me/registrations')->assertOk()
+            ->assertJsonPath('data.0.handicapEvent', 9)->assertJsonPath('data.0.category', 'FIRST_SERIES');
+
+        $this->actingAs($this->admin)->putJson('/api/tournaments', [
+            'id' => $tournament->id, 'status' => Tournament::STATUS_INSCRIPTIONS_OUVERTES,
+        ])->assertOk();
+        $this->assertNull($tournament->fresh()->handicaps_frozen_at);
+        $this->putJson('/api/tournaments', $closed)->assertOk();
+        $this->assertDatabaseHas('registrations', ['id' => $id, 'handicap_event' => 7, 'category' => 'FIRST_SERIES']);
+    }
+
+    public function test_profile_change_at_deadline_freezes_the_previous_value_before_the_scheduler_runs(): void
+    {
+        $tournament = $this->tournament(['registration_closes_at' => now()->addHour()]);
+        $this->player->update(['current_handicap' => 9.1]);
+        $id = $this->register($tournament);
+        $this->patchJson('/api/users/updateMyData', $this->profilePayload(9))->assertOk();
+        $this->travelTo($tournament->registration_closes_at);
+        $this->patchJson('/api/users/updateMyData', $this->profilePayload(7))->assertOk();
+        $frozenAt = $tournament->fresh()->handicaps_frozen_at;
+        $this->assertNotNull($frozenAt);
+        $this->assertDatabaseHas('registrations', ['id' => $id, 'handicap_event' => 9, 'category' => 'FIRST_SERIES']);
+        $this->travel(1)->minute();
+        app(\App\Services\TournamentHandicapFreeze::class)->closeDueTournaments();
+        $this->assertTrue($tournament->fresh()->handicaps_frozen_at->equalTo($frozenAt));
+        $this->assertDatabaseHas('registrations', ['id' => $id, 'handicap_event' => 9, 'category' => 'FIRST_SERIES']);
     }
 
     #[DataProvider('elapsedRegistrationDeadlines')]
@@ -912,6 +1013,49 @@ class ApexRegistrationTest extends TestCase
         $this->actingAs($this->player)->putJson("/api/admin/guests/{$guest->id}", $payload)->assertForbidden();
         $this->patchJson("/api/admin/guests/{$guest->id}/archive", ['archived' => true])->assertForbidden();
         $this->assertNull($guest->fresh()->archived_at);
+    }
+
+    public function test_casablanca_registration_window_and_saved_handicap_control_eligibility(): void
+    {
+        $tournament = $this->tournament([
+            'date' => \Carbon\Carbon::parse('2027-01-17T09:00:00Z'),
+        ]);
+        $this->actingAs($this->admin)->putJson('/api/tournaments', [
+            'id' => $tournament->id,
+            'registrationOpensAt' => '2026-12-04T12:00:00+01:00',
+            'registrationClosesAt' => '2027-01-15T18:00:00+01:00',
+        ])->assertOk()
+            ->assertJsonPath('data.registrationOpensAt', '2026-12-04T11:00:00.000000Z')
+            ->assertJsonPath('data.registrationClosesAt', '2027-01-15T17:00:00.000000Z')
+            ->assertJsonPath('data.localSchedule.registrationOpensAt', '2026-12-04T12:00:00+01:00')
+            ->assertJsonPath('data.localSchedule.registrationClosesAt', '2027-01-15T18:00:00+01:00');
+        $this->player->update(['current_handicap' => null]);
+        $this->actingAs($this->player);
+        $url = "/api/tournaments/{$tournament->id}";
+
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-04T11:59:59+01:00'));
+        $this->getJson($url)->assertOk()->assertJsonPath('data.registrationOpen', false)
+            ->assertJsonPath('data.canRegister', false)->assertJsonPath('data.catalogStatus', 'A_VENIR');
+        $this->postJson($url.'/registrations')->assertUnprocessable();
+
+        $this->travelTo(\Carbon\Carbon::parse('2026-12-04T12:00:00+01:00'));
+        $this->getJson($url)->assertOk()->assertJsonPath('data.registrationOpen', true)
+            ->assertJsonPath('data.canRegister', false);
+        $this->patchJson('/api/users/updateMyData', $this->profilePayload('9.0'))->assertOk();
+        $this->assertSame(9.0, (float) $this->player->fresh()->getRawOriginal('current_handicap'));
+        $this->getJson($url)->assertOk()->assertJsonPath('data.canRegister', true)
+            ->assertJsonPath('data.registrationBlockReason', null);
+        $this->postJson($url.'/registrations')->assertCreated()->assertJsonPath('data.category', 'FIRST_SERIES');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.isRegistered', true)
+            ->assertJsonPath('data.canRegister', false)->assertJsonPath('data.registeredCount', 1);
+        $this->getJson('/api/tournaments/public-search?size=50')->assertOk()->assertJsonFragment([
+            'id' => (string) $tournament->id, 'isRegistered' => true, 'registeredCount' => 1,
+        ]);
+
+        $this->travelTo(\Carbon\Carbon::parse('2027-01-15T18:00:00+01:00'));
+        $this->actingAs($this->other)->getJson($url)->assertOk()
+            ->assertJsonPath('data.registrationOpen', false)->assertJsonPath('data.canRegister', false);
+        $this->postJson($url.'/registrations')->assertForbidden();
     }
 
     public function test_datetime_offsets_are_normalized_and_equal_closing_event_time_is_allowed(): void

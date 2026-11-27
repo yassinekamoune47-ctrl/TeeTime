@@ -81,7 +81,7 @@ export default function CourseBookingRow({ course, date, clubBlocked = false, on
                     <button
                       type="button"
                       onClick={prevImage}
-                      aria-label="Previous image"
+                      aria-label={t('common:previousImage')}
                       className="absolute left-1 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1 text-white transition-colors hover:bg-black/60"
                     >
                       <ChevronLeft size={16} />
@@ -89,7 +89,7 @@ export default function CourseBookingRow({ course, date, clubBlocked = false, on
                     <button
                       type="button"
                       onClick={nextImage}
-                      aria-label="Next image"
+                      aria-label={t('common:nextImage')}
                       className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1 text-white transition-colors hover:bg-black/60"
                     >
                       <ChevronRight size={16} />

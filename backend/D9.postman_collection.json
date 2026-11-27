@@ -1,0 +1,416 @@
+{
+  "info": {
+    "name": "TeeTime — D9 Live Scoring",
+    "description": "Utiliser un serveur et une base de test dédiés. Voir D9-POSTMAN.md pour les prérequis, les profils, les données et les réponses négatives.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "tournamentId",
+      "value": ""
+    },
+    {
+      "key": "golfCourseId",
+      "value": ""
+    },
+    {
+      "key": "scorecardId",
+      "value": ""
+    },
+    {
+      "key": "scoringHoleId",
+      "value": ""
+    },
+    {
+      "key": "version",
+      "value": "1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "profile",
+      "value": "admin"
+    }
+  ],
+  "item": [
+    {
+      "name": "Configurer les 18 trous",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/configuration",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"golfCourseId\": {{golfCourseId}},\n  \"holes\": [\n    {\n      \"holeNumber\": 1,\n      \"par\": 3\n    },\n    {\n      \"holeNumber\": 2,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 3,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 4,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 5,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 6,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 7,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 8,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 9,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 10,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 11,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 12,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 13,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 14,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 15,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 16,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 17,\n      \"par\": 4\n    },\n    {\n      \"holeNumber\": 18,\n      \"par\": 4\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));",
+              "if (profile === 'admin' && pm.response.code === 200) {",
+              "    const data = pm.response.json().data;",
+              "    if (data.holes?.length) pm.collectionVariables.set('scoringHoleId', data.holes[0].id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter la configuration",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/configuration"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));",
+              "if (profile === 'admin' && pm.response.code === 200) {",
+              "    const data = pm.response.json().data;",
+              "    if (data.holes?.length) pm.collectionVariables.set('scoringHoleId', data.holes[0].id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Geler les pars",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/freeze"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Générer les cartes",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/scorecards"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));",
+              "if (profile === 'admin' && pm.response.code === 200) {",
+              "    const data = pm.response.json().data;",
+              "    const cards = Array.isArray(data) ? data : data.scorecards;",
+              "    if (cards?.length) pm.collectionVariables.set('scorecardId', cards[0].id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter les cartes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/scorecards"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : ((profile === 'admin' || profile === 'assigned') ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));",
+              "if ((profile === 'admin' || profile === 'assigned') && pm.response.code === 200) {",
+              "    const data = pm.response.json().data;",
+              "    const cards = Array.isArray(data) ? data : data.scorecards;",
+              "    if (cards?.length) pm.collectionVariables.set('scorecardId', cards[0].id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Saisir un score",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/scorecards/{{scorecardId}}/holes/{{scoringHoleId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"strokes\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : ((profile === 'admin' || profile === 'assigned') ? 201 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Corriger un score",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/scorecards/{{scorecardId}}/holes/{{scoringHoleId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"strokes\": 5,\n  \"version\": {{version}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : ((profile === 'admin' || profile === 'assigned') ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));",
+              "if ((profile === 'admin' || profile === 'assigned') && pm.response.code === 200) {",
+              "    const data = pm.response.json().data;",
+              "    pm.collectionVariables.set('version', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verrouiller la saisie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/lock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publier les résultats",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/publish",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"note\": \"Audit D9\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consulter le classement",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tournaments/{{tournamentId}}/leaderboard",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = 200;",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rouvrir la saisie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/admin/tournaments/{{tournamentId}}/scoring/reopen"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const profile = pm.variables.get('profile');",
+              "const expected = (profile === 'anonymous' ? 401 : (profile === 'admin' ? 200 : 403));",
+              "pm.test('HTTP ' + expected, () => pm.response.to.have.status(expected));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

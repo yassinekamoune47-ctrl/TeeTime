@@ -1,3 +1,4 @@
+import { featureFlags } from '@/routes/feature-flags';
 import Footer from '@/components/layout/Footer';
 import Hero from '../components/Hero';
 import FeaturedProductsSection from '../components/FeaturedProductsSection';
@@ -11,10 +12,10 @@ export default function LandingPage() {
 
       <main>
         <Hero />
-        <FeaturedProductsSection />
-        <GolfCoursesSection />
-        <MembershipPlansSection />
-        <NewsletterSection />
+        {featureFlags.shop && <FeaturedProductsSection />}
+        {featureFlags.reservations && <GolfCoursesSection />}
+        {featureFlags.memberships && <MembershipPlansSection />}
+        {featureFlags.leCercle && <NewsletterSection />}
       </main>
 
       <Footer />

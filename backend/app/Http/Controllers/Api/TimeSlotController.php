@@ -89,7 +89,7 @@ class TimeSlotController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Time slots retrieved successfully',
+            'message' => __('Time slots retrieved successfully'),
             'data' => [
                 'content' => $content,
                 'last' => !$hasMore,

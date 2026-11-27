@@ -28,14 +28,14 @@ export default function MfaVerificationPage() {
     if (!mfaPending) return <Navigate to="/login" replace />;
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
+        <div className="flex min-h-[calc(100svh-5rem)] items-center justify-center bg-background px-4 py-10 sm:px-6">
             <div className="w-full max-w-md">
-                <div className="rounded-lg border border-border bg-surface p-6 shadow-sm md:p-8">
+                <div className="page-panel p-5 sm:p-8">
 
                     {/* Back to login */}
                     <Link
                         to="/login"
-                        className="mb-4 flex items-center gap-1.5 text-xs font-medium tracking-widest text-primary hover:text-primary-hover transition-colors"
+                        className="mb-4 flex items-center gap-1.5 text-xs font-medium tracking-widest text-brand-green underline-offset-4 hover:underline motion-safe:transition-colors"
                     >
                         <ArrowLeft size={14} />
                         {t('mfa.backToLogin')}
@@ -50,10 +50,10 @@ export default function MfaVerificationPage() {
 
                     {/* Title */}
                     <div className="mb-6 text-center">
-                        <h1 className="font-serif text-2xl font-bold text-brand-green md:text-3xl">
+                        <h1 className="page-title text-brand-green">
                             {t('mfa.title')}
                         </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                        <p className="mt-2 page-description">
                             {t('mfa.subtitle')}
                         </p>
                     </div>

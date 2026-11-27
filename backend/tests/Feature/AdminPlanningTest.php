@@ -52,8 +52,8 @@ class AdminPlanningTest extends TestCase
         $reservation = $this->actingAs($player)->postJson('/api/reservations/add', $payload)->assertCreated()->json('data.reservationId');
         $this->postJson('/api/reservations/add', $payload)->assertUnprocessable()
             ->assertJsonPath('message', 'Vous avez déjà une réservation active pour ce départ.');
-        $this->actingAs($secondPlayer)->postJson('/api/reservations/add', $payload)->assertUnprocessable()
-            ->assertJsonPath('message', 'This tee time is fully booked');
+        $this->actingAs($secondPlayer)->postJson('/api/reservations/add', $payload, ['Accept-Language' => 'fr'])->assertUnprocessable()
+            ->assertJsonPath('message', 'Ce départ est complet.');
         $this->actingAs($admin)->putJson('/api/reservations/update-status', [
             'id' => $reservation, 'status' => 'ACCEPTED',
         ])->assertOk();

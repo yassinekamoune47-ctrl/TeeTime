@@ -29,9 +29,9 @@
     "seeMore": "Voir plus",
     "seeLess": "Voir moins",
     "priceOnRequest": "Prix sur demande",
-    "greenFees": "Tarifs green fee",
+    "greenFees": "Droits de jeu",
     "extraFees": "Frais additionnels",
-    "extraFeesHint": "Frais facultatifs, non inclus dans le green fee.",
+    "extraFeesHint": "Frais facultatifs, non inclus dans le droit de jeu.",
     "weekend": "le week-end"
   },
   "dialog": {

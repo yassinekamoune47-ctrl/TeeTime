@@ -1,8 +1,8 @@
 import type {EUGender} from "@/api/types.ts";
 
-export type Role = 'PLAYER' | 'MANAGER' | 'ADMIN' | '';
+export type Role = 'PLAYER' | 'MANAGER' | 'ADMIN' | 'SCOREKEEPER' | '';
 
-export type SearchRole = 'ROLE_PLAYER' | 'ROLE_MANAGER' | '';
+export type SearchRole = 'ROLE_PLAYER' | 'ROLE_MANAGER' | 'SCOREKEEPER' | 'ADMIN' | '';
 
 export interface User {
   id: string,

@@ -8,8 +8,8 @@ export function NativeSelect({ className, multiple, ...props }: ComponentProps<'
       {...props}
       multiple={multiple}
       className={cn(
-        'w-full min-w-0 rounded-lg border border-input bg-surface px-3 text-base text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-        multiple ? 'min-h-24 py-2' : 'h-9 appearance-none pr-9',
+        'w-full min-w-0 rounded-lg border border-input bg-surface px-3 text-base text-foreground outline-none motion-safe:transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+        multiple ? 'min-h-24 py-2' : 'h-10 appearance-none pr-9',
         className,
       )}
     />

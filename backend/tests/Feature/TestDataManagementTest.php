@@ -58,6 +58,12 @@ class TestDataManagementTest extends TestCase
         $this->deleteJson(self::API, ['markers' => [$eventMarker], 'token' => $plan['token'], 'confirmed' => true])->assertConflict();
         $this->assertDatabaseHas('registrations', ['id' => $registration]);
         $registrationMarker = $this->mark('registrations', $registration);
+        $userMarker = $this->mark('users', $user->id);
+        $participantMarkers = [$userMarker, $registrationMarker];
+        $plan = $this->postJson(self::API.'/preview', ['markers' => $participantMarkers])->assertOk()->json('data');
+        $this->assertContains(\App\Services\ParticipantDeletionService::HISTORY_BLOCKER, $plan['blockers']);
+        $this->deleteJson(self::API, ['markers' => $participantMarkers, 'token' => $plan['token'], 'confirmed' => true])->assertConflict();
+        $this->assertDatabaseHas('registrations', ['id' => $registration, 'user_id' => $user->id]);
         $markers = [$eventMarker, $registrationMarker];
         $plan = $this->postJson(self::API.'/preview', ['markers' => $markers])->assertOk()->json('data');
         $this->deleteJson(self::API, ['markers' => $markers, 'token' => $plan['token'], 'confirmed' => true])
@@ -75,11 +81,10 @@ class TestDataManagementTest extends TestCase
         DB::table('sessions')->insert([
             'id' => 'synthetic-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => 1,
         ]);
-        $marker = $this->mark('users', $user->id);
-        $plan = $this->postJson(self::API.'/preview', ['markers' => [$marker]])->assertOk()
+        $plan = $this->postJson(self::API.'/preview', ['markers' => [$userMarker]])->assertOk()
             ->assertJsonPath('data.items.0.credentials.sessions', 1)
             ->assertJsonPath('data.items.0.credentials.personal_access_tokens', 1)->json('data');
-        $this->deleteJson(self::API, ['markers' => [$marker], 'token' => $plan['token'], 'confirmed' => true])->assertOk();
+        $this->deleteJson(self::API, ['markers' => [$userMarker], 'token' => $plan['token'], 'confirmed' => true])->assertOk();
         $this->assertDatabaseMissing('sessions', ['id' => 'synthetic-session']);
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->id]);
         $this->assertDatabaseHas('users', ['id' => $admin->id]);

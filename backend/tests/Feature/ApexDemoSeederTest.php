@@ -46,7 +46,7 @@ class ApexDemoSeederTest extends TestCase
         ])->assertOk()->json('token');
         auth()->forgetGuards();
         $this->withToken($token)->postJson("/api/tournaments/{$full->id}/registrations")->assertUnprocessable();
-        $this->postJson("/api/tournaments/{$closed->id}/registrations")->assertUnprocessable();
+        $this->postJson("/api/tournaments/{$closed->id}/registrations")->assertForbidden();
         $id = $this->postJson("/api/tournaments/{$open->id}/registrations")->assertCreated()
             ->assertJsonPath('data.category', 'SECOND_SERIES')->json('data.id');
         $this->postJson("/api/tournaments/{$open->id}/registrations")->assertUnprocessable();

@@ -1,10 +1,13 @@
+import { CourseParSection } from '@/features/tournaments/components/CourseConfiguration';
+import { ConvertTournament } from '@/features/tournaments/components/ConvertTournament';
 import { DeleteRecordButton } from '@/components/shared/DeleteRecordButton';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCreateTournament, useSingleSubmit, useTournamentDetail, useTournamentSearch, useUpdateTournament } from '@/features/tournaments/hooks';
 import { ConfigurationNotice, Places, RequestState } from '@/features/tournaments/components/RegistrationTools';
-import { toLocalDateTime, tournamentDate } from '@/features/tournaments/utils';
+import { moroccoInputTimestamp, type CompetitionTimeZone } from '@/features/tournaments/competition-rules';
+import { tournamentScheduleDate } from '@/features/tournaments/utils';
 import { Search, Plus, Calendar, MapPin, Users, Archive, Pencil, Sparkles, Trophy } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,7 +25,7 @@ import {
   type TournamentFormValues,
 } from '@/features/manager/lib/tournamentForm';
 import type { TournamentResponse, TournamentStatus } from '@/api/endpoints/tournament.api';
-import { TOURNAMENT_STATUSES, TOURNAMENT_STATUS_BADGES_TINTED, TOURNAMENT_STATUS_KEYS } from '@/lib/constants';
+import { TOURNAMENT_STATUSES, TOURNAMENT_STATUS_BADGES, TOURNAMENT_STATUS_KEYS } from '@/lib/constants';
 import { resolveFileUrl } from '@/lib/fileUrl';
 
 type ManagedTournament = TournamentResponse & {
@@ -34,7 +37,7 @@ function toManaged(tournament: TournamentResponse, language: string): ManagedTou
   return {
     ...tournament,
     image: resolveFileUrl(tournament.imageUrl) || '/section1.png',
-    dateLabel: tournamentDate(tournament.date, language),
+    dateLabel: tournamentScheduleDate(tournament.date, language, tournament.localSchedule?.date),
   };
 }
 
@@ -42,11 +45,11 @@ function toFormValues(tournament: ManagedTournament): TournamentFormValues {
   return {
     name: tournament.name ?? '',
     description: tournament.description ?? '',
-    date: toLocalDateTime(tournament.date),
+    date: tournament.localSchedule?.date?.slice(0, 16) ?? '',
     clubId: tournament.clubId ?? '',
     courseId: tournament.courseId ?? '',
-    registrationOpensAt: toLocalDateTime(tournament.registrationOpensAt),
-    registrationClosesAt: toLocalDateTime(tournament.registrationClosesAt),
+    registrationOpensAt: tournament.localSchedule?.registrationOpensAt?.slice(0, 16) ?? '',
+    registrationClosesAt: tournament.localSchedule?.registrationClosesAt?.slice(0, 16) ?? '',
     location: tournament.location ?? '',
     entryFee: String(tournament.entryFee ?? ''),
     maxParticipants: String(tournament.maxParticipants ?? ''),
@@ -56,14 +59,15 @@ function toFormValues(tournament: ManagedTournament): TournamentFormValues {
 function buildFormData(
   values: TournamentFormValues,
   image: TournamentFormImage,
+  timeZone: CompetitionTimeZone,
   extra: Record<string, string> = {},
 ): FormData {
   const fd = new FormData();
   fd.append('name', values.name);
   fd.append('description', values.description);
-  fd.append('date', new Date(values.date).toISOString());
-  fd.append('registrationOpensAt', new Date(values.registrationOpensAt).toISOString());
-  fd.append('registrationClosesAt', new Date(values.registrationClosesAt).toISOString());
+  fd.append('date', new Date(moroccoInputTimestamp(values.date, timeZone)).toISOString());
+  fd.append('registrationOpensAt', new Date(moroccoInputTimestamp(values.registrationOpensAt, timeZone)).toISOString());
+  fd.append('registrationClosesAt', new Date(moroccoInputTimestamp(values.registrationClosesAt, timeZone)).toISOString());
   fd.append('clubId', values.clubId);
   fd.append('courseId', values.courseId);
   fd.append('location', values.location);
@@ -112,7 +116,7 @@ export default function ManageTournamentsPage() {
     status: statusFilter !== 'all' ? statusFilter : undefined,
     location: locationFilter !== 'all' ? locationFilter : undefined,
     page, size: pageSize,
-  }, true);
+  });
   const loading = listQuery.isPending;
   const tournaments = useMemo(() => (listQuery.data ?? []).map(tournament => toManaged(tournament, i18n.language)), [listQuery.data, i18n.language]);
   const detailQuery = useTournamentDetail(selectedId ?? undefined, detailsOpen);
@@ -136,14 +140,14 @@ export default function ManageTournamentsPage() {
     setEditingId(null);
   };
 
-  const handleCreate = async (values: TournamentFormValues, image: TournamentFormImage) => {
-    await createMutation.mutateAsync(buildFormData(values, image));
+  const handleCreate = async (values: TournamentFormValues, image: TournamentFormImage, timeZone: CompetitionTimeZone) => {
+    await createMutation.mutateAsync(buildFormData(values, image, timeZone));
     closeForm();
   };
 
-  const handleUpdate = async (values: TournamentFormValues, image: TournamentFormImage) => {
+  const handleUpdate = async (values: TournamentFormValues, image: TournamentFormImage, timeZone: CompetitionTimeZone) => {
     if (!editingId) return;
-    await updateMutation.mutateAsync(buildFormData(values, image, { id: editingId }));
+    await updateMutation.mutateAsync(buildFormData(values, image, timeZone, { id: editingId }));
     closeForm();
   };
 
@@ -173,13 +177,14 @@ export default function ManageTournamentsPage() {
       <img src={selected.image} alt={selected.name} className="h-44 w-full rounded-lg object-cover" />
 
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-serif text-xl font-bold text-brand-green">{selected.name}</h2>
-        <Badge className={`border ${TOURNAMENT_STATUS_BADGES_TINTED[selected.catalogStatus ?? selected.status]}`}>
+        <h2 className="section-title min-w-0 wrap-anywhere text-brand-green">{selected.name}</h2>
+        <Badge className={`border ${TOURNAMENT_STATUS_BADGES[selected.catalogStatus ?? selected.status]}`}>
           {selected.registrationOpen && selected.remainingPlaces === 0 ? tt('registration.full') : t(`manageTournaments.status.${TOURNAMENT_STATUS_KEYS[selected.catalogStatus ?? selected.status]}`)}
         </Badge>
       </div>
 
-      {selected.description && <p className="text-sm text-muted-foreground">{selected.description}</p>}
+      {!selected.format && <ConvertTournament key={selected.id} id={selected.id} />}
+      {selected.description && <p className="wrap-anywhere text-sm text-muted-foreground">{selected.description}</p>}
 
       <Separator />
 
@@ -187,13 +192,13 @@ export default function ManageTournamentsPage() {
         <Detail label={t('manageTournaments.details.date')} value={selected.dateLabel} />
         <Detail label={t('manageTournaments.details.location')} value={selected.location} />
         {selected.clubName && <Detail label={t('manageTournaments.details.club')} value={selected.clubName} />}
-        <Detail label={tt('registration.indicativeFee')} value={`${selected.entryFee} MAD`} />
+        <Detail label={tt('dialog.entryFee')} value={`${selected.entryFee} MAD`} />
         <Detail label={tt('registration.course')} value={selected.courseName || tt('registration.notConfigured')} />
-        <Detail label={tt('registration.opens')} value={tournamentDate(selected.registrationOpensAt, i18n.language)} />
-        <Detail label={tt('registration.closes')} value={tournamentDate(selected.registrationClosesAt, i18n.language)} />
+        <Detail label={tt('registration.opens')} value={tournamentScheduleDate(selected.registrationOpensAt, i18n.language, selected.localSchedule?.registrationOpensAt)} />
+        <Detail label={tt('registration.closes')} value={tournamentScheduleDate(selected.registrationClosesAt, i18n.language, selected.localSchedule?.registrationClosesAt)} />
         <Places tournament={selected} />
       </div>
-      <p className="text-sm text-brand-green">{tt('registration.free')}</p>
+      <p className="text-sm text-brand-green">{tt(selected.entryFee > 0 ? 'payments.offline' : 'registration.free')}</p>
       <ConfigurationNotice tournament={selected} />
       <Link className="font-medium text-brand-green underline" to={`/manage-tournaments/${selected.id}/participants`}>{tt('registration.participants')}</Link>
       <RequestState error={updateMutation.error} />
@@ -224,7 +229,7 @@ export default function ManageTournamentsPage() {
             </Select>
             <p className="text-xs text-muted-foreground">{t('manageTournaments.details.statusHint')}</p>
             <Button
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
+
               disabled={!pendingStatus || !selected.nextStatuses.includes(pendingStatus) || isSaving || detailQuery.isFetching}
               aria-busy={updateMutation.isPending}
               onClick={() => pendingStatus && void submit(() => changeStatus(selected.id, pendingStatus))}
@@ -271,17 +276,23 @@ export default function ManageTournamentsPage() {
         <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary"><Sparkles size={15} /> APEX NETWORK</div>
-            <h1 className="font-serif text-3xl font-bold sm:text-4xl">{t('manageTournaments.title')}</h1>
-            <p className="max-w-2xl text-sm text-white/70">{tt('registration.participants')}</p>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> APEX NETWORK</div>
+            <h1 className="hero-title">{t('manageTournaments.title')}</h1>
+            <p className="max-w-2xl text-sm text-on-forest-muted">{tt('registration.participants')}</p>
           </div>
-          <Button onClick={() => { setEditingId(null); setFormOpen(true); }} className="gap-2 bg-primary text-primary-foreground shadow-lg hover:bg-primary/90">
-            <Plus size={17} />{t('manageTournaments.add')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => { setEditingId(null); setFormOpen(true); }} className="gap-2 shadow-lg">
+              <Plus size={17} />{t('manageTournaments.add')}
+            </Button>
+            <Button variant="secondary" nativeButton={false} render={<Link to="/manage-tournaments/programme" />}>
+              {tt('scorecards.manageProgramme')}
+            </Button>
+          </div>
         </div>
       </section>
 
-      <Card className="rounded-2xl border-white/70 bg-white/90 dark:border-border dark:bg-card p-4 shadow-lg shadow-secondary/5 backdrop-blur sm:p-5">
+      <CourseParSection />
+      <Card className="rounded-2xl border-border bg-card p-4 shadow-panel backdrop-blur sm:p-5">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <div className="relative flex-1">
@@ -368,17 +379,18 @@ export default function ManageTournamentsPage() {
               onClick={() => openDetails(tournament)}
               role="button" tabIndex={0}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetails(tournament); } }}
-              className="group cursor-pointer overflow-hidden rounded-2xl border-white/70 bg-white/95 dark:border-border dark:bg-card p-0 shadow-md shadow-secondary/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-primary"
+              className="group cursor-pointer overflow-hidden rounded-2xl border-border bg-card p-0 shadow-panel transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="relative">
                 <img src={tournament.image} alt={tournament.name} className="h-48 w-full object-cover transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-secondary/55 via-transparent to-transparent" />
-                <Badge className={`absolute right-3 top-3 border ${TOURNAMENT_STATUS_BADGES_TINTED[tournament.catalogStatus ?? tournament.status]}`}>
+                <Badge className={`absolute right-3 top-3 border ${TOURNAMENT_STATUS_BADGES[tournament.catalogStatus ?? tournament.status]}`}>
                   {tournament.registrationOpen && tournament.remainingPlaces === 0 ? tt('registration.full') : t(`manageTournaments.status.${TOURNAMENT_STATUS_KEYS[tournament.catalogStatus ?? tournament.status]}`)}
                 </Badge>
               </div>
               <div className="space-y-2 p-5">
-                <h3 className="flex items-center gap-2 font-serif text-lg font-bold text-brand-green"><Trophy size={17} className="text-primary" />{tournament.name}</h3>
+                {!tournament.format && <Badge variant="outline">LEGACY</Badge>}
+                <h3 className="flex items-center gap-2 wrap-anywhere font-serif text-lg font-bold text-brand-green"><Trophy size={17} className="shrink-0 text-primary" />{tournament.name}</h3>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <MapPin size={12} />
                   {tournament.location}

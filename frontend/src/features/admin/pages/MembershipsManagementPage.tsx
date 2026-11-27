@@ -132,7 +132,7 @@ export default function MembershipsManagementPage() {
     <div className="flex flex-col gap-6">
       <MembershipOffers />
       <div className="flex flex-col gap-1">
-        <h1 className="font-serif text-2xl font-bold text-brand-green">{t('admin.title')}</h1>
+        <h1 className="page-title text-brand-green">{t('admin.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('admin.subtitle')}</p>
       </div>
 
@@ -277,7 +277,7 @@ export default function MembershipsManagementPage() {
                     </Button>
                     <Button
                       size="sm"
-                      className="gap-1 bg-secondary text-white hover:bg-secondary/80"
+                      className="gap-1"
                       disabled={statusMutation.isPending && statusMutation.variables?.id === membership.id}
                       onClick={() => statusMutation.mutate({ id: membership.id, action: 'accept' })}
                     >

@@ -6,6 +6,8 @@ import BottomNav from './BottomNav';
 import { AnimatedOutlet, ScrollToTop } from './RouteTransition';
 import { ChevronRight } from 'lucide-react';
 import { navigationForRole } from '@/routes/navigation';
+import { featureFlags } from '@/routes/feature-flags';
+import { canAccessPage } from '@/routes/page-access';
 import NotificationDropdown from '@/features/notifications/components/NotificationDropdown';
 
 export default function AppLayout() {
@@ -14,6 +16,7 @@ export default function AppLayout() {
   const { t } = useTranslation('app');
   const { pathname } = useLocation();
   const items = navigationForRole(role);
+  const canOpenProfile = canAccessPage('profile', role);
   const isAdminWorkspace = role === 'ADMIN';
   const premiumWorkspace = true;
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'A';
@@ -25,7 +28,7 @@ export default function AppLayout() {
 
       <div className="pt-20 md:ml-20 xl:ml-72">
         {/* Top bar */}
-        <header className="fixed inset-x-0 top-0 z-50 flex h-20 items-center justify-between gap-3 border-b border-border bg-surface/90 px-4 shadow-sm backdrop-blur-xl sm:px-6 md:left-20 lg:px-8 xl:left-72">
+        <header className="fixed inset-x-0 top-0 z-50 flex h-20 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 shadow-panel backdrop-blur-xl sm:px-6 md:left-20 lg:px-8 xl:left-72">
           <div className="min-w-0">
             {isAdminWorkspace && <p className="mb-0.5 hidden items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-ink sm:flex">APEX Network <ChevronRight size={11} /> Administration</p>}
             <h1 className="truncate font-serif text-xl font-semibold tracking-tight text-brand-green sm:text-2xl">
@@ -33,20 +36,20 @@ export default function AppLayout() {
             </h1>
           </div>
 
-          {/* Bell + Profile */}
+          {/* Workspace actions */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-background shadow-sm"><NotificationDropdown /></div>
-            <Link to="/profile" aria-label={t('nav.profile')} className="group flex items-center gap-3 rounded-2xl border border-border bg-card py-1.5 pl-1.5 pr-2 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring sm:pr-4">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#173e2d] to-[#2d6a4f] text-xs font-bold text-white shadow-sm">{initials}</span>
+            {featureFlags.notifications && <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-background shadow-sm"><NotificationDropdown /></div>}
+            {canOpenProfile && <Link to="/profile" aria-label={t('nav.profile')} className="group flex items-center gap-3 rounded-xl border border-border bg-card py-1.5 pl-1.5 pr-2 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring sm:pr-4">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-forest-elevated text-xs font-bold text-on-forest shadow-sm">{initials}</span>
               <span className="hidden min-w-0 max-w-40 text-left sm:block">
                 <span className="block truncate text-sm font-semibold leading-tight text-foreground">{user?.firstName} {user?.lastName}</span>
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-brand-ink">{role === 'ADMIN' ? t('nav.administrator') : t(role === 'MANAGER' ? 'nav.manager' : 'nav.player')}</span>
               </span>
-            </Link>
+            </Link>}
           </div>
         </header>
 
-        <main className="mx-auto min-w-0 max-w-[1600px] p-4 pb-24 sm:p-6 lg:p-8 lg:pb-10">
+        <main className="mx-auto min-w-0 max-w-[1600px] p-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
           <AnimatedOutlet routeOrder={items.map(item => item.to)} />
         </main>
       </div>
@@ -58,6 +61,6 @@ export default function AppLayout() {
 
 function getCurrentPageKey(pathname: string, items: NavItem[]): string {
   if (pathname === '/notifications') return 'notifications';
-  const match = items.find(item => pathname === item.to || pathname.startsWith(item.to + '/'));
+  const match = items.find(item => pathname.toLowerCase().replace(/\/+$/, '') === item.to || pathname.toLowerCase().startsWith(item.to + '/'));
   return match ? match.key.replace('nav.', '') : 'dashboard';
 }

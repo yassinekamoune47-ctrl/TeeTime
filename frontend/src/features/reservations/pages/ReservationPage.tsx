@@ -74,7 +74,7 @@ export default function ReservationPage() {
             <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">
               <span className="inline-flex items-center gap-2"><Sparkles size={14} />{t('page.eyebrow')}</span>
             </p>
-            <h1 className="mt-2 font-serif text-4xl font-bold text-white sm:text-5xl">
+            <h1 className="hero-title mt-2 text-white">
               {t('page.title')}
             </h1>
             <p className="mt-2 text-sm leading-6 text-white/70 sm:text-base">
@@ -82,7 +82,7 @@ export default function ReservationPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/20 bg-white/95 dark:border-border dark:bg-card p-4 shadow-2xl sm:p-5">
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5">
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <div className="relative flex-1">
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
@@ -126,12 +126,12 @@ export default function ReservationPage() {
           </div></div></section>
 
         <div className={`mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14 ${isLoading ? 'min-h-screen' : ''}`} aria-busy={isLoading}>
-          <div className="mb-6 flex items-center gap-3"><div className="rounded-xl bg-primary/15 p-2.5 text-primary"><Clock3 size={21} /></div><div><h2 className="font-serif text-2xl font-bold text-brand-green">{t('page.title')}</h2><p className="text-sm text-muted-foreground">{t('page.subtitle')}</p></div></div>
+          <div className="mb-6 flex items-center gap-3"><div className="rounded-xl bg-primary/15 p-2.5 text-primary"><Clock3 size={21} /></div><div><h2 className="section-title text-brand-green">{t('page.title')}</h2><p className="text-sm text-muted-foreground">{t('page.subtitle')}</p></div></div>
 
           {isLoading ? (
             <p className="py-12 text-center text-sm text-muted-foreground">{t('page.loading')}</p>
           ) : isError ? (
-            <p className="py-12 text-center text-sm text-red-500">{t('page.error')}</p>
+            <p className="py-12 text-center text-sm text-destructive">{t('page.error')}</p>
           ) : clubs.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">{t('page.empty')}</p>
           ) : (

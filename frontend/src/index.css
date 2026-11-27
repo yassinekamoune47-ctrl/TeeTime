@@ -1,4 +1,4 @@
-@import "tailwindcss" source(none);
+@import "tailwindcss" ;
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
@@ -14,6 +14,25 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+  --color-forest: #102e27;
+  --color-forest-elevated: #183e33;
+  --color-on-forest: #f5faf7;
+  --color-on-forest-muted: #c4d8ce;
+  --color-gold-highlight: #f0d292;
+
+  /* Primary buttons use the same gold and forest ink in both themes. */
+  --color-button-gold: #d6b65d;
+  --color-button-gold-hover: #e6c875;
+  --color-button-gold-active: #bd9a43;
+  --color-button-gold-disabled: #ded4b8;
+
+  /* Emerald remains available for secondary actions and accents. */
+  --color-action: #17634a;
+  --color-action-hover: #104c38;
+  --color-action-foreground: #ffffff;
+  --color-action-muted: #e3f0e9;
+  --color-action-ink: #15543e;
+
   /* Primary - Gold */
   --color-primary: #C9A84C;
   --color-primary-hover: #B8973F;
@@ -27,43 +46,61 @@
   --color-secondary-foreground: #FFFFFF;
 
   /* Background & Surface */
-  --color-background: #FAFAF8;
+  --color-background: #f6f8f6;
   --color-surface: #FFFFFF;
   --color-surface-elevated: #FFFFFF;
 
   /* Text */
-  --color-foreground: #1A1A1A;
-  --color-muted: #F0EFEB;
-  --color-muted-foreground: #626B72;
+  --color-foreground: #1b2c26;
+  --color-muted: #edf2ee;
+  --color-muted-foreground: #52645c;
 
   /* Borders */
-  --color-border: #E8E5E0;
-  --color-ring: #C9A84C;
+  --color-border: #d9e3dc;
+  --color-ring: #287957;
 
   /* shadcn semantic tokens (dropdowns, cards, selects...) */
   --color-popover: #FFFFFF;
-  --color-popover-foreground: #1A1A1A;
+  --color-popover-foreground: #1b2c26;
   --color-card: #FFFFFF;
-  --color-card-foreground: #1A1A1A;
-  --color-accent: #F5F2EA;
-  --color-accent-foreground: #1A1A1A;
-  --color-input: #E8E5E0;
-  --color-destructive: #EF4444;
+  --color-card-foreground: #1b2c26;
+  --color-accent: #e3f0e9;
+  --color-accent-foreground: #15543e;
+  --color-input: #80958a;
+  --color-destructive: #ad3030;
+  --color-danger-action: #ad3030;
+  --color-danger-action-hover: #8e2828;
   --color-destructive-foreground: #FFFFFF;
 
   /* Status Colors */
-  --color-success: #22C55E;
-  --color-warning: #EAB308;
-  --color-error: #EF4444;
-  --color-info: #3B82F6;
+  --color-success: #17634a;
+  --color-warning: #80550f;
+  --color-error: #ad3030;
+  --color-info: #245ea3;
+
+  --shadow-panel: 0 1px 2px rgb(16 46 39 / 5%), 0 5px 20px rgb(16 46 39 / 6%);
+  --shadow-overlay: 0 16px 48px rgb(6 24 19 / 24%);
 
   /* Fonts */
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Playfair Display", ui-serif, Georgia, serif;
 }
 
+@theme inline {
+  --color-success-surface: color-mix(in srgb, var(--color-success) 10%, var(--color-surface));
+  --color-warning-surface: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  --color-danger-surface: color-mix(in srgb, var(--color-destructive) 10%, var(--color-surface));
+  --color-info-surface: color-mix(in srgb, var(--color-info) 10%, var(--color-surface));
+}
+
 /* Dark Theme */
 .dark {
+  color-scheme: dark;
+  --color-action: #8ed9b0;
+  --color-action-hover: #a7e7c4;
+  --color-action-foreground: #102e27;
+  --color-action-muted: #253d32;
+  --color-action-ink: #a6e5c2;
   /* Primary - Deeper Gold */
   --color-primary: #A8873C;
   --color-primary-hover: #C9A84C;
@@ -77,42 +114,110 @@
   --color-secondary-foreground: #FFFFFF;
 
   /* Background & Surface */
-  --color-background: #0F1410;
-  --color-surface: #1A2420;
-  --color-surface-elevated: #242C28;
+  --color-background: #111a16;
+  --color-surface: #1b2721;
+  --color-surface-elevated: #26362d;
 
   /* Text */
   --color-foreground: #F0F0F0;
-  --color-muted: #28332D;
-  --color-muted-foreground: #A0A0A0;
+  --color-muted: #26362d;
+  --color-muted-foreground: #b2c4b8;
 
   /* Borders */
-  --color-border: #2A302C;
-  --color-ring: #A8873C;
+  --color-border: #3b4d42;
+  --color-ring: #8ed9b0;
 
   /* shadcn semantic tokens (dropdowns, cards, selects...) */
-  --color-popover: #1A2420;
+  --color-popover: #1b2721;
   --color-popover-foreground: #F0F0F0;
-  --color-card: #1A2420;
+  --color-card: #1b2721;
   --color-card-foreground: #F0F0F0;
-  --color-accent: #242C28;
-  --color-accent-foreground: #F0F0F0;
-  --color-input: #2A302C;
-  --color-destructive: #EF4444;
+  --color-accent: #253d32;
+  --color-accent-foreground: #a6e5c2;
+  --color-input: #72877a;
+  --color-destructive: #ffaaa5;
   --color-destructive-foreground: #FFFFFF;
 
   /* Status Colors (same hues, adjusted for dark) */
-  --color-success: #22C55E;
-  --color-warning: #EAB308;
-  --color-error: #EF4444;
-  --color-info: #3B82F6;
+  --color-success: #8ed9b0;
+  --color-warning: #efca82;
+  --color-error: #ffaaa5;
+  --color-info: #9ac7ff;
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 14%), 0 6px 20px rgb(0 0 0 / 14%);
 }
 
-body {
-    font-family: var(--font-sans);
+@utility page-title {
+  @apply wrap-anywhere font-serif text-2xl font-semibold leading-tight tracking-tight sm:text-3xl;
+}
+
+@utility gold-action {
+  background-color: var(--color-button-gold);
+  color: var(--color-forest);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-button-gold-hover);
+    }
+  }
+
+  &:active {
+    background-color: var(--color-button-gold-active);
+  }
+
+  &:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) {
+    background-color: var(--color-button-gold-disabled);
+    opacity: 1;
+  }
+}
+
+@utility hero-title {
+  @apply wrap-anywhere font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl;
+}
+
+@utility section-title {
+  @apply wrap-anywhere font-serif text-xl font-semibold leading-snug tracking-tight sm:text-2xl;
+}
+
+@utility page-panel {
+  @apply min-w-0 rounded-xl border border-border bg-card text-card-foreground shadow-panel;
+}
+
+@utility page-description {
+  @apply wrap-anywhere text-sm leading-relaxed text-muted-foreground;
+}
+
+@utility data-table {
+  @apply w-full border-collapse text-left text-sm;
+
+  & :where(th, td) {
+    padding-inline: --spacing(3);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  & :where(thead) {
+    background-color: var(--color-muted);
+    color: var(--color-muted-foreground);
+  }
+
+  & :where(th) {
+    padding-block: --spacing(3);
+    font-weight: 600;
+  }
 }
 
 @layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-foreground);
+    background: var(--color-background);
+  }
+
+  :where(h1, h2, h3) {
+    font-family: var(--font-serif);
+    overflow-wrap: anywhere;
+  }
+
   :where([data-slot="card-title"], [data-slot="dialog-title"], [data-slot="drawer-title"]) {
     color: var(--color-brand-green);
   }

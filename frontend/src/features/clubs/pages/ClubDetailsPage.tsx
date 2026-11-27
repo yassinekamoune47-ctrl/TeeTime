@@ -76,7 +76,7 @@ const mockClubs: Club[] = [
     course('3-1', 'Parcours Anfa', 'Le parcours 9 trous du site d’Anfa.', 9, 400, '/golf-courses/rgam-anfa.webp', { greenFeeWeekend: 500 }),
     course('3-2', 'Parcours Mohammedia', 'Le parcours 18 trous du site de Mohammedia.', 18, 600, '/golf-courses/rgam-mohammedia.webp', { greenFeeWeekend: 700 }),
   ]),
-  club('4', 'Golf du Palais Royal', 'Agadir', 'Un club privé à Agadir ; les green fees ne sont pas publiés.', '/club2.png', [
+  club('4', 'Golf du Palais Royal', 'Agadir', 'Ce club privé d’Agadir ne publie pas ses droits de jeu.', '/club2.png', [
     course('4-1', 'Parcours Royal', 'Parcours 18 trous du Golf du Palais Royal d’Agadir.', 18, null, '/golf-courses/palais-royal-royal.webp', { priceOnRequest: true }),
   ]),
 ];
@@ -127,7 +127,7 @@ export default function ClubDetailPage() {
     return (
       <div className="min-h-screen bg-background">
         <div className="py-10 text-center">
-          <p className="text-muted-foreground">Loading club details...</p>
+          <p role="status" className="text-muted-foreground">{t('common:clubLoading')}</p>
         </div>
       </div>
     );
@@ -137,7 +137,7 @@ export default function ClubDetailPage() {
     return (
       <div className="min-h-screen bg-background">
         <div className="py-10 text-center">
-          <p className="text-muted-foreground">Club not found</p>
+          <p role="alert" className="text-muted-foreground">{t('common:clubNotFound')}</p>
         </div>
       </div>
     );
@@ -175,7 +175,7 @@ export default function ClubDetailPage() {
                     className="h-24 w-24 -translate-y-12 rounded-full border-4 border-background object-cover bg-background md:h-35 md:w-35"
                 />
                 <div className="-mt-8 flex flex-col items-center md:items-start gap-2 text-center">
-                    <h1 className="font-serif text-2xl font-bold text-brand-green md:text-3xl">
+                    <h1 className="page-title text-brand-green">
                         {club.name}
                     </h1>
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -201,7 +201,7 @@ export default function ClubDetailPage() {
         <section className="border-t border-border py-8">
           <div className="mx-auto max-w-7xl px-6">
             <div className="mb-6 flex items-center justify-between">
-                <h2 className="font-serif text-2xl font-bold text-brand-green">
+                <h2 className="section-title text-brand-green">
                     {t('club.courses')}
                 </h2>
                 <Button

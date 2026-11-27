@@ -14,10 +14,12 @@ export function tournamentDate(value: string | null | undefined, language: strin
   }).format(new Date(value));
 }
 
-export function toLocalDateTime(value: string | null) {
-  if (!value || Number.isNaN(new Date(value).getTime())) return '';
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+export function tournamentScheduleDate(value: string | null, language: string, local?: string | null) {
+  if (!local) return tournamentDate(value, language);
+  const wallTime = new Date(local.slice(0, 19) + 'Z');
+  return new Intl.DateTimeFormat(language.startsWith('en') ? 'en-GB' : 'fr-MA', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+  }).format(wallTime);
 }
 
 export const handicapSchema = z.string().trim().min(1).refine(value => {

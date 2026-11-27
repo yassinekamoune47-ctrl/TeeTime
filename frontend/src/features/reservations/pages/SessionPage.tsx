@@ -121,7 +121,7 @@ export default function SessionPage() {
             {isLoading ? (
               <p className="text-sm text-muted-foreground">{t('page.loading')}</p>
             ) : isError ? (
-              <p className="text-sm text-red-500">{t('page.error')}</p>
+              <p className="text-sm text-destructive">{t('page.error')}</p>
             ) : slots.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('page.noSlots')}</p>
             ) : (

@@ -184,7 +184,7 @@ export default function CreateCourseDialog({ open, onOpenChange, clubId }: Creat
             {/* type="button" prevents form submission when clicking + */}
             <Button
                 type="button"
-                className="bg-secondary w-8"
+                variant="secondary" className="w-8"
                 onClick={() => setImageUrlCount(imageUrlCount + 1)}
             >
               +
@@ -244,7 +244,7 @@ export default function CreateCourseDialog({ open, onOpenChange, clubId }: Creat
         <Button
             type="submit"
             form="create-course-form"
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
+
         >
           {t('myClub.form.create')}
         </Button>

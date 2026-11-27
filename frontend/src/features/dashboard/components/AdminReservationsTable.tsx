@@ -42,7 +42,7 @@ export default function AdminReservationsTable({ reservations, showCreatedAt = f
           </p>
         ) : (
           <div className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring" tabIndex={0} role="region" aria-label={t('dashboard.admin.recentReservations.title')}>
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="data-table min-w-[680px]">
               <thead>
                 <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted-foreground">
                   {showCreatedAt && <th className="py-2 pr-4 font-medium">{t('dashboard.admin.details.createdAt')}</th>}

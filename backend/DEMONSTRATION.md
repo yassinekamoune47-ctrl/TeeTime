@@ -4,7 +4,9 @@
 
 ## Jeu de données N02
 
-Configurer `backend/.env` à partir de `.env.example` avec `APP_ENV=local` et une base MySQL ou MariaDB dédiée et vide. Depuis `backend/`, exécuter les commandes suivantes. Générer la clé uniquement pour une nouvelle installation.
+Prévoir PHP 8.2 ou supérieur avec PDO MySQL, Composer, MySQL ou MariaDB, et Node.js. Le Vite verrouillé exige Node.js 20.19 ou supérieur sur la branche 20.x, ou Node.js 22.12 ou supérieur. Node.js 24 convient aussi aux outils de lint.
+
+Depuis `backend/`, copier `.env.example` vers `.env` (`cp .env.example .env` sous Bash, `Copy-Item .env.example .env` sous PowerShell). Créer une base MySQL ou MariaDB locale, vide et dédiée, puis renseigner `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD` dans `.env`. Garder `APP_ENV=local` et définir `APP_URL=http://127.0.0.1:8000`, `FRONTEND_URL=http://localhost:5173` et `SANCTUM_STATEFUL_DOMAINS=localhost:5173`. Générer la clé uniquement pour une nouvelle installation.
 
 ```sh
 composer install
@@ -14,7 +16,9 @@ php artisan db:seed --class=ApexDemoSeeder
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Depuis `frontend/`, exécuter `npm ci` puis `npm run dev -- --host localhost`. Ouvrir `http://localhost:5173`.
+Dans un second terminal, depuis `frontend/`, copier son propre `.env.example` vers `.env` pour obtenir `VITE_SERVER_URL=/api`. Exécuter `npm ci` puis `npm run dev -- --host localhost`. Ouvrir [la page de connexion locale](http://localhost:5173/login).
+
+`ApexDemoSeeder` crée par adresse e-mail un administrateur (`ADMIN`) et six joueurs (`PLAYER`) actifs. Les deux fiches invitées, Nadia et Lina, sont sans compte de connexion. Le scénario APEX nécessite uniquement ce seeder. `DatabaseSeeder` charge le jeu général TeeTime.
 
 | Compte local | Rôle ou handicap |
 |---|---|
@@ -24,19 +28,27 @@ Depuis `frontend/`, exécuter `npm ci` puis `npm run dev -- --host localhost`. O
 | `apex-demo-player-nine@example.test` | 9,0 · première série |
 | `apex-demo-player-nine-one@example.test` | 9,1 · deuxième série |
 | `apex-demo-player-spare@example.test` | 12,5 · deuxième série |
-| `apex-demo-player-ilias@example.test` | 20,3 · deuxième série |
+| `apex-demo-player-ilias@example.test` | 20,3 · hors plage d’inscription APEX |
 
-Le mot de passe commun **en local uniquement** est `ApexDemo-Local-2026!`. Les deux invités sont Nadia et Lina et disposent de fiches sans compte de connexion.
+Le mot de passe commun **en local uniquement** est `ApexDemo-Local-2026!` si les variables de mot de passe de seed sont absentes. Le seeder conserve les comptes et mots de passe déjà créés.
+
+Sur une base vide, le seeder crée cinq tournois dont un seul au statut `TERMINE`. Les places occupées correspondent aux inscriptions confirmées.
 
 | Tournoi | État initial | Tarif affiché | Places occupées |
 |---|---|---:|---:|
 | APEX Demo — Open | Inscriptions ouvertes | 250 MAD | 3 / 12 |
 | APEX Demo — Full | Complet pendant la période d’inscription | 300 MAD | 2 / 2 |
 | APEX Demo — Inscriptions clôturées | Date limite passée | 350 MAD | 1 / 16 |
-| APEX Demo — Terminé | Tournoi passé | 400 MAD | 2 / 24 |
+| APEX Demo — Terminé | Tournoi passé | 400 MAD | 1 / 24 |
 | APEX Demo — Brouillon | Visible par l’administration | 200 MAD | 0 / 20 |
 
-Connecter `player-spare`, vérifier les refus sur les tournois complet et clôturé, puis s’inscrire à **Open**, tenter une seconde inscription et annuler depuis « Mes inscriptions ». Côté administrateur, ouvrir les participants de **Full**, comparer les séries des handicaps 9,0 et 9,1 et télécharger le CSV. Utiliser **Brouillon** pour la publication et **Terminé** pour l’archivage. Les dates sont relatives au premier chargement. Une relance complète les données manquantes et conserve l’historique des tournois déjà présents.
+Connecter `player-spare`, vérifier les refus sur les tournois complet et clôturé, puis s’inscrire à **Open**, tenter une seconde inscription et annuler depuis « Mes inscriptions ». Côté administrateur, ouvrir les participants de **Full**, comparer les séries des handicaps 9,0 et 9,1 et télécharger le CSV. Utiliser **Brouillon** pour la publication et **Terminé** pour l’archivage. Les dates sont relatives au premier chargement. Une relance crée les tournois manquants et conserve les inscriptions et l’historique des tournois existants.
+
+## Démonstration du scoring
+
+Sur la base de recette, créer un tournoi Stroke Play avec un parcours de 18 trous via **Tournois avec programme et scoring**. Publier le tournoi, confirmer au moins deux participants et les planifier dans deux groupes. Configurer les pars et générer les cartes. Créer deux comptes marqueurs et affecter un groupe à chacun. Ouvrir la saisie.
+
+Se connecter avec les deux marqueurs dans des sessions isolées. Vérifier que chacun voit son groupe. Sur la fiche du tournoi ouverte dans un autre navigateur, vérifier la propagation de deux scores égaux et d’une correction, la progression par trou et l’indication de la ligne du joueur connecté. Mesurer le délai entre la réponse d’écriture et l’affichage du classement. Verrouiller, publier, vérifier l’arrêt des appels automatiques au classement, puis rouvrir et vérifier l’audit d’une nouvelle correction.
 
 ## Déploiement privé sous HTTPS
 

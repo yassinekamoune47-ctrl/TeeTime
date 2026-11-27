@@ -100,7 +100,7 @@ export default function MembershipPlansSection() {
 
                 <Link
                   to="/memberships"
-                  className="mt-7 inline-flex items-center justify-center gap-2 rounded-md bg-secondary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-secondary-hover"
+                  className="mt-7 inline-flex items-center justify-center gap-2 rounded-md gold-action px-5 py-3 text-sm font-medium transition-colors"
                 >
                   {t('sections.memberships.choose')}
                   <ArrowUpRight size={16} />

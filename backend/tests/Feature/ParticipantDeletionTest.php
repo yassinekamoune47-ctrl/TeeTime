@@ -6,9 +6,9 @@ use App\Models\AuditEvent;
 use App\Models\Guest;
 use App\Models\Tournament;
 use App\Models\User;
+use App\Services\ParticipantDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ParticipantDeletionTest extends TestCase
@@ -30,53 +30,55 @@ class ParticipantDeletionTest extends TestCase
             $this->deleteJson($url, ['token' => $token])->assertUnprocessable();
             $this->deleteJson($url, ['token' => $token, 'confirmed' => true])->assertOk();
         }
+        $this->assertDatabaseHas('audit_events', ['actor_id' => $admin->id, 'action' => 'participant.delete', 'subject_type' => 'users', 'subject_id' => $player->id]);
+        $this->assertDatabaseHas('audit_events', ['actor_id' => $admin->id, 'action' => 'participant.delete', 'subject_type' => 'guests', 'subject_id' => $guest->id]);
         $this->getJson('/api/admin/players')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/admin/guests')->assertOk()->assertJsonCount(0, 'data');
     }
 
-    public function test_registered_player_and_guest_are_removed_without_affecting_others_or_audit(): void
+    public function test_registered_player_and_guest_cannot_be_deleted_and_can_be_suspended(): void
     {
-        Storage::fake('public');
-        Storage::disk('public')->put('avatars/player.jpg', 'fixture');
         $admin = User::factory()->create(['role' => 'ADMIN_APEX', 'status' => 'ACTIVE']);
-        $player = $this->player(['avatar_url' => '/storage/avatars/player.jpg', 'bio' => 'Fixture']);
-        $other = $this->player();
+        $player = $this->player();
         $guest = $this->guest();
-        $first = $this->tournament();
-        $second = $this->tournament();
-        $owned = $this->registration($first, $player);
-        $otherRegistration = $this->registration($first, $other);
-        $guestRegistration = $this->registration($second, $guest);
-        $this->registration($second, $player);
-        $access = $player->createToken('fixture')->accessToken;
-        AuditEvent::record($player, 'registration.create', $first);
-
+        $event = $this->tournament();
         $this->actingAs($admin);
-        foreach (["players/{$player->id}" => 2, "guests/{$guest->id}" => 1] as $path => $count) {
-            $url = '/api/admin/'.$path;
+
+        // A previously valid empty-profile token must not defeat the transactional history check.
+        $playerUrl = "/api/admin/players/{$player->id}";
+        $emptyToken = $this->getJson($playerUrl.'/deletion-preview')->assertOk()->json('data.token');
+        $playerRegistration = $this->registration($event, $player);
+        $guestRegistration = $this->registration($event, $guest);
+        DB::table('registrations')->where('id', $guestRegistration)->update([
+            'status' => 'CANCELLED', 'active_key' => null,
+            'cancelled_at' => now(), 'cancelled_by' => $admin->id,
+        ]);
+
+        foreach ([$playerUrl, "/api/admin/guests/{$guest->id}"] as $url) {
             $token = $this->getJson($url.'/deletion-preview')->assertOk()
-                ->assertJsonPath('data.registrationCount', $count)->assertJsonCount(0, 'data.blockers')->json('data.token');
-            $this->deleteJson($url, ['token' => $token, 'confirmed' => true])->assertOk();
+                ->assertJsonPath('data.registrationCount', 1)
+                ->assertJsonPath('data.blockers.0', ParticipantDeletionService::HISTORY_BLOCKER)->json('data.token');
+            $this->deleteJson($url, ['token' => $token, 'confirmed' => true])->assertConflict()
+                ->assertJsonPath('message', ParticipantDeletionService::HISTORY_BLOCKER);
         }
-        $this->assertDatabaseMissing('users', ['id' => $player->id]);
-        $this->assertDatabaseMissing('guests', ['id' => $guest->id]);
-        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $access->id]);
-        $this->assertDatabaseMissing('registrations', ['id' => $owned]);
-        $this->assertDatabaseMissing('registrations', ['id' => $guestRegistration]);
-        $this->assertDatabaseHas('registrations', ['id' => $otherRegistration, 'user_id' => $other->id]);
-        $this->assertDatabaseCount('tournaments', 2);
-        $event = AuditEvent::where('action', 'registration.create')->firstOrFail();
-        $this->assertNull($event->actor_id);
-        $this->assertSame($player->id, $event->metadata['deletedActorId']);
-        Storage::disk('public')->assertMissing('avatars/player.jpg');
+        $this->deleteJson($playerUrl, ['token' => $emptyToken, 'confirmed' => true])->assertConflict()
+            ->assertJsonPath('message', ParticipantDeletionService::HISTORY_BLOCKER);
+
+        $this->patchJson('/api/users/change-status', ['userId' => $player->id, 'status' => 'SUSPENDED'])->assertOk();
+        $this->patchJson("/api/admin/guests/{$guest->id}/archive", ['archived' => true])->assertOk();
+        $this->assertDatabaseHas('users', ['id' => $player->id, 'status' => 'SUSPENDED']);
+        $this->assertNotNull($guest->fresh()->archived_at);
+        $this->assertDatabaseHas('registrations', ['id' => $playerRegistration, 'user_id' => $player->id, 'status' => 'CONFIRMED']);
+        $this->assertDatabaseHas('registrations', ['id' => $guestRegistration, 'guest_id' => $guest->id, 'status' => 'CANCELLED']);
+        $this->assertDatabaseHas('audit_events', ['action' => 'participant.delete_blocked', 'subject_type' => 'guests', 'subject_id' => $guest->id]);
+        $this->assertDatabaseHas('audit_events', ['action' => 'user.suspend', 'subject_id' => $player->id]);
+        $this->assertDatabaseHas('audit_events', ['action' => 'guest.archive', 'subject_id' => $guest->id]);
     }
 
     public function test_permissions_financial_retention_and_rollback(): void
     {
         $admin = User::factory()->create(['role' => 'ADMIN_APEX', 'status' => 'ACTIVE']);
         $player = $this->player();
-        $event = $this->tournament();
-        $registration = $this->registration($event, $player);
         $url = "/api/admin/players/{$player->id}";
         $this->getJson($url.'/deletion-preview')->assertUnauthorized();
         $this->actingAs($player)->deleteJson($url, ['confirmed' => true, 'token' => str_repeat('a', 64)])->assertForbidden();
@@ -93,12 +95,11 @@ class ParticipantDeletionTest extends TestCase
         $token = $this->getJson($url.'/deletion-preview')->assertOk()->json('data.token');
         $this->deleteJson($url, ['confirmed' => true, 'token' => $token])->assertServerError();
         $this->assertDatabaseHas('users', ['id' => $player->id]);
-        $this->assertDatabaseHas('registrations', ['id' => $registration]);
         $this->assertDatabaseMissing('audit_events', ['action' => 'participant.delete']);
         DB::unprepared('DROP TRIGGER reject_player_delete');
     }
 
-    public function test_group_cleanup_preserves_other_entries_and_results_block_deletion(): void
+    public function test_competition_entry_blocks_deletion_and_preserves_groups_and_results(): void
     {
         $admin = User::factory()->create(['role' => 'ADMIN_APEX', 'status' => 'ACTIVE']);
         $player = $this->player();
@@ -116,13 +117,14 @@ class ParticipantDeletionTest extends TestCase
         $this->deleteJson($url, ['confirmed' => true, 'token' => $plan['token']])->assertConflict();
         $this->assertDatabaseHas('competition_entries', ['id' => $entry]);
 
-        $event->update(['competition_results' => null]);
-        $token = $this->getJson($url.'/deletion-preview')->assertOk()
-            ->assertJsonPath('data.groupTournamentIds.0', $event->id)->json('data.token');
-        $this->deleteJson($url, ['confirmed' => true, 'token' => $token])->assertOk();
-        $this->assertDatabaseMissing('competition_entries', ['id' => $entry]);
         $this->assertDatabaseHas('competition_entries', ['id' => $otherEntry]);
-        $this->assertSame([['entryIds' => [$otherEntry], 'size' => 1]], $event->fresh()->competition_groups);
+        $this->assertSame([['entryIds' => [$entry, $otherEntry], 'size' => 2]], $event->fresh()->competition_groups);
+        $this->assertSame([['entryIds' => [$entry]]], $event->fresh()->competition_results);
+
+        $event->update(['competition_groups' => null, 'competition_results' => null]);
+        $token = $this->getJson($url.'/deletion-preview')->assertOk()->assertJsonPath('data.registrationCount', 1)->json('data.token');
+        $this->deleteJson($url, ['confirmed' => true, 'token' => $token])->assertConflict();
+        $this->assertDatabaseHas('competition_entries', ['id' => $entry]);
     }
 
     private function competitionEntry(Tournament $event, User $player): int

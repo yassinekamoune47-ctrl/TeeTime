@@ -1,0 +1,44 @@
+# Replace __...__ markers using the authorized host's settings.
+server {
+    listen 80;
+    server_name __DEMO_HOST__;
+    return 301 https://__DEMO_HOST__$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name __DEMO_HOST__;
+    ssl_certificate __FULLCHAIN_PATH__;
+    ssl_certificate_key __PRIVATE_KEY_PATH__;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    if ($host != __DEMO_HOST__) { return 421; }
+
+    root __RELEASE_ROOT__/frontend/dist;
+    index index.html;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+
+    location ~ /\. { return 404; }
+    location ~* \.(?:php[0-9]*|phtml|phar)(?:/|$) { return 404; }
+
+    location ~ ^/(?:api|sanctum|le-cercle/desabonnement)(?:/|$) {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME __RELEASE_ROOT__/backend/public/index.php;
+        fastcgi_pass unix:__PHP_FPM_SOCKET__;
+    }
+
+    location = /up {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME __RELEASE_ROOT__/backend/public/index.php;
+        fastcgi_pass unix:__PHP_FPM_SOCKET__;
+    }
+
+    location /storage/ {
+        alias __PUBLIC_UPLOADS_PATH__/;
+        autoindex off;
+    }
+
+    location /assets/ { try_files $uri =404; }
+    location / { try_files $uri $uri/ /index.html; }
+}

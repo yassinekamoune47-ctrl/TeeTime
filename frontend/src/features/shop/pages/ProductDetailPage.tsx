@@ -42,7 +42,7 @@ export default function ProductDetailPage() {
             {isError ? t('page.error') : t('detail.notFound')}
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-8 rounded-3xl border border-white/80 bg-white/95 dark:border-border dark:bg-card p-5 shadow-xl shadow-secondary/5 md:grid-cols-2 md:p-8">
+          <div className="grid grid-cols-1 gap-8 rounded-3xl border border-border bg-card p-5 shadow-panel md:grid-cols-2 md:p-8">
             <div
               onMouseEnter={() => setImageHovered(true)}
               onMouseLeave={() => setImageHovered(false)}
@@ -71,7 +71,7 @@ export default function ProductDetailPage() {
                 {t(`categories.${product.category}`, { defaultValue: product.category })}
               </Badge>
 
-              <h1 className="font-serif text-3xl font-bold text-brand-green">{product.name}</h1>
+              <h1 className="page-title text-brand-green">{product.name}</h1>
 
               <span
                 className={cn(

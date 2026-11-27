@@ -30,7 +30,6 @@ export default function EditClubDialog({ open, onOpenChange, initialData }: Edit
   };
 
   const handleSubmit = (e: React.FormEvent) => {
-      console.log(initialData);
     e.preventDefault();
     updateClub.mutate(form);
     onOpenChange(false);
@@ -102,7 +101,7 @@ export default function EditClubDialog({ open, onOpenChange, initialData }: Edit
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="flex-1 border-border">
           {t('myClub.editForm.cancel')}
         </Button>
-        <Button type="submit" className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button type="submit" className="flex-1">
           {t('myClub.editForm.save')}
         </Button>
       </div>

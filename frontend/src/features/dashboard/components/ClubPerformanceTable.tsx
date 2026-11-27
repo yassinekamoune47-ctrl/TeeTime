@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -151,8 +151,8 @@ export default function ClubPerformanceTable() {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="min-w-0 overflow-x-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label={t('dashboard.admin.clubTable.title')}>
+        <table className="data-table min-w-[46rem]">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
               <SortHeader label={t('dashboard.admin.clubTable.club')} column="name" activeKey={sortKey} onSort={handleSort} />
@@ -172,7 +172,9 @@ export default function ClubPerformanceTable() {
                 onClick={() => navigate(`/clubs/${row.id}`)}
                 className="cursor-pointer border-b border-border transition-colors hover:bg-muted/50"
               >
-                <td className="py-2.5 font-medium text-brand-green">{row.name}</td>
+                <td className="py-2.5 font-medium text-brand-green">
+                  <Link to={`/clubs/${row.id}`} onClick={event => event.stopPropagation()} className="rounded-sm underline-offset-4 hover:underline">{row.name}</Link>
+                </td>
                 <td className="py-2.5 text-muted-foreground">{row.city}</td>
                 <td className="py-2.5 text-muted-foreground">
                   {row.manager ?? <span className="text-red-500">{t('dashboard.admin.clubTable.unassigned')}</span>}

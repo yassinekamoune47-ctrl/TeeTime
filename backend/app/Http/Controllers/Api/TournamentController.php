@@ -28,14 +28,23 @@ class TournamentController extends Controller
     {
         RegistrationService::assertAdmin($request->user());
 
-        return $this->successResponse($this->paginate($request, $this->filteredQuery($request)->legacy()), 'Tournois chargés.');
+        return $this->successResponse($this->paginate($request, $this->filteredQuery($request)->legacy())['data'], 'Tournois chargés.');
     }
 
     public function publicSearch(Request $request): JsonResponse
     {
         $builder = $this->filteredQuery($request)->publicCatalog();
 
-        return $this->successResponse($this->paginate($request, $builder), 'Tournois chargés.');
+        $page = $this->paginate($request, $builder);
+
+        return $this->successResponse($page['data'], 'Tournois chargés.', 200, ['hasMore' => $page['hasMore']]);
+    }
+
+    public function timeZone(Request $request): JsonResponse
+    {
+        RegistrationService::assertAdmin($request->user());
+
+        return $this->successResponse(\App\Services\TournamentTimeZone::metadata());
     }
 
     public function show(Request $request, string $id): JsonResponse
@@ -45,7 +54,7 @@ class TournamentController extends Controller
         $viewer = $viewer?->isActive() ? $viewer : null;
         $query = Tournament::with(['club', 'golfCourse'])->withCount('confirmedRegistrations');
         if ($viewer?->normalizedRole() === \App\Models\User::ROLE_PLAYER) {
-            $query->withExists(['confirmedRegistrations as viewer_is_registered' => fn ($registrations) => $registrations->where('user_id', $viewer->id)]);
+            $query->withExists(['activeRegistrations as viewer_is_registered' => fn ($registrations) => $registrations->where('user_id', $viewer->id)]);
         }
         if (! $viewer?->isAdmin()) {
             $query->publicCatalog();
@@ -125,6 +134,10 @@ class TournamentController extends Controller
             if ($reopening && ($reason = $tournament->registrationReopenBlockReason())) {
                 throw ValidationException::withMessages(['status' => $reason]);
             }
+            $freeze = app(\App\Services\TournamentHandicapFreeze::class);
+            if (! $reopening && $tournament->registrationHasClosed()) {
+                $freeze->freeze($tournament);
+            }
             $tournament->fill($this->attributes($validated));
             if ($reopening && ($reason = $tournament->registrationReopenBlockReason())) {
                 throw ValidationException::withMessages(['status' => $reason]);
@@ -143,8 +156,15 @@ class TournamentController extends Controller
                 $tournament->image_url = '/storage/'.$request->file('image')->store('tournaments', 'public');
             }
             $changes = array_keys($tournament->getDirty());
+            if ($reopening || ($status === Tournament::STATUS_INSCRIPTIONS_OUVERTES
+                && $tournament->isDirty('registration_closes_at') && $tournament->registration_closes_at?->isFuture())) {
+                $tournament->forceFill(['handicaps_frozen_at' => null]);
+            }
             $tournament->save();
-            if ($oldStatus === Tournament::STATUS_BROUILLON && $publishing) {
+            if ($tournament->registrationHasClosed()) {
+                $freeze->freeze($tournament);
+            }
+            if (LeCercleService::enabled() && $oldStatus === Tournament::STATUS_BROUILLON && $publishing) {
                 app(LeCercleService::class)->announce('NEW_TOURNAMENT', $tournament->id, $tournament->name);
             }
             $action = match (true) {
@@ -286,12 +306,18 @@ class TournamentController extends Controller
         $viewer = $request->user('sanctum');
         $viewer = $viewer?->isActive() ? $viewer : null;
         if ($viewer?->normalizedRole() === \App\Models\User::ROLE_PLAYER) {
-            $builder->withExists(['confirmedRegistrations as viewer_is_registered' => fn ($registrations) => $registrations->where('user_id', $viewer->id)]);
+            $builder->withExists(['activeRegistrations as viewer_is_registered' => fn ($registrations) => $registrations->where('user_id', $viewer->id)]);
+            $builder->withAggregate(['competitionEntries as viewer_competition_entry_status' => fn ($entries) => $entries
+                ->notCancelled()->where('user_id', $viewer->id)], 'status');
         }
 
-        return $builder->skip((int) $request->input('page', 0) * $size)->take($size)->get()
-            ->map(fn (Tournament $tournament) => $tournament->competition_format
-                ? $tournament->competitionDto($viewer) : $tournament->toTournamentDto($viewer))->all();
+        $tournaments = $builder->skip((int) $request->input('page', 0) * $size)->take($size + 1)->get();
+
+        return [
+            'data' => $tournaments->take($size)->map(fn (Tournament $tournament) => $tournament->competition_format
+                ? $tournament->competitionDto($viewer) : $tournament->toTournamentDto($viewer))->all(),
+            'hasMore' => $tournaments->count() > $size,
+        ];
     }
 
     private function rules(bool $create): array

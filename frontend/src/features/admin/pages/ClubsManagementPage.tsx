@@ -90,9 +90,6 @@ export default function ClubsManagementPage() {
   const openAssignDialog = () => {
     setAssignOpen(true);
   };
-
-  console.log("clubs data: " + clubs);
-
   const detailsContent = selected && (
     <div className="flex flex-col gap-4">
       {selected.coverURL ? (
@@ -220,15 +217,12 @@ export default function ClubsManagementPage() {
               <span className="text-sm font-semibold text-brand-green">{selected.ownerName}</span>
             </div>
           ) : (
-            <span className="text-sm font-semibold text-red-500">{t('clubsManagement.details.unassigned')}</span>
+            <span className="text-sm font-semibold text-destructive">{t('clubsManagement.details.unassigned')}</span>
           )}
         </div>
       </div>
     </div>
   );
-
-  console.log("selected club: " + selected?.ownerName);
-
   const isActive = selected?.status === ECStatus.ACTIVE;
 
   const colorsDetails = isActive
@@ -266,8 +260,8 @@ export default function ClubsManagementPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className={"flex flex-row items-center justify-between"}>
-        <h1 className="font-serif text-2xl font-bold text-brand-green">{t('clubsManagement.title')}</h1>
-        <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => {setFormOpen(true); }}>
+        <h1 className="page-title text-brand-green">{t('clubsManagement.title')}</h1>
+        <Button className="gap-2" onClick={() => {setFormOpen(true); }}>
           <Plus size={16} />
           <span className="hidden sm:inline">{t('clubsManagement.add')}</span>
         </Button>
@@ -356,9 +350,9 @@ export default function ClubsManagementPage() {
 
       {/* Clubs list */}
       {isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading...</p>
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">{t('common:clubsLoading')}</p>
       ) : error ? (
-          <p className="py-8 text-center text-sm text-red-500">Failed to load users</p>
+          <p role="alert" className="py-8 text-center text-sm text-destructive">{t('common:clubsLoadError')}</p>
       ) : (
           <div className="flex flex-col gap-2">
             {clubs.length === 0 ? (
@@ -386,7 +380,7 @@ export default function ClubsManagementPage() {
                           <span className="flex items-center gap-1"><MapPin size={12} className="text-primary" /> {c.city}</span>
                           <span className="flex items-center gap-1"><Users size={12} className="text-primary" /> {c.memberCount}</span>
                           <span>
-                    {c.ownerId ? c.ownerName : <span className="text-red-500">{t('clubsManagement.item.unassigned')}</span>}
+                    {c.ownerId ? c.ownerName : <span className="text-destructive">{t('clubsManagement.item.unassigned')}</span>}
                   </span>
                         </div>
                       </div>
@@ -402,7 +396,7 @@ export default function ClubsManagementPage() {
 
       <div ref={loadMoreRef} className="py-4">
         {isFetchingNextPage && (
-            <p className="text-center text-sm text-muted-foreground">Loading more...</p>
+            <p role="status" className="text-center text-sm text-muted-foreground">{t('common:loadingMore')}</p>
         )}
       </div>
 

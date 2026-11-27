@@ -38,7 +38,7 @@ export default function SearchPage() {
                 Chargement des clubs...
               </p>
             ) : isError ? (
-              <p className="py-8 text-center text-red-500">
+              <p className="py-8 text-center text-destructive">
                 Impossible de charger les clubs.
               </p>
             ) : clubs.length === 0 ? (

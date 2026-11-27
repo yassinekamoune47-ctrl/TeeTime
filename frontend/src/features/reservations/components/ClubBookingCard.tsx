@@ -11,7 +11,7 @@ interface ClubBookingCardProps {
 
 export default function ClubBookingCard({ club, date, onSlotSelect }: ClubBookingCardProps) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/80 bg-white/95 dark:border-border dark:bg-card shadow-lg shadow-secondary/5">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-panel">
       <header className="relative h-32 w-full overflow-hidden sm:h-40">
         <img
           src={optimizedImage(club.coverUrl || '/club 1.png')}

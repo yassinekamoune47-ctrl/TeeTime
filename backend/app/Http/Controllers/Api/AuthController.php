@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -23,19 +24,24 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
-            'leCercle' => 'sometimes|boolean',
-        ], [
+        ] + (LeCercleService::enabled() ? ['leCercle' => 'sometimes|boolean'] : []), [
             'email.required' => 'Saisissez votre adresse e-mail.',
             'email.email' => 'Saisissez une adresse e-mail valide.',
             'password.required' => 'Saisissez votre mot de passe.',
             'password.string' => 'Saisissez un mot de passe valide.',
         ]);
 
-        // Registered e-mail addresses only: a username never authenticates anyone.
+        return DB::transaction(fn () => $this->authenticate($request));
+    }
+
+    private function authenticate(Request $request): JsonResponse
+    {
+        // Serialize credential checks and token issuance with password recovery.
+        $joinsLeCercle = LeCercleService::enabled() && $request->boolean('leCercle');
         $email = $request->input('email');
-        $user = User::where('email', $email)->first();
-        if (! $user && $request->boolean('leCercle')) {
-            $user = User::whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+        $user = User::where('email', $email)->lockForUpdate()->first();
+        if (! $user && $joinsLeCercle) {
+            $user = User::whereRaw('LOWER(email) = ?', [strtolower($email)])->lockForUpdate()->first();
         }
 
         $passwordMatches = false;
@@ -56,7 +62,7 @@ class AuthController extends Controller
             return $this->errorResponse('Votre compte est suspendu. Veuillez contacter l’assistance.', 403);
         }
 
-        if ($request->boolean('leCercle')) {
+        if ($joinsLeCercle) {
             $cercle = app(LeCercleService::class);
             if ($cercle->isSubscribed($email) || ! $cercle->subscribe($user)) {
                 return $this->errorResponse(LeCercleService::ALREADY_SUBSCRIBED, 409);
@@ -77,7 +83,8 @@ class AuthController extends Controller
 
     public function signup(Request $request): JsonResponse
     {
-        $joinsLeCercle = $request->boolean('leCercle');
+        $cercleEnabled = LeCercleService::enabled();
+        $joinsLeCercle = $cercleEnabled && $request->boolean('leCercle');
         if ($joinsLeCercle && is_string($request->input('email'))) {
             $request->merge(['email' => strtolower(trim($request->input('email')))]);
         }
@@ -87,13 +94,12 @@ class AuthController extends Controller
             'lastName' => 'required|string|max:100',
             'email' => $joinsLeCercle ? 'required|email|max:255' : 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:6',
-            'leCercle' => 'sometimes|boolean',
             'gender' => 'required|string|in:MALE,FEMALE',
             'countryCallingCode' => ['required', 'string', User::COUNTRY_CALLING_CODE_RULE],
             'phoneNumber' => ['required', 'string', 'max:50', User::PHONE_NUMBER_RULE],
             'frmglLicenseNumber' => 'nullable|required_without:currentHandicap|string|max:50',
             'currentHandicap' => array_merge(['nullable', 'required_without:frmglLicenseNumber'], \App\Services\RegistrationService::handicapRules()),
-        ]);
+        ] + ($cercleEnabled ? ['leCercle' => 'sometimes|boolean'] : []));
 
         if ($joinsLeCercle) {
             if (app(LeCercleService::class)->isSubscribed($validated['email'])) {
@@ -183,9 +189,11 @@ class AuthController extends Controller
 
     private function issueLoginToken(Request $request, User $user): string
     {
-        $token = $user->createToken('auth-token');
+        $token = $user->createToken('auth-token', ['*'], now()->addMinutes(config('sanctum.expiration')));
         if ($request->hasSession()) {
             $request->session()->put('auth.login_token_id', $token->accessToken->getKey());
+            $request->session()->put('auth.started_at', now()->timestamp);
+            $request->session()->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie($user->getAuthPassword()));
         }
 
         return $token->plainTextToken;

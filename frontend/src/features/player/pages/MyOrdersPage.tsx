@@ -51,7 +51,7 @@ export default function MyOrdersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="font-serif text-2xl font-bold text-brand-green">{t('orders.title')}</h1>
+          <h1 className="page-title text-brand-green">{t('orders.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('orders.subtitle')}</p>
         </div>
         <Button variant="outline" className="gap-2 border-primary text-brand-green" render={<Link to="/shop" />}>

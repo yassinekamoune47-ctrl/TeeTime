@@ -14,7 +14,7 @@ type Profile = Pick<ApexPlayer, 'firstName' | 'lastName' | 'gender'> & { phoneNu
 type FormValues = Omit<Profile, 'gender'> & { gender: Profile['gender'] | '' };
 
 export default function PlayerProfileDialog({ player, pending, error, onSave, onClose }: {
-  player: ApexPlayer;
+  player: Pick<ApexPlayer, 'firstName' | 'lastName' | 'email' | 'phoneNumber'> & { gender?: FormValues['gender'] | null };
   pending: boolean;
   error: unknown;
   onSave: (data: Partial<Profile>) => Promise<unknown>;

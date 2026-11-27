@@ -24,6 +24,7 @@ class Guest extends Model
             'email' => $this->email,
             'phoneNumber' => $this->phone_number,
             'archivedAt' => $this->archived_at?->toISOString(),
+            'mergedIntoPlayerId' => $this->merged_into_user_id === null ? null : (string) $this->merged_into_user_id,
             'active' => $this->archived_at === null,
         ];
     }

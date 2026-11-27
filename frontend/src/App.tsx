@@ -4,6 +4,7 @@
   import { Toaster } from 'sonner';
   import {queryClient} from "@/lib/queryClient.ts";
   import {QueryClientProvider} from "@tanstack/react-query";
+  import { SessionWarning } from '@/features/auth/components/SessionWarning';
 
   function App() {
     const { theme } = useThemeStore();
@@ -15,6 +16,7 @@
       return (
           <QueryClientProvider client={queryClient}>
               <AppRouter />
+              <SessionWarning />
               <Toaster position="top-right" richColors />
           </QueryClientProvider>
       );

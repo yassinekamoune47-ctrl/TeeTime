@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import Header from './Header';
+import { publicNavigation } from '@/routes/navigation';
 
 export function ScrollToTop() {
   const { pathname } = useLocation();
@@ -15,7 +16,7 @@ export function ScrollToTop() {
 
 type OutletFrame = { pathname: string; outlet: ReturnType<typeof useOutlet> };
 
-const publicRouteOrder = ['/', '/reservations', '/sessions', '/memberships', '/tournaments', '/shop', '/search', '/campus', '/login', '/register', '/mfa-verification'];
+const publicRouteOrder = ['/', ...publicNavigation.map(item => item.to), '/login', '/register', '/mfa-verification'];
 
 function routeIndex(pathname: string, order: string[]) {
   const index = order.findIndex(route => route === '/' ? pathname === '/' : pathname === route || pathname.startsWith(`${route}/`));

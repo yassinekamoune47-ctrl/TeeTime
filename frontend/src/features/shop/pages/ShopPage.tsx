@@ -44,11 +44,11 @@ export default function ShopPage() {
     <div className="flex min-h-screen flex-col">
 
       <main className="w-full flex-1">
-        <section className="relative overflow-hidden bg-secondary px-4 py-14 text-white sm:px-6 sm:py-18"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.3),transparent_40%)]" /><div className="relative mx-auto max-w-7xl space-y-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary"><Sparkles size={15} /> TeeTime Collection</div><h1 className="font-serif text-4xl font-bold sm:text-5xl">{t('page.title')}</h1><p className="max-w-2xl text-sm text-white/70 sm:text-base">{t('page.subtitle')}</p></div></section>
+        <section className="relative overflow-hidden bg-secondary px-4 py-14 text-white sm:px-6 sm:py-18"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.3),transparent_40%)]" /><div className="relative mx-auto max-w-7xl space-y-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> TeeTime Collection</div><h1 className="hero-title">{t('page.title')}</h1><p className="max-w-2xl text-sm text-on-forest-muted sm:text-base">{t('page.subtitle')}</p></div></section>
 
         <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
 
-        <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-white/80 bg-white/90 dark:border-border dark:bg-card p-4 shadow-lg shadow-secondary/5 sm:p-5">
+        <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-panel sm:p-5">
           <div className="relative max-w-xl">
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
             <Input
@@ -99,7 +99,7 @@ export default function ShopPage() {
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {products.map((product) => (
-              <Card key={product.id} className="group flex flex-col overflow-hidden rounded-2xl border-white/80 bg-white/95 dark:border-border dark:bg-card p-0 shadow-md shadow-secondary/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <Card key={product.id} className="group flex flex-col overflow-hidden rounded-2xl border-border bg-card p-0 shadow-panel transition duration-300 hover:-translate-y-1 hover:shadow-xl">
                 <ProductThumb product={product} />
 
                 <div className="flex flex-1 flex-col gap-3 p-5">

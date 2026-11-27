@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
+import type { CompetitionTimeZone } from '@/features/tournaments/competition-rules';
 import { tournamentApi } from '@/api/endpoints/tournament.api';
 import { useSingleSubmit } from '@/features/tournaments/hooks';
 import { RequestState } from '@/features/tournaments/components/RegistrationTools';
@@ -22,7 +23,7 @@ import {
 interface TournamentFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: TournamentFormValues, image: TournamentFormImage) => Promise<void>;
+  onSubmit: (values: TournamentFormValues, image: TournamentFormImage, timeZone: CompetitionTimeZone) => Promise<void>;
   isSaving?: boolean;
   error?: unknown;
   initialValues?: TournamentFormValues;
@@ -43,7 +44,7 @@ function TournamentForm({
 }: {
   initialValues?: TournamentFormValues;
   initialImageUrl?: string;
-  onSubmit: (values: TournamentFormValues, image: TournamentFormImage) => Promise<void>;
+  onSubmit: (values: TournamentFormValues, image: TournamentFormImage, timeZone: CompetitionTimeZone) => Promise<void>;
   isSaving?: boolean;
   onCancel: () => void;
 }) {
@@ -55,6 +56,7 @@ function TournamentForm({
   });
   const clubId = useWatch({ control, name: 'clubId' });
   const courseId = useWatch({ control, name: 'courseId' });
+  const timeZone = useQuery({ queryKey: ['tournament-time-zone'], queryFn: tournamentApi.timeZone, staleTime: Infinity });
   const venues = useQuery({ queryKey: ['tournament-venues'], queryFn: tournamentApi.venues });
   const courses = venues.data?.courses.filter(course => String(course.club_id) === clubId) ?? [];
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -62,13 +64,15 @@ function TournamentForm({
   useEffect(() => () => { if (imagePreview.startsWith('blob:')) URL.revokeObjectURL(imagePreview); }, [imagePreview]);
 
   const save = handleSubmit(values => {
-    const nextErrors = validateTournamentForm(values, !initialValues);
+    const zone = timeZone.data;
+    if (!zone) return;
+    const nextErrors = validateTournamentForm(values, !initialValues, zone);
     for (const [field, message] of Object.entries(nextErrors)) setError(field as keyof TournamentFormValues, { message: tt(message) });
     if (Object.keys(nextErrors).length > 0 || isSaving) return;
     return submit(() => onSubmit(values, {
       imageUrl: initialImageUrl,
       imageFile: imageFile ?? undefined,
-    }));
+    }, zone));
   });
 
   return (
@@ -118,15 +122,16 @@ function TournamentForm({
         {venues.data && !venues.data.clubs.length && <p role="status" className="text-sm text-muted-foreground">Aucun club actif disponible.</p>}
         {venues.data && clubId && !courses.length && <p role="status" className="text-sm text-muted-foreground">Aucun parcours actif disponible pour ce club.</p>}
         <p className="text-xs text-muted-foreground">{tt('mvpForm.dateHint')}</p>
+        <RequestState loading={timeZone.isPending} error={timeZone.error} retry={timeZone.refetch} />
         {(['date', 'registrationOpensAt', 'registrationClosesAt'] as const).map(field => <div key={field} className="flex flex-col gap-1.5">
           <Label htmlFor={`tournament-${field}`}>{field === 'date' ? t('manageTournaments.form.date') : tt(`mvpForm.${field}`)}</Label>
-          <Input id={`tournament-${field}`} type="datetime-local" {...register(field)} aria-invalid={!!errors[field]}
+          <Input id={`tournament-${field}`} type="datetime-local" disabled={!timeZone.data} {...register(field)} aria-invalid={!!errors[field]}
             aria-describedby={errors[field] ? `tournament-${field}-error` : undefined} />
           <FieldError id={`tournament-${field}-error`} message={errors[field]?.message} />
         </div>)}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="tournament-fee">{tt('registration.indicativeFee')}</Label>
+            <Label htmlFor="tournament-fee">{tt('dialog.entryFee')}</Label>
             <Input id="tournament-fee" type="number" min="0" step="0.01" {...register('entryFee')} aria-invalid={!!errors.entryFee} />
             <FieldError message={errors.entryFee?.message} />
           </div>
@@ -137,7 +142,7 @@ function TournamentForm({
           </div>
         </div>
         <p className="text-xs text-muted-foreground">{tt('mvpForm.capacityHint')}</p>
-        <p className="text-sm text-brand-green">{tt('registration.free')}</p>
+        <p className="text-sm text-brand-green">{tt('payments.offline')}</p>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="tournament-image">{t('manageTournaments.form.image')}</Label>
           <Input id="tournament-image" type="file" accept="image/*" onChange={event => {
@@ -159,7 +164,7 @@ function TournamentForm({
         <Button type="button" variant="outline" disabled={isSaving} className="flex-1 border-border" onClick={onCancel}>
           {t('manageTournaments.form.cancel')}
         </Button>
-        <Button type="submit" disabled={isSaving || !courses.length} aria-busy={isSaving} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button type="submit" disabled={isSaving || !courses.length || !timeZone.data} aria-busy={isSaving} className="flex-1">
           {t('manageTournaments.form.save')}
         </Button>
       </div>

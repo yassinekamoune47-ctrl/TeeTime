@@ -134,7 +134,7 @@ function PackageForm({
         <Button type="button" variant="outline" className="flex-1 border-border" onClick={onCancel}>
           {t('managePackages.package.form.cancel')}
         </Button>
-        <Button type="submit" className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button type="submit" className="flex-1">
           {t('managePackages.package.form.save')}
         </Button>
       </div>

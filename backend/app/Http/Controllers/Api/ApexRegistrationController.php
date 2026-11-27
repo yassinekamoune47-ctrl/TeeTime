@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditEvent;
+use App\Services\GuestMergeService;
 use App\Models\Guest;
 use App\Models\Tournament;
 use App\Models\TournamentRegistration;
 use App\Models\User;
 use App\Services\RegistrationService;
+use App\Services\RegistrationPayments;
+use App\Services\TournamentHandicapFreeze;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -27,14 +30,14 @@ class ApexRegistrationController extends Controller
     {
         $registration = $this->registrations->register($request->user(), $id);
 
-        return $this->successResponse($registration->toRegistrationDto($request->user()), 'Inscription confirmée.', 201);
+        return $this->successResponse($registration->toRegistrationDto($request->user()), 'Inscription enregistrée.', 201);
     }
 
     public function manualAdd(Request $request, string $id): JsonResponse
     {
         $registration = $this->registrations->register($request->user(), $id, $request->all(), true);
 
-        return $this->successResponse($registration->toRegistrationDto($request->user()), 'Inscription confirmée.', 201);
+        return $this->successResponse($registration->toRegistrationDto($request->user()), 'Inscription enregistrée.', 201);
     }
 
     public function cancel(Request $request, string $id): JsonResponse
@@ -51,9 +54,19 @@ class ApexRegistrationController extends Controller
         return $this->successResponse($registration->toRegistrationDto($request->user()), 'Handicap du tournoi modifié.');
     }
 
+    public function updatePayment(Request $request, string $id): JsonResponse
+    {
+        RegistrationService::assertAdmin($request->user());
+        $entry = $this->registrations->changePayment($request->user(), $id, RegistrationPayments::validate($request));
+
+        return $this->successResponse($entry->toRegistrationDto($request->user()), 'Paiement mis à jour.');
+    }
+
     public function mine(Request $request): JsonResponse
     {
         RegistrationService::assertPlayer($request->user());
+        app(TournamentHandicapFreeze::class)->closeDueTournaments(Tournament::legacy()
+            ->whereHas('activeRegistrations', fn (Builder $entries) => $entries->where('user_id', $request->user()->id)));
         $query = $this->registrationQuery($request)->where('user_id', $request->user()->id)->orderByDesc('id');
 
         return $this->successResponse($this->page($request, $query)->get()->map(fn ($row) => $row->toRegistrationDto($request->user()))->all());
@@ -66,7 +79,8 @@ class ApexRegistrationController extends Controller
         // Even administrators use the admin endpoint for private drafts.
         $tournament = Tournament::legacy()->publicCatalog()->find($id);
         abort_unless($tournament, 404, 'Ressource introuvable.');
-        $query = $this->registrationQuery($request)->where('tournament_id', $id)->where('status', 'CONFIRMED')->orderBy('id');
+        app(TournamentHandicapFreeze::class)->freezeIfDue($tournament);
+        $query = RegistrationPayments::settled($this->registrationQuery($request)->where('tournament_id', $id)->where('status', 'CONFIRMED'))->orderBy('id');
 
         return $this->successResponse($this->page($request, $query)->get()->map(fn ($row) => $row->toParticipantDto())->all());
     }
@@ -74,6 +88,7 @@ class ApexRegistrationController extends Controller
     public function adminIndex(Request $request): JsonResponse
     {
         RegistrationService::assertAdmin($request->user());
+        app(TournamentHandicapFreeze::class)->closeDueTournaments(Tournament::legacy());
 
         return $this->adminRegistrations($request);
     }
@@ -81,7 +96,9 @@ class ApexRegistrationController extends Controller
     public function adminList(Request $request, string $id): JsonResponse
     {
         RegistrationService::assertAdmin($request->user());
-        abort_unless(Tournament::legacy()->whereKey($id)->exists(), 404, 'Ressource introuvable.');
+        $tournament = Tournament::legacy()->find($id);
+        abort_unless($tournament, 404, 'Ressource introuvable.');
+        app(TournamentHandicapFreeze::class)->freezeIfDue($tournament);
         return $this->adminRegistrations($request, $id);
     }
 
@@ -100,16 +117,20 @@ class ApexRegistrationController extends Controller
         RegistrationService::assertAdmin($request->user());
         $tournament = Tournament::find($id);
         abort_unless($tournament, 404, 'Ressource introuvable.');
+        app(TournamentHandicapFreeze::class)->freezeIfDue($tournament);
         $managed = $tournament->competition_format !== null;
         $headers = $managed
             ? ['Participant', 'Catégorie', 'Statut', 'Référence', 'Date inscription', 'Handicap tournoi']
             : ['Participant', 'Catégorie', 'Statut', 'Origine', 'Date inscription', 'Handicap tournoi'];
+        $headers = [...$headers, 'Statut du paiement', 'Montant (MAD)'];
         $rows = $managed
-            ? $tournament->competitionEntries()->with('user')->lazyById(200)->map(fn ($row) => [
-                $row->user?->name, $row->category, $row->status, $row->reference, $row->created_at?->toISOString(), $row->handicap,
+            ? RegistrationPayments::filters($tournament->competitionEntries()->getQuery(), $request)->with(['user', 'guest'])->lazyById(200)->map(fn ($row) => [
+                $row->participantName(), $row->category, RegistrationPayments::registrationStatus($row), $row->reference, $row->created_at?->toISOString(), $row->handicap,
+                $row->payment_status ?? RegistrationPayments::UNTRACKED, $row->payment_amount,
             ])
             : $this->registrationQuery($request)->where('tournament_id', $id)->lazyById(200)->map(fn ($row) => [
-                $row->participantName(), $row->category, $row->status, $row->origin, $row->created_at?->toISOString(), $row->handicap_event,
+                $row->participantName(), $row->category, RegistrationPayments::registrationStatus($row), $row->origin, $row->created_at?->toISOString(), $row->handicap_event,
+                $row->payment_status ?? RegistrationPayments::UNTRACKED, $row->payment_amount,
             ]);
         $archived = $tournament->status === Tournament::STATUS_ARCHIVE;
         $info = $archived ? [
@@ -150,8 +171,7 @@ class ApexRegistrationController extends Controller
     {
         $plan = $service->preview($request->user(), $kind, $id);
 
-        return $this->successResponse(array_intersect_key($plan, array_flip(['items', 'registrationCount', 'blockers', 'token']))
-            + ['groupTournamentIds' => array_keys($plan['groups'])]);
+        return $this->successResponse(array_intersect_key($plan, array_flip(['items', 'registrationCount', 'blockers', 'token'])));
     }
 
     public function deleteParticipant(Request $request, string $kind, int $id, \App\Services\ParticipantDeletionService $service): JsonResponse
@@ -160,7 +180,7 @@ class ApexRegistrationController extends Controller
         $data = $request->validate(['confirmed' => 'required|accepted', 'token' => 'required|string|size:64']);
         $service->delete($request->user(), $kind, $id, $data['token']);
 
-        return $this->successResponse(null, 'Participant et inscriptions supprimés.');
+        return $this->successResponse(null, 'Participant supprimé.');
     }
 
     public function players(Request $request): JsonResponse
@@ -192,6 +212,9 @@ class ApexRegistrationController extends Controller
         }
 
         $player = DB::transaction(function () use ($request, $id, $data) {
+            if (array_key_exists('currentHandicap', $data)) {
+                app(TournamentHandicapFreeze::class)->beforeProfileChange('user_id', $id);
+            }
             $player = User::whereKey($id)->lockForUpdate()->first();
             abort_unless($player && $player->normalizedRole() === User::ROLE_PLAYER, 404, 'Ressource introuvable.');
             $profileFields = ['firstName' => 'first_name', 'lastName' => 'last_name', 'phoneNumber' => 'phone_number', 'gender' => 'gender'];
@@ -239,6 +262,26 @@ class ApexRegistrationController extends Controller
         return $this->successResponse($this->page($request, $query->orderBy('id'))->get()->map(fn ($guest) => $guest->toGuestDto())->all());
     }
 
+    public function guestMergePreview(Request $request, int $id, GuestMergeService $service): JsonResponse
+    {
+        RegistrationService::assertAdmin($request->user());
+        $data = $request->validate(['playerId' => 'required|integer|min:1']);
+
+        return $this->successResponse($service->preview($request->user(), $id, (int) $data['playerId']));
+    }
+
+    public function mergeGuest(Request $request, int $id, GuestMergeService $service): JsonResponse
+    {
+        RegistrationService::assertAdmin($request->user());
+        $data = $request->validate([
+            'playerId' => 'required|integer|min:1',
+            'confirmed' => 'required|accepted',
+            'token' => 'required|string|size:64',
+        ]);
+
+        return $this->successResponse($service->merge($request->user(), $id, (int) $data['playerId'], $data['token']));
+    }
+
     public function createGuest(Request $request): JsonResponse
     {
         $guest = $this->registrations->createGuest($request->user(), $request->all());
@@ -264,15 +307,16 @@ class ApexRegistrationController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         RegistrationService::assertAdmin($request->user());
+        $registrations = TournamentRegistration::whereHas('tournament', fn (Builder $events) => $events->legacy());
 
         return $this->successResponse([
             'tournaments' => Tournament::legacy()->count(),
             'openTournaments' => Tournament::legacy()->where('status', Tournament::STATUS_INSCRIPTIONS_OUVERTES)->count(),
-            'confirmedRegistrations' => TournamentRegistration::where('status', 'CONFIRMED')->count(),
-            'cancelledRegistrations' => TournamentRegistration::where('status', 'CANCELLED')->count(),
+            'confirmedRegistrations' => RegistrationPayments::settled((clone $registrations)->where('status', 'CONFIRMED'))->count(),
+            'cancelledRegistrations' => (clone $registrations)->where('status', 'CANCELLED')->count(),
             'players' => User::whereIn('role', ['PLAYER', 'ROLE_PLAYER'])->count(),
             'guests' => Guest::count(),
-            'recentRegistrations' => TournamentRegistration::with(['tournament', 'user', 'guest'])->latest('id')->limit(10)->get()
+            'recentRegistrations' => $registrations->with(['tournament', 'user', 'guest'])->latest('id')->limit(10)->get()
                 ->map(fn ($row) => $row->toRegistrationDto($request->user()))->all(),
         ]);
     }
@@ -280,13 +324,20 @@ class ApexRegistrationController extends Controller
     private function registrationQuery(Request $request): Builder
     {
         $this->validateList($request);
-        $request->validate(['category' => 'nullable|in:FIRST_SERIES,SECOND_SERIES', 'status' => 'nullable|in:CONFIRMED,CANCELLED']);
-        $query = TournamentRegistration::with(['tournament', 'user', 'guest']);
-        foreach (['category', 'status'] as $field) {
-            if ($request->filled($field)) {
-                $query->where($field, $request->input($field));
-            }
+        $request->validate(['category' => 'nullable|in:FIRST_SERIES,SECOND_SERIES', 'status' => 'nullable|in:CONFIRMED,CANCELLED,PENDING_PAYMENT,PAYMENT_FAILED,INVITED']);
+        $query = RegistrationPayments::filters(TournamentRegistration::with(['tournament', 'user', 'guest'])
+            ->whereHas('tournament', fn (Builder $events) => $events->legacy()), $request);
+        if ($request->filled('category')) {
+            $query->where('category', $request->input('category'));
         }
+        match ($request->input('status')) {
+            'CONFIRMED' => RegistrationPayments::settled($query->where('status', 'CONFIRMED')),
+            'CANCELLED' => $query->where('status', 'CANCELLED'),
+            'PENDING_PAYMENT' => $query->where('status', 'CONFIRMED')->where('payment_status', RegistrationPayments::PENDING)->whereNull('invited_at'),
+            'INVITED' => $query->where('status', 'CONFIRMED')->where('payment_status', RegistrationPayments::PENDING)->whereNotNull('invited_at'),
+            'PAYMENT_FAILED' => $query->where('status', 'CONFIRMED')->where('payment_status', RegistrationPayments::FAILED),
+            default => null,
+        };
         if ($request->filled('q')) {
             $query->where(function ($nested) use ($request) {
                 $nested->whereHas('user', fn ($users) => $this->filterName($users, $request->input('q')))

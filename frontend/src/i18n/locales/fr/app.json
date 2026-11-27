@@ -14,10 +14,17 @@
     "error": "Cette annulation a échoué."
   },
   "deletion": {
-    "participantWarning": "Cette action est irréversible. Le participant et les inscriptions listées seront supprimés. Les tournois et les autres participants seront conservés.",
+    "participantWarning": "La suppression de ce participant est définitive.",
     "playerCleanup": "Le profil, les accès et les notifications du joueur seront supprimés. Son avatar local sera retiré s’il est inutilisé ailleurs. Les journaux d’audit seront conservés.",
-    "confirmParticipant": "Je confirme la suppression définitive de ce participant et de ses inscriptions.",
-    "groupCleanup": "Le joueur sera retiré des groupes des tournois {{tournaments}}.",
+    "confirmParticipant": "Je confirme la suppression définitive de ce participant.",
+    "participantDescription": "Vérifiez les inscriptions associées avant de choisir une action.",
+    "checkingParticipant": "Vérification de l’historique des inscriptions…",
+    "retry": "Réessayer",
+    "suspend": "Suspendre",
+    "suspending": "Suspension en cours…",
+    "alreadySuspended": "Ce participant est déjà suspendu.",
+    "suspended": "Suspension confirmée pour « {{name}} ». Les inscriptions sont conservées.",
+    "suspendError": "Impossible de suspendre ce participant. Veuillez réessayer.",
     "registrationCount": "Inscriptions associées : {{count}}",
     "verifiedOrigin": "Origine TEST vérifiée dans le journal de création",
     "checking": "Vérification du marquage TEST et des dépendances…",
@@ -55,7 +62,10 @@
     "adminPlanning": "Planning des départs",
     "competitions": "Compétitions",
     "tournamentsAndParticipants": "Tournois et participants",
-    "apexPlayers": "Joueurs et invités",
+    "apexPlayers": "Joueurs",
+    "audit": "Audit",
+    "settings": "Paramètres",
+    "scoring": "Saisie des scores",
     "reservations": "Mes réservations",
     "clubs": "Mes clubs",
     "orders": "Mes commandes",
@@ -66,7 +76,7 @@
     "tournaments": "Tournois",
     "packages": "Forfaits",
     "myClub": "Mon club",
-    "users": "Utilisateurs",
+    "users": "Gestion des utilisateurs",
     "clubsManagement": "Gestion clubs",
     "shopManagement": "Gestion boutique",
     "membershipsManagement": "Adhésions",
@@ -387,6 +397,7 @@
   },
   "profileTab": {
     "avatar": "Changer la photo",
+    "avatarPreview": "Aperçu de la photo de profil",
     "firstName": "Prénom",
     "lastName": "Nom",
     "gender": "Genre",
@@ -420,6 +431,8 @@
         "changeEmailBtn": "Changer l'email",
         "changePassword": "Changer le mot de passe",
         "currentPassword": "Mot de passe actuel",
+        "showPassword": "Afficher le mot de passe",
+        "hidePassword": "Masquer le mot de passe",
         "newPassword": "Nouveau mot de passe",
         "confirmPassword": "Confirmer le mot de passe",
         "changePasswordBtn": "Changer le mot de passe",
@@ -443,7 +456,7 @@
         "tournaments": "Tournois",
         "promotions": "Promotions",
         "email": "Email",
-        "push": "Push",
+        "push": "Notifications poussées",
         "sms": "SMS"
     }
     },
@@ -749,10 +762,10 @@
     }
   },
   "managePackages": {
-    "title": "Packages",
+    "title": "Forfaits",
     "tabRequests": "Demandes",
     "tabAccepted": "Acceptés",
-    "tabPackages": "Packages",
+    "tabPackages": "Forfaits",
     "search": "Rechercher",
     "searchRequests": "Ex : Ahmed, en attente...",
     "searchAccepted": "Ex : Sara, Premium...",
@@ -824,6 +837,8 @@
     }
   },
   "users": {
+    "management": {"accounts": "Comptes", "guests": "Invités", "all": "Tous", "players": "Joueurs", "scorekeepers": "Marqueurs", "admins": "Administrateurs", "open": "Voir la fiche", "openNamed": "Voir la fiche de {{name}}", "history": "Historique des inscriptions", "emptyHistory": "Aucune inscription pour ce compte.", "license": "Licence FRMG", "handicap": "Handicap actuel", "edit": "Modifier le profil", "saving": "Modification en cours…", "suspend": "Suspendre le compte", "activate": "Réactiver le compte", "gender": "Genre", "loading": "Chargement…", "more": "Charger plus de comptes"},
+    "table": {"name": "Nom complet", "email": "Adresse e-mail", "role": "Rôle", "status": "Statut", "created": "Date de création", "actions": "Actions"},
     "title": "Gestion des utilisateurs",
     "search": "Rechercher",
     "searchPlaceholder": "Ex : Ahmed, joueur...",
@@ -841,13 +856,22 @@
       "registered": "Inscrit"
     },
     "role": {
-      "all": "Selectionner un rôle",
+      "all": "Sélectionner un rôle",
       "ROLE_PLAYER": "Joueur",
-      "ROLE_MANAGER": "Gestionnaire",
+      "ROLE_MANAGER": "Ancien gestionnaire",
+      "SCOREKEEPER": "Marqueur",
       "ROLE_ADMIN": "Administrateur",
       "PLAYER": "Joueur",
-      "MANAGER": "Gestionnaire",
+      "MANAGER": "Ancien gestionnaire",
       "ADMIN": "Administrateur"
+    },
+    "scorekeeper": {
+      "action": "Nommer marqueur",
+      "description": "Le compte conserve ses inscriptions. Après reconnexion, il accède à la saisie des scores pour les groupes que vous lui affectez. L’espace joueur lui sera fermé.",
+      "back": "Retour",
+      "confirm": "Confirmer le rôle marqueur",
+      "pending": "Attribution en cours…",
+      "success": "Rôle marqueur attribué. Vous pouvez maintenant affecter le compte à des groupes."
     },
     "status": {
       "all": "Sélectionner un statut",
@@ -952,7 +976,7 @@
         "name": "Nom du parcours",
         "holes": "Nombre de trous",
         "status": "Statut",
-        "greenFee": "Green fee (MAD)",
+        "greenFee": "Droit de jeu (MAD)",
         "priceOnRequest": "Prix sur demande",
         "image": "Photo du parcours (URL)",
         "description": "Description",

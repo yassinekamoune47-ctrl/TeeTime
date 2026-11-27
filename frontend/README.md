@@ -116,7 +116,7 @@ feature/
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20.19 or later on the 20.x line, or Node.js 22.12 or later, and npm. Node.js 24 also satisfies the lint tooling requirements.
 - Backend API running (see [Backend README](../backend/README.md))
 
 ### Installation
@@ -128,7 +128,7 @@ feature/
 
 2. **Install dependencies**
    ```bash
-   npm install
+   npm ci
    ```
 
 3. **Configure environment**
@@ -143,7 +143,7 @@ feature/
 
 4. **Start development server**
    ```bash
-   npm run dev
+   npm run dev -- --host localhost
    ```
 
 5. **Access the application**

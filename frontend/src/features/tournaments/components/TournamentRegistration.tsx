@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,11 @@ import { usePublicParticipants, useRegisterTournament, useSingleSubmit } from '@
 import { ApexPagination, ConfigurationNotice, RequestState, RegistrationBadge } from '@/features/tournaments/components/RegistrationTools';
 import type { TournamentResponse } from '@/api/endpoints/tournament.api';
 
-export default function TournamentRegistration({ tournament, refreshing }: { tournament: TournamentResponse; refreshing: boolean }) {
+export default function TournamentRegistration({ tournament, refreshing, children }: {
+  tournament: TournamentResponse;
+  refreshing: boolean;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation('tournaments');
   const user = useAuthStore(s => s.user);
   const [confirm, setConfirm] = useState(false);
@@ -18,24 +22,31 @@ export default function TournamentRegistration({ tournament, refreshing }: { tou
   const [page, setPage] = useState(0);
   const participants = usePublicParticipants(tournament.id, maySeeParticipants, page);
   const missingHandicap = user?.currentHandicap == null || user.currentHandicap === '';
+  const canRegister = tournament.canRegister && !tournament.isRegistered && !mutation.isSuccess;
+  const feeNotice = t(tournament.entryFee > 0 ? 'payments.offline' : 'registration.free');
 
   return <div className="space-y-5 border-t border-border pt-4">
-    <p className="font-medium text-brand-green">{t('registration.free')}</p>
+    <p className="font-medium text-brand-green">{feeNotice}</p>
     <ConfigurationNotice tournament={tournament} />
-    {tournament.configurationIncomplete ? null : !user ? <div className="space-y-2 text-sm">
+    {user?.role === 'PLAYER' && (tournament.isRegistered || mutation.isSuccess) ? <div className="space-y-2" role="status">
+      <p className="font-medium text-brand-green">{t('registration.alreadyRegistered')}</p>
+      {mutation.data && <RegistrationBadge status={mutation.data.status} />}
+      <Link className="block text-sm text-brand-green underline" to="/my-registrations">{t('registration.mine')}</Link>
+    </div> : tournament.configurationIncomplete ? null : !user ? <div className="space-y-2 text-sm">
       {tournament.registrationBlockReason && <p>{tournament.registrationBlockReason}</p>}
       <Link to="/login" className="text-brand-green underline">{t('registration.login')}</Link>
     </div> : user.role === 'PLAYER' ? <>
-      {mutation.isSuccess && <div role="status"><RegistrationBadge status="CONFIRMED" /></div>}
-      {tournament.canRegister ? <Button className="bg-secondary text-secondary-foreground" disabled={refreshing || mutation.isPending} onClick={() => setConfirm(true)}>{t('registration.register')}</Button> : <div className="space-y-2 text-sm">
+      {canRegister ? <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={refreshing || mutation.isPending} onClick={() => setConfirm(true)}>{t('card.register')}</Button> : <div className="space-y-2 text-sm">
         <p>{tournament.registrationBlockReason || t('registration.unavailable')}</p>
         {missingHandicap && <p>{t('registration.missingHandicap')}</p>}
-        <Link className="text-brand-green underline" to="/profile">{t('registration.profile')}</Link>
+        {tournament.registrationOpen && tournament.remainingPlaces !== 0 &&
+          <Link className="text-brand-green underline" to="/profile">{t('registration.profile')}</Link>}
       </div>}
       <RequestState error={mutation.error} />
       <Link className="block text-sm text-brand-green underline" to="/my-registrations">{t('registration.mine')}</Link>
     </> : <p className="text-sm text-muted-foreground">{tournament.registrationBlockReason || t('registration.playerOnly')}</p>}
     {user?.role === 'ADMIN' && <Link className="text-brand-green underline" to={`/manage-tournaments/${tournament.id}/participants`}>{t('registration.participants')}</Link>}
+    {children}
     {maySeeParticipants && <section className="space-y-3">
       <h3 className="font-serif text-lg font-semibold text-brand-green">{t('registration.participants')}</h3>
       <RequestState loading={participants.isPending} error={participants.error} retry={participants.refetch} />
@@ -56,13 +67,13 @@ export default function TournamentRegistration({ tournament, refreshing }: { tou
     <Dialog open={confirm} onOpenChange={value => !mutation.isPending && setConfirm(value)}>
       <DialogContent className="bg-surface">
         <DialogHeader>
-          <DialogTitle>{t('registration.confirmRegister')}</DialogTitle>
-          <DialogDescription>{tournament.name} — {t('registration.free')}</DialogDescription>
+          <DialogTitle>{t(tournament.entryFee > 0 ? 'registration.confirmPaidRegistration' : 'registration.confirmRegister')}</DialogTitle>
+          <DialogDescription>{tournament.name} — {feeNotice}</DialogDescription>
         </DialogHeader>
         <RequestState error={mutation.error} />
         <DialogFooter>
           <Button variant="outline" disabled={mutation.isPending} onClick={() => setConfirm(false)}>{t('registration.close')}</Button>
-          <Button disabled={mutation.isPending || refreshing || !tournament.canRegister} onClick={() => void submit(async () => {
+          <Button disabled={mutation.isPending || refreshing || !canRegister} onClick={() => void submit(async () => {
             await mutation.mutateAsync(tournament.id);
             setConfirm(false);
           })}>{mutation.isPending ? t('registration.saving') : t('registration.confirm')}</Button>

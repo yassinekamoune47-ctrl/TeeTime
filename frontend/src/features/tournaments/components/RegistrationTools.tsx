@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { STATUS_TONE } from '@/lib/constants';
 import { APEX_PAGE_SIZE, useCancelRegistration, useSingleSubmit } from '@/features/tournaments/hooks';
 import { handicapSchema } from '@/features/tournaments/utils';
 import type { RegistrationDTO, RegistrationStatus } from '@/features/tournaments/types';
@@ -21,14 +22,14 @@ export function RequestState({ loading, error, retry, empty }: {
     <LoaderCircle className="size-4 shrink-0 text-brand-ink motion-safe:animate-spin" aria-hidden />
     {t('registration.loading')}
   </p>;
-  if (error) return <div role="alert" className="flex items-start gap-2 py-3 text-sm">
+  if (error) return <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-danger-surface p-3 text-sm">
     <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden />
     <div className="min-w-0 space-y-2">
       <p className="break-words text-foreground">{getApiErrorMessage(error, t('registration.error'))}</p>
       {retry && <Button variant="outline" type="button" onClick={() => { void retry(); }}>{t('registration.retry')}</Button>}
     </div>
   </div>;
-  return empty ? <p className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+  return empty ? <p className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted px-3 py-4 text-sm text-muted-foreground">
     <Inbox className="size-4 shrink-0" aria-hidden />{t('registration.empty')}
   </p> : null;
 }
@@ -40,7 +41,7 @@ export function ApexPagination({ page, onChange, count, busy }: {
   if (page === 0 && count < APEX_PAGE_SIZE) return null;
   return <div className="flex flex-wrap items-center justify-center gap-3">
     <Button type="button" variant="outline" disabled={page === 0 || busy} onClick={() => onChange(page - 1)}>{t('registration.previous')}</Button>
-    <span aria-live="polite">{t('registration.page', { page: page + 1 })}</span>
+    <span aria-live="polite" className="text-sm font-medium tabular-nums text-muted-foreground">{t('registration.page', { page: page + 1 })}</span>
     <Button type="button" variant="outline" disabled={count < APEX_PAGE_SIZE || busy} onClick={() => onChange(page + 1)}>{t('registration.next')}</Button>
   </div>;
 }
@@ -68,9 +69,13 @@ export function ConfigurationNotice({ tournament }: { tournament: TournamentResp
   </div>;
 }
 
-export function RegistrationBadge({ status }: { status: RegistrationStatus }) {
+export function RegistrationBadge({ status }: { status: RegistrationStatus | 'PENDING' | 'WAITLISTED' | 'REJECTED' }) {
   const { t } = useTranslation('tournaments');
-  return <Badge className={`whitespace-normal ${status === 'CONFIRMED' ? 'border-secondary/30 bg-secondary/10 text-brand-green' : 'border-destructive/30 bg-destructive/10 text-destructive'}`}>{t(`registration.${status}`)}</Badge>;
+  const tone = status === 'CONFIRMED' ? STATUS_TONE.success
+    : status === 'PAYMENT_FAILED' || status === 'REJECTED' ? STATUS_TONE.danger
+    : status === 'INVITED' ? STATUS_TONE.info
+    : status === 'CANCELLED' ? STATUS_TONE.neutral : STATUS_TONE.warning;
+  return <Badge className={tone}>{t(`history.status.${status}`)}</Badge>;
 }
 
 export function CancelRegistration({ registration }: { registration: RegistrationDTO }) {

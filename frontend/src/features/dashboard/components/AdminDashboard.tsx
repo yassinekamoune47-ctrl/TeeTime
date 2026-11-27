@@ -60,7 +60,7 @@ function PlatformOverview() {
 
   return (
     <div className="flex flex-col gap-7">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#123426] via-[#1b4a35] to-[#2d6a4f] p-6 text-white shadow-[0_20px_60px_rgba(18,52,38,0.18)] sm:p-8">
+      <section className="relative overflow-hidden rounded-xl bg-linear-to-br from-forest via-forest-elevated to-secondary p-5 text-on-forest shadow-panel sm:p-8">
         <div className="absolute -right-16 -top-24 size-72 rounded-full border border-white/10 bg-white/5" />
         <div className="absolute bottom-0 right-24 size-36 translate-y-1/2 rounded-full bg-primary/20 blur-2xl" />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -75,7 +75,6 @@ function PlatformOverview() {
         <Link to="?detail=reservations" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.totalReservations')} value={formatNumber(k.reservationsLast30Days)} icon={CalendarCheck} trend={trendLabel(k.reservationsTrendPct)} /></Link>
         <Link to="?detail=approvals" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.pendingApprovals')} value={formatNumber(pendingApprovals)} icon={AlertCircle} /></Link>
         <Link to="?detail=tournaments" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.activeTournaments')} value={formatNumber(k.activeTournaments)} icon={Trophy} /></Link>
-        {/*<KpiCard label={t('dashboard.admin.kpis.revenue')} value={`${formatNumber(k.revenueLast30Days)} MAD`} icon={Banknote} trend={trendLabel(k.revenueTrendPct)} />*/}
       </div>
 
       <Suspense fallback={<div className="h-[520px] animate-pulse rounded-xl bg-muted" />}>

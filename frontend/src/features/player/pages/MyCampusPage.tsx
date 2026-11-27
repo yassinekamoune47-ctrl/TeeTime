@@ -138,7 +138,7 @@ export default function MyCampusPage() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <h2 className="font-serif text-xl font-bold text-brand-green">{selected.packageName}</h2>
+        <h2 className="section-title text-brand-green">{selected.packageName}</h2>
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <MapPin size={14} className="text-primary" />
           <span>{selected.clubName}</span>
@@ -189,7 +189,7 @@ export default function MyCampusPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif text-2xl font-bold text-brand-green">{t('campus.myCampus')}</h1>
+      <h1 className="page-title text-brand-green">{t('campus.myCampus')}</h1>
 
       <div className="relative">
         <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />

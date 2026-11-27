@@ -13,9 +13,9 @@ class AuditEvent extends Model
         return ['metadata' => 'array'];
     }
 
-    public static function record(User $actor, string $action, Model $subject, array $metadata = []): void
+    public static function record(User $actor, string $action, Model $subject, array $metadata = []): self
     {
-        self::create([
+        return self::create([
             'actor_id' => $actor->id,
             'action' => $action,
             'subject_type' => $subject->getTable(),

@@ -27,6 +27,10 @@ class SendLeCercleAnnouncement implements ShouldQueue
 
     public function handle(LeCercleService $cercle): void
     {
+        if (! LeCercleService::enabled()) {
+            return;
+        }
+
         $user = User::find($this->userId);
         if (! $user || $user->status !== User::STATUS_ACTIVE || ! $user->le_cercle_subscribed_at
             || ! hash_equals($this->subscriptionVersion, $cercle->subscriptionVersion($user))) {

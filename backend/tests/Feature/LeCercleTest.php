@@ -22,8 +22,67 @@ class LeCercleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_disabled_newsletter_does_not_enroll_during_authentication_or_subscription(): void
+    {
+        $this->assertFalse(LeCercleService::enabled());
+        Queue::fake();
+        Mail::fake();
+        $player = User::factory()->create();
+        $credentials = ['email' => $player->email, 'password' => 'password', 'leCercle' => true];
+
+        $this->postJson('/api/login', $credentials)->assertOk()->assertJsonStructure(['token']);
+        $this->assertNull($player->refresh()->le_cercle_subscribed_at);
+        $this->actingAs($player)->postJson('/api/le-cercle/subscribe', ['email' => $player->email])->assertNotFound();
+        $this->assertNull($player->refresh()->le_cercle_subscribed_at);
+
+        $player->forceFill(['le_cercle_subscribed_at' => now()])->save();
+        $subscribedAt = $player->le_cercle_subscribed_at;
+        $this->postJson('/api/login', $credentials)->assertOk();
+        $this->assertEquals($subscribedAt, $player->refresh()->le_cercle_subscribed_at);
+
+        $this->postJson('/api/auth/sign-up', [
+            'firstName' => 'Alex', 'lastName' => 'Golfer', 'gender' => 'MALE',
+            'countryCallingCode' => '+212', 'phoneNumber' => '600000000', 'currentHandicap' => 9,
+            'email' => 'disabled@example.test', 'password' => 'Local-Test-123!', 'leCercle' => true,
+        ])->assertCreated();
+        $this->assertNull(User::where('email', 'disabled@example.test')->sole()->le_cercle_subscribed_at);
+        Queue::assertNotPushed(SendLeCercleAnnouncement::class);
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+    }
+
+    public function test_disabled_newsletter_skips_publication_and_previously_queued_delivery(): void
+    {
+        Queue::fake();
+        Mail::fake();
+        $subscriber = User::factory()->create(['le_cercle_subscribed_at' => now()]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $cercle = app(LeCercleService::class);
+
+        $event = $this->actingAs($admin)->postJson('/api/tournaments', [
+            'name' => 'Open', 'location' => 'Rabat', 'courseName' => 'Course', 'entryFee' => 0,
+            'date' => now()->addDays(10)->toISOString(), 'maxParticipants' => 10,
+            'registrationOpensAt' => now()->addDay()->toISOString(),
+            'registrationClosesAt' => now()->addDays(5)->toISOString(),
+        ])->assertCreated()->json('data.id');
+        $this->putJson('/api/tournaments', ['id' => $event, 'status' => Tournament::STATUS_A_VENIR])
+            ->assertOk()->assertJsonPath('data.status', Tournament::STATUS_A_VENIR);
+        $this->assertDatabaseHas('audit_events', ['action' => 'tournament.update', 'subject_id' => $event]);
+
+        $this->postJson('/api/clubs', ['name' => 'Golf', 'city' => 'Rabat', 'address' => 'Club address'])->assertCreated();
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('user_notifications', 0);
+        Queue::assertNotPushed(SendLeCercleAnnouncement::class);
+
+        $old = Notification::create(['title' => 'Past announcement', 'message' => 'Queued before disabling']);
+        (new SendLeCercleAnnouncement($old->id, $subscriber->id, $cercle->subscriptionVersion($subscriber)))->handle($cercle);
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+    }
+
     public function test_club_creation_queues_individual_mail_and_unsubscribe_stops_pending_delivery(): void
     {
+        config(['features.le_cercle' => true]);
         Queue::fake();
         Mail::fake();
         $cercle = app(LeCercleService::class);
@@ -63,6 +122,7 @@ class LeCercleTest extends TestCase
 
     public function test_registration_and_existing_account_enrollment_reuse_authentication(): void
     {
+        config(['features.le_cercle' => true]);
         $existing = User::factory()->create(['email' => 'Existing@example.test']);
         $data = [
             'firstName' => 'Alex', 'lastName' => 'Golfer', 'gender' => 'MALE',
@@ -111,6 +171,7 @@ class LeCercleTest extends TestCase
 
     public function test_announcements_join_the_existing_inbox_with_independent_read_states(): void
     {
+        config(['features.le_cercle' => true]);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $first = User::factory()->create();
         $second = User::factory()->create();
@@ -171,6 +232,7 @@ class LeCercleTest extends TestCase
 
     public function test_new_account_receives_admin_publications_after_signing_back_in(): void
     {
+        config(['features.le_cercle' => true]);
         $email = 'publication@example.test';
         $password = 'Local-Test-123!';
         $this->postJson('/api/auth/sign-up', [
@@ -232,6 +294,7 @@ class LeCercleTest extends TestCase
 
     public function test_only_public_managed_competitions_are_announced_at_publication(): void
     {
+        config(['features.le_cercle' => true]);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $subscriber = User::factory()->create();
         app(LeCercleService::class)->subscribe($subscriber);

@@ -20,7 +20,7 @@ export default function TournamentSearchBar({ name, onNameChange, filters, onFil
   };
 
   return (
-    <div className="w-full rounded-2xl border border-white/20 bg-white/95 dark:border-border dark:bg-card p-4 shadow-2xl md:p-6">
+    <div className="w-full rounded-2xl border border-border bg-card p-4 shadow-2xl md:p-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {/* Name */}
         <div className="relative">

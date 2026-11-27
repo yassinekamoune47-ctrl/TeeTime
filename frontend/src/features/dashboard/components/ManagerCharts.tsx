@@ -89,32 +89,6 @@ export default function ManagerCharts({ data }: { data: ManagerDashboardData }) 
               ))}
             </div>
           </ChartCard>
-
-          {/* Heatmap: Frequency */}
-          {/*<ChartCard title={t('dashboard.manager.charts.frequency')}>*/}
-          {/*  <div className="flex gap-1 overflow-x-auto">*/}
-          {/*    {heatmapWeeks.map((week, wi) => (*/}
-          {/*      <div key={wi} className="flex flex-col gap-1">*/}
-          {/*        {week.map((cell, di) => (*/}
-          {/*          <div*/}
-          {/*            key={di}*/}
-          {/*            className={`size-3 rounded-sm ${heatColor(cell.value)}`}*/}
-          {/*            title={`${cell.value} joueurs`}*/}
-          {/*          />*/}
-          {/*        ))}*/}
-          {/*      </div>*/}
-          {/*    ))}*/}
-          {/*  </div>*/}
-          {/*  <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">*/}
-          {/*    <span>−</span>*/}
-          {/*    <span className="size-2.5 rounded-sm bg-muted" />*/}
-          {/*    <span className="size-2.5 rounded-sm bg-primary/20" />*/}
-          {/*    <span className="size-2.5 rounded-sm bg-primary/40" />*/}
-          {/*    <span className="size-2.5 rounded-sm bg-primary/70" />*/}
-          {/*    <span className="size-2.5 rounded-sm bg-primary" />*/}
-          {/*    <span>+</span>*/}
-          {/*  </div>*/}
-          {/*</ChartCard>*/}
         </div>
         {/* Area: Revenue */}
         <ChartCard title={t('dashboard.manager.charts.revenue')}>

@@ -15,7 +15,7 @@ export default function CTASection() {
         </p>
         <Link
           to="/register"
-          className="mt-6 inline-block rounded-md bg-primary px-8 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover md:mt-8 md:py-4 md:text-base"
+          className="mt-6 inline-block rounded-md gold-action px-8 py-3 text-sm font-medium transition-colors md:mt-8 md:py-4 md:text-base"
         >
           {t('cta.button')}
         </Link>

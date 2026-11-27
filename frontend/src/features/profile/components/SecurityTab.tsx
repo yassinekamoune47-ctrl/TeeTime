@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,8 +13,10 @@ import {useChangePassword} from "@/features/profile/hooks/useChangePassword.ts";
 export default function SecurityTab() {
   const { t } = useTranslation('app');
   const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [password, setPassword] = useState('');
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -30,6 +33,7 @@ export default function SecurityTab() {
 
     changePassword.mutate({ password, newPassword });
     setPassword('');
+    setIsPasswordVisible(false);
     setNewPassword('');
     setConfirmPassword('');
   };
@@ -42,15 +46,30 @@ export default function SecurityTab() {
           {t('profile.securityTab.changePassword')}
         </h3>
         <div className="flex flex-col gap-1.5">
-          <Label className="text-sm text-brand-green">
+          <Label htmlFor="profile-current-password" className="text-sm text-brand-green">
             {t('profile.securityTab.currentPassword')}
           </Label>
-          <Input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="border-border"
-          />
+          <div className="relative">
+            <Input
+              id="profile-current-password"
+              type={isAdmin && isPasswordVisible ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={isAdmin ? 'border-border pr-11 [&::-ms-reveal]:hidden' : 'border-border'}
+            />
+            {isAdmin && (
+              <button
+                type="button"
+                aria-controls="profile-current-password"
+                aria-label={t(isPasswordVisible ? 'profile.securityTab.hidePassword' : 'profile.securityTab.showPassword')}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setIsPasswordVisible((visible) => !visible)}
+                className="absolute inset-y-0 right-0 inline-flex w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            )}
+          </div>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label className="text-sm text-brand-green">{t('profile.securityTab.newPassword')}</Label>
@@ -72,7 +91,7 @@ export default function SecurityTab() {
             className="border-border"
           />
         </div>
-        <Button type="submit" className="w-fit bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button type="submit" className="w-fit">
           {t('profile.securityTab.changePasswordBtn')}
         </Button>
       </form>
@@ -93,7 +112,7 @@ export default function SecurityTab() {
         ? (<Button
                 onClick={() => activateMfa.mutate()}
                 disabled={activateMfa.isPending}
-                className="w-fit bg-primary text-primary-foreground hover:bg-primary/90"
+                className="w-fit"
             >
               {activateMfa.isPending
                   ? t('profile.securityTab.mfaActivating')
@@ -102,7 +121,7 @@ export default function SecurityTab() {
         : (<Button
                 onClick={() => activateMfa.mutate()}
                 disabled
-                className="w-fit bg-secondary text-primary-foreground"
+                className="w-fit"
             >
               {
                    t('profile.securityTab.mfaEnabled')}

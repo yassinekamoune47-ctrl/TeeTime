@@ -103,8 +103,10 @@ class ReservationController extends Controller
 
             if (! $course->isInBookingWindow($slotDate)) {
                 return $this->errorResponse(
-                    'Bookings open from '.GolfCourse::bookingWindowStart()->toDateString()
-                        .' to '.GolfCourse::bookingWindowEnd()->toDateString(),
+                    __('Bookings open from :start to :end', [
+                        'start' => GolfCourse::bookingWindowStart()->toDateString(),
+                        'end' => GolfCourse::bookingWindowEnd()->toDateString(),
+                    ]),
                     422,
                 );
             }
@@ -130,7 +132,7 @@ class ReservationController extends Controller
                 return $this->errorResponse(
                     $remaining === 0
                         ? 'This tee time is fully booked'
-                        : "Only {$remaining} place(s) left on this tee time",
+                        : __('Only :count place(s) left on this tee time', ['count' => $remaining]),
                     422,
                 );
             }

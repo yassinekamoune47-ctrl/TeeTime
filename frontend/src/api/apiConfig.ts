@@ -3,6 +3,8 @@ import i18n from '@/i18n/config';
 import { getEnv } from '@/hooks/getEnv.ts'
 import { queryClient } from '@/lib/queryClient';
 import { useAuthStore } from '@/features/auth/store';
+import { expireSession, finishSessionWrite, trackSessionWrite } from '@/features/auth/sessionExpiration';
+import { UserFacingError } from '@/lib/apiError';
 import { toast } from 'sonner';
 
 const { dev } = getEnv();
@@ -41,6 +43,10 @@ api.interceptors.request.use(async (config) => {
 
     if (CSRF_METHODS.has((config.method ?? '').toLowerCase())) {
         await ensureCsrf();
+        if (useAuthStore.getState().isAuthenticated && !config.url?.startsWith('/auth/')
+            && !trackSessionWrite(config)) {
+            throw new UserFacingError(i18n.t('session.expired', { ns: 'auth' }));
+        }
     }
     return config;
 });
@@ -50,16 +56,22 @@ api.interceptors.request.use(async (config) => {
 const GUEST_ALLOWED_ENDPOINTS = new Set(['/auth/me', '/auth/logout', '/login', '/register', '/mfa/verify']);
 
 api.interceptors.response.use(
-    (res) => res,
+    (res) => {
+        finishSessionWrite(res.config);
+        return res;
+    },
     (err) => {
         const originalRequest = err.config;
         const status = err.response?.status;
+        finishSessionWrite(originalRequest);
 
-        // Laravel sessions are renewed by the server on every request, so there is
-        // no refresh-token round-trip. A 401 elsewhere means the session is gone.
+        // A rejected authenticated session has no refresh-token round-trip.
         const suspended = status === 403 && err.response?.data?.code === 'ACCOUNT_SUSPENDED'
             && useAuthStore.getState().isAuthenticated;
-        if (suspended || (status === 401 && !GUEST_ALLOWED_ENDPOINTS.has(originalRequest?.url))) {
+        if (status === 401 && (err.response?.data?.code === 'SESSION_EXPIRED'
+            || (useAuthStore.getState().isAuthenticated && !GUEST_ALLOWED_ENDPOINTS.has(originalRequest?.url)))) {
+            expireSession();
+        } else if (suspended || (status === 401 && !GUEST_ALLOWED_ENDPOINTS.has(originalRequest?.url))) {
             // Never let a previous account's cached data survive an expired session.
             queryClient.clear();
             useAuthStore.getState().logout();

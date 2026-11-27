@@ -47,17 +47,21 @@ class DatabaseSeeder extends Seeder
             'bio' => 'APEX Tournament Administrator',
         ]);
 
-        $manager = User::firstOrCreate(['email' => 'manager@teetime.com'], [
-            'name' => 'Karim Alami',
-            'first_name' => 'Karim',
-            'last_name' => 'Alami',
-            'password' => Hash::make('password123'),
-            'role' => 'MANAGER',
-            'status' => 'ACTIVE',
-            'phone_number' => '+212661000002',
-            'gender' => 'MALE',
-            'bio' => 'Club Director & PGA Professional',
-        ]);
+        // Keep a legacy club owner fixture for access regression tests.
+        $clubOwner = $admin;
+        if (app()->environment('testing')) {
+            $clubOwner = User::firstOrCreate(['email' => 'manager@teetime.com'], [
+                'name' => 'Karim Alami',
+                'first_name' => 'Karim',
+                'last_name' => 'Alami',
+                'password' => Hash::make('password123'),
+                'role' => User::ROLE_MANAGER,
+                'status' => 'ACTIVE',
+                'phone_number' => '+212661000002',
+                'gender' => 'MALE',
+                'bio' => 'Club Director & PGA Professional',
+            ]);
+        }
 
         $player = User::firstOrCreate(['email' => 'player@teetime.com'], [
             'name' => 'Youssef Bennani',
@@ -82,7 +86,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'contact@royalgolfmarrakech.com',
             'logo_url' => '/teetime-logo.png',
             'cover_url' => '/club 1.png',
-            'owner_id' => $manager->id,
+            'owner_id' => $clubOwner->id,
             'status' => 'ACTIVE',
         ]);
 
@@ -469,7 +473,7 @@ class DatabaseSeeder extends Seeder
             'status' => 'ACCEPTED',
         ]);
 
-        // 7. Reservations for Player — on the first published tee time of the manager's own club
+        // 7. Reservations for Player — on the first published tee time of the seeded club
         $firstMarrakechSlot = $slotsByCourse[$c1->id][0] ?? null;
 
         if ($firstMarrakechSlot) {
@@ -711,7 +715,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Notification::firstOrCreate([
-            'user_id' => $manager->id,
+            'user_id' => $clubOwner->id,
             'title' => 'Nouvelle demande d’adhésion',
         ], [
             'message' => 'Un golfeur a soumis une demande d’adhésion pour l’Abonnement Annuel Or.',

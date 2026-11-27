@@ -17,7 +17,6 @@ export default function MyClubPage() {
   const { t } = useTranslation('app');
   const { data: myClubData, isLoading, error } = useDataMyClub();
 
-  console.log("data from the fetching: " + myClubData);
   const courses = myClubData?.courses ?? [];
 
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -25,8 +24,6 @@ export default function MyClubPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
-  console.log("myClubData: ", myClubData);
-  console.log("courses: ", courses);
 
   const handleCourseClick = (course: Course) => {
     setSelectedCourse(course);
@@ -34,9 +31,9 @@ export default function MyClubPage() {
   };
 
   if (isLoading) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Loading...</p>;
+    return <p role="status" className="py-8 text-center text-sm text-muted-foreground">{t('common:clubLoading')}</p>;
   } else if(error) {
-    return <p className="py-8 text-center text-sm text-red-500">Failed to load users</p>;
+    return <p role="alert" className="py-8 text-center text-sm text-destructive">{t('common:clubLoadError')}</p>;
   }
 
   return(
@@ -72,7 +69,7 @@ export default function MyClubPage() {
           }
 
           <div className="-mt-8 flex flex-col items-center gap-2 text-center md:items-start">
-            <h1 className="font-serif text-2xl font-bold text-brand-green md:text-3xl">{myClubData?.name}</h1>
+            <h1 className="page-title text-brand-green">{myClubData?.name}</h1>
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <MapPin size={14} className="text-primary" />
               <span>{myClubData?.city}</span>
@@ -89,9 +86,9 @@ export default function MyClubPage() {
         {/* Courses */}
         <div className="flex flex-col gap-4 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-bold text-brand-green">{t('myClub.courses')}</h2>
+            <h2 className="section-title text-brand-green">{t('myClub.courses')}</h2>
             <Button
-              className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+              className="gap-2"
               onClick={() => setCreateOpen(true)}
             >
               <Plus size={16} />

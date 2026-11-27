@@ -63,7 +63,7 @@ export default function AssignManagerDialog({isDesktop, assignOpen, setAssignOpe
                     <Button variant="outline" className="flex-1 border-border" onClick={() => setAssignOpen(false)}>
                         {t('clubsManagement.form.cancel')}
                     </Button>
-                    <Button className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90" onClick={handleAssignManager}>
+                    <Button className="flex-1" onClick={handleAssignManager}>
                         {t('clubsManagement.form.save')}
                     </Button>
                 </DialogFooter>

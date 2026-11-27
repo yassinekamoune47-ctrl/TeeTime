@@ -1,29 +1,72 @@
 import {useState, useEffect} from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {Search, Mail, Phone, ShieldOff, ShieldCheck, Plus, Building, Calendar} from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import {ShieldOff, ShieldCheck} from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DeleteRecordButton } from '@/components/shared/DeleteRecordButton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Separator } from '@/components/ui/separator';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from '@/components/ui/drawer';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import CreateUserDialog from '../components/CreateUserDialog';
 import type {User} from "@/types/user.types.ts";
 import {useInfiniteScroll} from "@/hooks/useInfiniteScroll.ts";
 import type {EUStatus, SearchUsers} from "@/api/types.ts";
 import {useSearchDataUsers} from "@/features/admin/hooks/useSearchDataUsers.ts";
 import {useChangeUserStatus} from "@/features/admin/hooks/useChangeUserStatus.ts";
 import {useAuthStore} from '@/features/auth/store';
+import { competitionApi } from '@/features/tournaments/competition.api';
+import { userApi } from '@/api/endpoints/user.api';
+import { useUpdateApexPlayer } from '@/features/tournaments/hooks';
+import PlayerProfileDialog from '@/features/tournaments/components/PlayerProfileDialog';
+import ApexGuestsPanel from '@/features/tournaments/pages/ApexPlayersPage';
+import { HandicapEditor, RequestState } from '@/features/tournaments/components/RegistrationTools';
+
+function ScorekeeperPromotion({ id, disabled, onPromoted }: { id: string; disabled: boolean; onPromoted: () => void }) {
+  const { t } = useTranslation('app');
+  const [confirming, setConfirming] = useState(false);
+  const client = useQueryClient();
+  const promotion = useMutation({
+    mutationFn: () => competitionApi.promoteScorekeeper(id),
+    onSuccess: async () => {
+      toast.success(t('users.scorekeeper.success'));
+      onPromoted();
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['searchUsers'] }),
+        client.invalidateQueries({ queryKey: ['scorekeeper-accounts'] }),
+      ]);
+    },
+  });
+  if (!confirming) return <Button type="button" variant="outline" disabled={disabled} onClick={() => {
+    setConfirming(true);
+  }}>{t('users.scorekeeper.action')}</Button>;
+
+  return <section className="space-y-3 rounded-lg border border-border bg-muted p-3" aria-label={t('users.scorekeeper.action')} aria-busy={promotion.isPending}>
+    <p className="text-sm">{t('users.scorekeeper.description')}</p>
+    <RequestState error={promotion.error} />
+    <div className="flex flex-wrap gap-2">
+      <Button autoFocus type="button" variant="outline" disabled={promotion.isPending} onClick={() => {
+        promotion.reset();
+        setConfirming(false);
+      }}>{t('users.scorekeeper.back')}</Button>
+      <Button type="button" disabled={promotion.isPending || disabled} onClick={() => promotion.mutate()}>
+        {t(promotion.isPending ? 'users.scorekeeper.pending' : 'users.scorekeeper.confirm')}
+      </Button>
+    </div>
+  </section>;
+}
 
 const roleColors: Record<string, string> = {
   "": 'border-muted bg-muted text-muted-foreground',
-  ROLE_PLAYER: 'border-primary bg-primary/15 text-primary',
-  ROLE_MANAGER: 'border-secondary bg-secondary/15 text-brand-green',
+  PLAYER: 'border-primary bg-primary/15 text-primary',
+  MANAGER: 'border-secondary bg-secondary/15 text-brand-green',
+  SCOREKEEPER: 'border-secondary bg-secondary/15 text-brand-green',
   ADMIN: 'border-border bg-muted/15 text-foreground',
 };
 
@@ -32,323 +75,218 @@ const statusColors: Record<string, string> = {
   SUSPENDED: 'border-destructive/50 bg-destructive/10 text-foreground',
 };
 
+const tableLabels = ['name', 'email', 'role', 'status', 'created', 'actions'] as const;
+const roleFilters = { all: '', players: 'ROLE_PLAYER', scorekeepers: 'SCOREKEEPER', admins: 'ADMIN' } as const;
+type RoleFilter = keyof typeof roleFilters;
+
+function creationDate(date: string | null, language: string) {
+  const timestamp = date ? Date.parse(date) : NaN;
+  return Number.isFinite(timestamp) ? new Intl.DateTimeFormat(language, {
+    dateStyle: 'medium', timeZone: 'Africa/Casablanca',
+  }).format(timestamp) : '—';
+}
+
+function UserHistory({ id }: { id: string }) {
+  const { t, i18n } = useTranslation(['app', 'tournaments']);
+  const [page, setPage] = useState(1);
+  const history = useQuery({
+    queryKey: ['user-registration-history', id, page],
+    queryFn: ({ signal }) => userApi.registrationHistory(id, page, signal),
+  });
+  return <section className="space-y-3">
+    <h3 className="font-semibold text-brand-green">{t('users.management.history')}</h3>
+    <RequestState loading={history.isPending} error={history.error} retry={history.refetch} />
+    {history.data?.data.length === 0 && <p className="text-sm text-muted-foreground">{t('users.management.emptyHistory')}</p>}
+    <ul className="space-y-2">
+      {history.data?.data.map(entry => <li key={`${entry.source}:${entry.id}`} className="space-y-1 rounded-lg border border-border p-3 text-sm">
+        <p className="wrap-anywhere font-medium">{entry.name}</p>
+        <p className="text-muted-foreground">
+          {creationDate(entry.created_at, i18n.language)} · {t(`history.status.${entry.status}`, { ns: 'tournaments', defaultValue: entry.status })}
+        </p>
+        {entry.payment_status && <p>{t(`payments.status.${entry.payment_status}`, { ns: 'tournaments', defaultValue: entry.payment_status })}</p>}
+      </li>)}
+    </ul>
+    {history.data && history.data.last_page > 1 && <div className="flex flex-wrap gap-2">
+      <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('registration.previous', { ns: 'tournaments' })}</Button>
+      <Button variant="outline" disabled={page === history.data.last_page} onClick={() => setPage(page + 1)}>{t('registration.next', { ns: 'tournaments' })}</Button>
+    </div>}
+  </section>;
+}
+
 export default function UsersPage() {
   const { t } = useTranslation('app');
-  const isDesktop = useMediaQuery('(min-width: 768px)');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [formOpen, setFormOpen] = useState(false);
-  const [searchUser, setSearchUser] = useState<SearchUsers>({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phoneNumber: "",
-    gender: "",
-    status: "",
-    role: "",
-    page: 0,
-    size: 10
-  })
-  const [debounced, setDebounced] = useState(searchUser);
+  const [params, setParams] = useSearchParams();
+  const guests = params.get('tab') === 'guests';
+  const changeSection = (nextGuests: boolean) => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (nextGuests) next.set('tab', 'guests');
+    else next.delete('tab');
+    return next;
+  });
+
+  return <div className="min-w-0 space-y-5">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('users.title')}>
+      <Button variant={guests ? 'outline' : 'default'} aria-pressed={!guests} onClick={() => changeSection(false)}>{t('users.management.accounts')}</Button>
+      <Button variant={guests ? 'default' : 'outline'} aria-pressed={guests} onClick={() => changeSection(true)}>{t('users.management.guests')}</Button>
+    </div>
+    {guests ? <ApexGuestsPanel /> : <UserAccounts />}
+  </div>;
+}
+
+function UserAccounts() {
+  const { t, i18n } = useTranslation('app');
+  const [params, setParams] = useSearchParams();
+  const requestedRole = params.get('role');
+  const role = requestedRole && Object.hasOwn(roleFilters, requestedRole) ? requestedRole as RoleFilter : 'all';
+  const [selectedId, setSelectedId] = useState<string>();
+  const [editing, setEditing] = useState<User>();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [search, setSearch] = useState<Omit<SearchUsers, 'role'>>({
+    firstName: '', lastName: '', email: '', phoneNumber: '', gender: '', status: '', page: 0, size: 10,
+  });
+  const [debounced, setDebounced] = useState(search);
+  const desktop = useMediaQuery('(min-width: 768px)');
+  const tableLayout = useMediaQuery('(min-width: 1024px)');
+  const client = useQueryClient();
+  const currentUserId = useAuthStore(state => state.user?.id);
+  const query = useSearchDataUsers({ ...debounced, role: roleFilters[role] });
+  const status = useChangeUserStatus();
+  const update = useUpdateApexPlayer();
+  const more = useInfiniteScroll(() => query.fetchNextPage(), query.hasNextPage);
+  const users = query.data?.pages.flat() ?? [];
+  const selected = users.find(user => user.id === selectedId);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(searchUser), 200);
-    return () => clearTimeout(t);
-  }, [searchUser]);
+    const timer = setTimeout(() => setDebounced(search), 200);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useSearchDataUsers(debounced);
-  const changeUserStatus = useChangeUserStatus();
-  const currentUserId = useAuthStore(state => state.user?.id);
-  const loadMoreRef = useInfiniteScroll(() => fetchNextPage(), hasNextPage);
+  function name(user: User) {
+    return `${user.firstName} ${user.lastName}`.trim() || user.email;
+  }
 
-  const users = data?.pages.flatMap(p => p) ?? [];
-  const selected = users.find((u) => u.id === selectedId);
+  function accountValues(user: User) {
+    return [
+      <span className="font-semibold text-foreground">{name(user)}</span>,
+      user.email,
+      <Badge className={roleColors[user.role]}>{t(`users.role.${user.role}`)}</Badge>,
+      <Badge className={statusColors[user.status]}>{t(`users.status.${user.status}`)}</Badge>,
+      creationDate(user.registerAt, i18n.language),
+      <Button variant="outline" size="sm" aria-label={t('users.management.openNamed', { name: name(user) })}
+        onClick={() => { setHistoryOpen(false); setSelectedId(user.id); }}>{t('users.management.open')}</Button>,
+    ];
+  }
 
-  const handleClick = (user: User) => {
-    setSelectedId(user.id);
-    setOpen(true);
-  };
-
-  const handleChangeStatus = (status: Exclude<EUStatus, ''>) => {
-    if (!selected || changeUserStatus.isPending) return;
-    changeUserStatus.mutate({ userId: selected.id, status }, {
-      onSuccess: () => {
-        if (debounced.status && debounced.status !== status) setOpen(false);
-      },
-    });
-  };
-
-  const detailsContent = selected && (
-    <div className="flex flex-col gap-4">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Avatar size="lg" className="border-2 border-primary">
-          {
-            selected.avatarURL == null
-                ? <AvatarFallback className="bg-primary/15 text-sm font-bold text-primary">
-                  {selected.firstName.charAt(0).toLocaleUpperCase()}{selected.lastName.charAt(0).toLocaleUpperCase()}
-                </AvatarFallback>
-                : <AvatarImage src={selected.avatarURL} />
-          }
-        </Avatar>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="title-hover break-words font-serif text-lg font-bold text-brand-green">{selected.firstName} {selected.lastName}</span>
-          <div className="flex gap-2">
-            <Badge className={`border text-xs ${roleColors[selected.role]}`}>
-              {t(`users.role.${selected.role}`)}
-            </Badge>
-            <Badge className={`border text-xs ${statusColors[selected.status]}`}>
-              {t(`users.status.${selected.status}`)}
-            </Badge>
-          </div>
-        </div>
-      </div>
-
-      <Separator />
-      {(selected.role === 'PLAYER' || selected.role === 'MANAGER') && <DeleteRecordButton name={selected.email} endpoint={`/users/${selected.id}`} refresh={[['searchUsers'], ['getAllManagers']]} onDeleted={() => { setOpen(false); setSelectedId(null); }} />}
-
-      {/* Info grid */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2 flex flex-col gap-1 rounded-lg border border-border p-3">
-          <span className="text-xs text-muted-foreground">{t('users.details.email')}</span>
-          <span className="flex items-center gap-2 text-sm font-semibold text-brand-green">
-            <Mail size={14} className="shrink-0 text-primary" />
-            <span className="min-w-0 break-all">{selected.email}</span>
-          </span>
-        </div>
-        <div className="col-span-2 flex flex-col gap-1 rounded-lg border border-border p-3">
-          <span className="text-xs text-muted-foreground">{t('users.details.phone')}</span>
-          <span className="flex items-center gap-2 text-sm font-semibold text-brand-green">
-            <Phone size={14} className="text-primary" /> {selected.phoneNumber}
-          </span>
-        </div>
-        {/*later*/}
-        <div className="flex flex-col gap-1 rounded-lg border border-border p-3">
-          <span className="text-xs text-muted-foreground">{t('users.details.registeredAt')}</span>
-          <span className="flex items-center gap-2 text-sm font-semibold text-brand-green">
-            <Calendar size={14} className="text-primary" /> {selected.registerAt}
-          </span>
-        </div>
-        {/*<div className="flex flex-col gap-1 rounded-lg border border-border p-3">*/}
-        {/*  <span className="text-xs text-muted-foreground">{t('users.details.reservations')}</span>*/}
-        {/*  <span className="flex items-center gap-2 text-sm font-semibold text-brand-green">*/}
-        {/*    <CalendarCheck size={14} className="text-primary" /> {selected.reservationsCount}*/}
-        {/*  </span>*/}
-        {/*</div>*/}
-        {selected.clubId && (
-          <div className="col-span-2 flex flex-col gap-1 rounded-lg border border-border p-3">
-            <span className="text-xs text-muted-foreground">{t('users.details.club')}</span>
-            <span className="flex items-center gap-2 text-sm font-semibold text-brand-green">
-              <Building size={14} className="text-primary" /> {selected.clubName}
-            </span>
-          </div>
-        )}
-      </div>
+  const details = selected && <div className="space-y-4 px-1">
+    <p className="wrap-anywhere font-semibold">{name(selected)}</p>
+    <p className="wrap-anywhere text-sm text-muted-foreground">{selected.email} · {selected.phoneNumber || '—'}</p>
+    {selected.clubName && <p className="wrap-anywhere text-sm">{t('users.details.club')} · {selected.clubName}</p>}
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge className={roleColors[selected.role]}>{t(`users.role.${selected.role}`)}</Badge>
+      <Badge className={statusColors[selected.status]}>{t(`users.status.${selected.status}`)}</Badge>
+      <span className="text-sm">{creationDate(selected.registerAt, i18n.language)}</span>
     </div>
-  );
-
-  const isActive = selected?.status === 'ACTIVE';
-  const ownAccount = selected?.id === currentUserId;
-  const detailsFooter = selected && (
-    <div className="flex w-full flex-col gap-2">
-      {ownAccount && isActive && (
-        <p className="text-sm text-muted-foreground">Vous ne pouvez pas suspendre votre propre compte.</p>
-      )}
-      <Button
-        variant={isActive ? 'outline' : 'default'}
-        disabled={changeUserStatus.isPending || (ownAccount && isActive)}
-        aria-busy={changeUserStatus.isPending}
-        onClick={() => handleChangeStatus(isActive ? 'SUSPENDED' : 'ACTIVE')}
-      >
-        {isActive ? <ShieldOff size={16} aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
-        {changeUserStatus.isPending ? 'Modification en cours…' : isActive ? 'Suspendre le compte' : 'Réactiver le compte'}
+    <Separator />
+    {selected.role === 'PLAYER' && <>
+      <p className="text-sm">{t('users.management.license')} · {selected.frmglLicenseNumber || '—'}</p>
+      <HandicapEditor key={`${selected.id}:${selected.currentHandicap}`}
+        value={selected.currentHandicap == null || selected.currentHandicap === '' ? null : Number(selected.currentHandicap)}
+        label={t('users.management.handicap')} pending={update.isPending}
+        onSave={async currentHandicap => {
+          await update.mutateAsync({ id: selected.id, currentHandicap });
+          await client.invalidateQueries({ queryKey: ['searchUsers'] });
+        }} />
+      <Button variant="outline" onClick={() => { update.reset(); setEditing(selected); setSelectedId(undefined); }}>{t('users.management.edit')}</Button>
+      {selected.status === 'ACTIVE' && <ScorekeeperPromotion key={selected.id} id={selected.id}
+        disabled={status.isPending} onPromoted={() => setSelectedId(undefined)} />}
+    </>}
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>{t('users.management.history')}</Button>
+      <Button variant="outline" aria-busy={status.isPending} disabled={status.isPending || selected.id === currentUserId}
+        onClick={() => status.mutate({ userId: selected.id, status: selected.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' })}>
+        {selected.status === 'ACTIVE' ? <ShieldOff aria-hidden /> : <ShieldCheck aria-hidden />}
+        {t(status.isPending ? 'users.management.saving' : selected.status === 'ACTIVE' ? 'users.management.suspend' : 'users.management.activate')}
       </Button>
     </div>
-  );
+    {(selected.role === 'PLAYER' || selected.role === 'MANAGER') && <DeleteRecordButton name={name(selected)}
+      participantPreview={selected.role === 'PLAYER'}
+      endpoint={selected.role === 'PLAYER' ? `/admin/players/${selected.id}` : `/users/${selected.id}`}
+      refresh={[['searchUsers'], ['apex'], ['getAllManagers']]} disabled={status.isPending}
+      onSuspend={selected.role === 'PLAYER' && selected.status === 'ACTIVE' ? () => status.mutateAsync({ userId: selected.id, status: 'SUSPENDED' }) : undefined}
+      onDeleted={() => setSelectedId(undefined)} />}
+    {historyOpen && <UserHistory key={selected.id} id={selected.id} />}
+  </div>;
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-row items-center justify-between">
-        <h1 className="font-serif text-2xl font-bold text-brand-green">{t('users.title')}</h1>
-        <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setFormOpen(true)}>
-          <Plus size={16} />
-          <span className="hidden sm:inline">{t('user.addUser')}</span>
-        </Button>
+  return <div className="space-y-4">
+    <Card className="space-y-4 p-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('users.table.role')}>
+        {(['all', 'players', 'scorekeepers', 'admins'] as const).map(filter =>
+          <Button key={filter} size="sm" variant={role === filter ? 'default' : 'outline'} aria-pressed={role === filter}
+            onClick={() => setParams(previous => {
+              const next = new URLSearchParams(previous);
+              if (filter === 'all') next.delete('role');
+              else next.set('role', filter);
+              return next;
+            })}>{t(`users.management.${filter}`)}</Button>)}
       </div>
-
-
-      {/* Filter bar + Add button */}
-      <Card className="p-4">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                value={searchUser.firstName}
-                onChange={(e) => setSearchUser({...searchUser, firstName: e.target.value})}
-                placeholder={t('users.firstNamePlaceholder')}
-                className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchUser.lastName}
-                  onChange={(e) => setSearchUser({...searchUser, lastName: e.target.value})}
-                  placeholder={t('users.lastNamePlaceholder')}
-                  className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchUser.email}
-                  onChange={(e) => setSearchUser({...searchUser, email: e.target.value})}
-                  placeholder={t('users.emailPlaceholder')}
-                  className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  type={"tel"}
-                  value={searchUser.phoneNumber}
-                  onChange={(e) => setSearchUser({...searchUser, phoneNumber: e.target.value})}
-                  placeholder={t('users.phonePlaceholder')}
-                  className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Select value={searchUser.role} onValueChange={(v) => setSearchUser({...searchUser, role: v ?? ''})}>
-                <SelectTrigger size="sm" className="w-full border-border">
-                  <SelectValue>
-                    {searchUser.role ? t(`users.role.${searchUser.role}`) : t('users.role.all')}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">{t('users.role.all')}</SelectItem>
-                  <SelectItem value="ROLE_PLAYER">{t('users.role.ROLE_PLAYER')}</SelectItem>
-                  <SelectItem value="ROLE_MANAGER">{t('users.role.ROLE_MANAGER')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Select value={searchUser.status} onValueChange={(v) => setSearchUser({...searchUser, status: v ?? ''})}>
-                <SelectTrigger size="sm" className="w-full border-border">
-                  <SelectValue>
-                    {searchUser.status ? t(`users.status.${searchUser.status}`) : t('users.status.all')}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">{t('users.status.all')}</SelectItem>
-                  <SelectItem value="ACTIVE">{t('users.status.ACTIVE')}</SelectItem>
-                  <SelectItem value="SUSPENDED">{t('users.status.SUSPENDED')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Select value={searchUser.gender} onValueChange={(v) => setSearchUser({...searchUser, gender: v ?? ''})}>
-                <SelectTrigger size="sm" className="w-full border-border">
-                  <SelectValue>
-                    {searchUser.gender ? t(`users.gender.${searchUser.gender.toLocaleLowerCase()}`) : t('users.gender.all')}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">{t('users.gender.all')}</SelectItem>
-                  <SelectItem value="MALE">{t('users.gender.male')}</SelectItem>
-                  <SelectItem value="FEMALE">{t('users.gender.female')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {(['firstName', 'lastName', 'email', 'phoneNumber'] as const).map(field => <div key={field} className="space-y-1">
+          <Label htmlFor={`users-${field}`}>{t(`users.${field === 'phoneNumber' ? 'phone' : field}Placeholder`)}</Label>
+          <Input id={`users-${field}`} value={search[field]} type={field === 'phoneNumber' ? 'tel' : 'text'}
+            onChange={event => setSearch(previous => ({ ...previous, [field]: event.target.value }))} />
+        </div>)}
+        <div className="space-y-1"><Label htmlFor="users-status">{t('users.table.status')}</Label>
+          <NativeSelect id="users-status" value={search.status} onChange={event => setSearch(previous => ({ ...previous, status: event.target.value as EUStatus }))}>
+            {(['', 'ACTIVE', 'SUSPENDED'] as const).map(value => <option key={value} value={value}>{t(`users.status.${value || 'all'}`)}</option>)}
+          </NativeSelect>
         </div>
-      </Card>
-
-      {/* Users list */}
-      {isLoading ? (
-          <p role="status" className="py-8 text-center text-sm text-muted-foreground">Chargement des comptes…</p>
-      ) : error ? (
-          <p role="alert" className="py-8 text-center text-sm text-foreground">Impossible de charger les comptes.</p>
-      ) : users.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">{t('users.empty')}</p>
-      ) : (
-          <div className="flex flex-col gap-2">
-            {users.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">{t('users.empty')}</p>
-            ) : (
-                users.map((u) => (
-                    <button
-                        type="button"
-                        key={u.id}
-                        onClick={() => handleClick(u)}
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
-                    >
-                      <Avatar size="lg" className="border border-border">
-                        {
-                          u.avatarURL == null
-                              ? <AvatarFallback className="bg-primary/15 text-sm font-bold text-primary">
-                                {u.firstName.charAt(0).toLocaleUpperCase()}{u.lastName.charAt(0).toLocaleUpperCase()}
-                              </AvatarFallback>
-                              : <AvatarImage src={u.avatarURL} />
-                        }
-                      </Avatar>
-                      <Separator orientation="vertical" className="h-12" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="break-words font-medium text-brand-green">{u.firstName} {u.lastName}</span>
-                        <span className="break-all text-xs text-muted-foreground">{u.email}</span>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <Badge className={`border text-xs ${roleColors[u.role]}`}>
-                          {t(`users.role.${u.role}`)}
-                        </Badge>
-                        <Badge className={`border text-xs ${statusColors[u.status]}`}>
-                          {t(`users.status.${u.status}`)}
-                        </Badge>
-                      </div>
-                    </button>
-                ))
-            )}
-          </div>
-      )}
-
-      <div ref={loadMoreRef} className="py-4">
-        {isFetchingNextPage && (
-            <p role="status" className="text-center text-sm text-muted-foreground">Chargement des comptes suivants…</p>
-        )}
+        <div className="space-y-1"><Label htmlFor="users-gender">{t('users.management.gender')}</Label>
+          <NativeSelect id="users-gender" value={search.gender} onChange={event => setSearch(previous => ({ ...previous, gender: event.target.value as SearchUsers['gender'] }))}>
+            {(['', 'MALE', 'FEMALE'] as const).map(value => <option key={value} value={value}>{t(`users.gender.${value.toLowerCase() || 'all'}`)}</option>)}
+          </NativeSelect>
+        </div>
       </div>
-
-      {/* Details dialog/drawer */}
-      {isDesktop ? (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="sm:max-w-md bg-surface max-h-[85vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="font-serif text-lg font-bold text-brand-green">
-                {t('users.details.title')}
-              </DialogTitle>
-            </DialogHeader>
-            {detailsContent}
-            <DialogFooter className="gap-2">{detailsFooter}</DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : (
-        <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerContent className="max-h-[90vh] bg-surface">
-            <DrawerHeader>
-              <DrawerTitle className="font-serif text-lg font-bold text-brand-green">
-                {t('users.details.title')}
-              </DrawerTitle>
-            </DrawerHeader>
-            <div className="overflow-y-auto px-4 pb-4 max-h-[60vh]">{detailsContent}</div>
-            <DrawerFooter className="px-4 pb-6">{detailsFooter}</DrawerFooter>
-          </DrawerContent>
-        </Drawer>
-      )}
-
-      {/* Create user dialog */}
-      <CreateUserDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-      />
-    </div>
-  );
+    </Card>
+    <RequestState loading={query.isPending} error={query.error} retry={query.refetch} />
+    {query.isSuccess && !users.length && <p role="status" className="rounded-lg border border-border bg-card p-4">{t('users.empty')}</p>}
+    {users.length > 0 && (tableLayout ? <Card className="overflow-hidden">
+      <table className="w-full table-fixed text-left text-sm" aria-label={t('users.title')}>
+        <thead className="bg-muted text-foreground">
+          <tr>{tableLabels.map(label => <th key={label} scope="col" className={`p-2 wrap-anywhere lg:px-4 ${label === 'email' ? 'w-1/4' : ''}`}>{t(`users.table.${label}`)}</th>)}</tr>
+        </thead>
+        <tbody>{users.map(user => <tr key={user.id} className="border-t border-border">
+          {accountValues(user).map((value, index) => index === 0
+            ? <th scope="row" key={tableLabels[index]} className="p-2 align-top wrap-anywhere lg:px-4">{value}</th>
+            : <td key={tableLabels[index]} className="p-2 align-top wrap-anywhere lg:px-4">{value}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </Card> : <ul className="space-y-3">
+      {users.map(user => <li key={user.id}><Card className="p-4">
+        <dl className="grid grid-cols-2 gap-3 text-sm">{accountValues(user).map((value, index) =>
+          <div key={tableLabels[index]} className={`min-w-0 wrap-anywhere ${index < 2 ? 'col-span-2' : ''}`}>
+            <dt className="text-xs text-muted-foreground">{t(`users.table.${tableLabels[index]}`)}</dt><dd>{value}</dd>
+          </div>)}</dl>
+      </Card></li>)}
+    </ul>)}
+    {query.hasNextPage && <div ref={more}>
+      <Button variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+        {t(query.isFetchingNextPage ? 'users.management.loading' : 'users.management.more')}
+      </Button>
+    </div>}
+    {desktop ? <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelectedId(undefined); }}>
+      <DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-xl"><DialogHeader><DialogTitle>{t('users.details.title')}</DialogTitle></DialogHeader>{details}</DialogContent>
+    </Dialog> : <Drawer open={!!selected} onOpenChange={open => { if (!open) setSelectedId(undefined); }}>
+      <DrawerContent className="max-h-[90dvh]"><DrawerHeader><DrawerTitle>{t('users.details.title')}</DrawerTitle></DrawerHeader>
+        <div className="min-h-0 overflow-y-auto p-4">{details}</div></DrawerContent>
+    </Drawer>}
+    {editing && <PlayerProfileDialog player={editing} pending={update.isPending} error={update.error}
+      onClose={() => { setSelectedId(editing.id); setEditing(undefined); }}
+      onSave={async data => {
+        await update.mutateAsync({ id: editing.id, ...data });
+        await client.invalidateQueries({ queryKey: ['searchUsers'] });
+        setEditing(undefined);
+        setSelectedId(editing.id);
+      }} />}
+  </div>;
 }
+

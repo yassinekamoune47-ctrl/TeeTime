@@ -221,7 +221,7 @@ function CourseEditContent({ course, onDone, mobile }: { course: Course; onDone:
                     {/* type="button" prevents form submission when clicking + */}
                     <Button
                         type="button"
-                        className="bg-secondary w-8"
+                        variant="secondary" className="w-8"
                         onClick={() => setImageUrlCount(imageUrlCount + 1)}
                     >
                         +
@@ -255,7 +255,7 @@ function CourseEditContent({ course, onDone, mobile }: { course: Course; onDone:
             <Button
                 onClick={handleUpdate}
                 disabled={!hasChanges || updateCourse.isPending}
-                className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 sm:flex-1"
+                className="gap-2 sm:flex-1"
             >
                 <Save size={16} />
                 {t('myClub.editCourse.save')}

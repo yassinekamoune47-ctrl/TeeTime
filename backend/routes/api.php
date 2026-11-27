@@ -6,14 +6,21 @@ use App\Http\Controllers\Api\CompetitionController;
 use App\Http\Controllers\Api\ClubController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GolfCourseController;
+use App\Http\Controllers\Api\HoleScoreController;
 use App\Http\Controllers\Api\LeCercleController;
+use App\Http\Controllers\Api\LiveLeaderboardController;
 use App\Http\Controllers\Api\MembershipController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PasswordRecoveryController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductOrderController;
 use App\Http\Controllers\Api\ReservationController;
+use App\Http\Controllers\Api\ScorecardController;
+use App\Http\Controllers\Api\ScoringAdminController;
+use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\TimeSlotController;
 use App\Http\Controllers\Api\TournamentController;
+use App\Http\Controllers\Api\TournamentScoringConfigController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\RequireActiveAccount;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +39,11 @@ use Illuminate\Support\Facades\Route;
 // ─── Authentication ───
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:apex-login');
 Route::post('/auth/sign-up', [AuthController::class, 'signup'])->middleware('throttle:apex-signup');
+Route::prefix('auth/password')->controller(PasswordRecoveryController::class)->group(function () {
+    Route::post('/request', 'requestCode')->middleware('throttle:apex-password-request');
+    Route::post('/verify', 'verifyCode')->middleware('throttle:apex-password-confirm');
+    Route::post('/reset', 'reset')->middleware('throttle:apex-password-confirm');
+});
 Route::get('/auth/me', [AuthController::class, 'me'])->middleware(['auth:sanctum', RequireActiveAccount::class]);
 Route::post('/auth/logout', [AuthController::class, 'logout']);
 Route::post('/le-cercle/subscribe', [LeCercleController::class, 'store'])->middleware('throttle:10,1');
@@ -53,14 +65,55 @@ Route::get('/time-slots/available-dates', [TimeSlotController::class, 'available
 Route::post('/memberships/all', [MembershipController::class, 'searchAll']);
 Route::get('/memberships/{membership}', [MembershipController::class, 'show']);
 
-Route::post('/tournaments/public-search', [TournamentController::class, 'publicSearch']);
+Route::match(['get', 'post'], '/tournaments/public-search', [TournamentController::class, 'publicSearch']);
 Route::get('/tournaments/{id}', [TournamentController::class, 'show'])->whereNumber('id');
+Route::get('/tournaments/{tournament}/leaderboard', [LiveLeaderboardController::class, 'show'])
+    ->whereNumber('tournament');
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{id}', [ProductController::class, 'show'])->whereNumber('id');
 
 // ─── Authenticated routes ───
-Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function () {
+Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middleware\RestrictScorekeeper::class])->group(function () {
+    Route::middleware('can:manage-scoring')->group(function () {
+        Route::get('/admin/golf-courses/{course}/pars', [GolfCourseController::class, 'pars'])->whereNumber('course');
+        Route::put('/admin/golf-courses/{course}/pars', [GolfCourseController::class, 'savePars'])->whereNumber('course');
+    });
+    Route::controller(\App\Http\Controllers\Api\ScorekeeperController::class)->group(function () {
+        Route::middleware('can:manage-scoring')->group(function () {
+            Route::get('/admin/scorekeepers', 'index');
+            Route::post('/admin/scorekeepers', 'store');
+            Route::put('/admin/scorekeepers/{user}', 'promote')->whereNumber('user');
+            Route::get('/admin/tournaments/{tournament}/scoring/groups', 'groups')->whereNumber('tournament');
+            Route::put('/admin/tournaments/{tournament}/scoring/groups/{groupId}', 'assign')->whereNumber('tournament');
+        });
+        Route::get('/scorekeeper/assignments', 'assignments')->name('scorekeeper.assignments');
+        Route::get('/scorekeeper/tournaments/{tournament}', 'workspace')->whereNumber('tournament')->name('scorekeeper.workspace');
+    });
+    Route::prefix('admin/tournaments/{tournament}/scoring')->where(['tournament' => '[0-9]+'])->group(function () {
+        Route::middleware('can:manage-scoring')->group(function () {
+            Route::get('/leaderboard', [LiveLeaderboardController::class, 'admin']);
+            Route::get('/configuration', [TournamentScoringConfigController::class, 'show']);
+            Route::put('/configuration', [TournamentScoringConfigController::class, 'store']);
+            Route::post('/scorecards', [ScorecardController::class, 'store']);
+            Route::post('/freeze', [ScoringAdminController::class, 'freeze']);
+            Route::post('/lock', [ScoringAdminController::class, 'lock']);
+            Route::post('/publish', [ScoringAdminController::class, 'publish']);
+            Route::post('/reopen', [ScoringAdminController::class, 'reopen']);
+        });
+        Route::middleware('can:enter-scores')->group(function () {
+            Route::get('/scorecards', [ScorecardController::class, 'index'])->name('scorekeeper.cards');
+            Route::post('/scorecards/{scorecard}/holes/{hole}', [HoleScoreController::class, 'store'])->whereNumber(['scorecard', 'hole'])->name('scorekeeper.store');
+            Route::patch('/scorecards/{scorecard}/holes/{hole}', [HoleScoreController::class, 'update'])->whereNumber(['scorecard', 'hole'])->name('scorekeeper.update');
+        });
+    });
+
+    Route::get('/auth/session', [SessionController::class, 'status'])->name('scorekeeper.session');
+    Route::post('/auth/session/activity', [SessionController::class, 'activity'])->name('scorekeeper.activity');
+    Route::get('/admin/settings/session', [SessionController::class, 'settings']);
+    Route::put('/admin/settings/session', [SessionController::class, 'updateSettings']);
+
+    Route::get('/admin/audit', [\App\Http\Controllers\Api\AuditController::class, 'index']);
 
     Route::prefix('admin/planning')->controller(\App\Http\Controllers\Api\AdminPlanningController::class)->group(function () {
         Route::get('/catalog', 'catalog');
@@ -82,6 +135,8 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
     Route::get('/me/competition-entries', [CompetitionController::class, 'mine']);
     Route::post('/competitions/{id}/access', [CompetitionController::class, 'access'])->whereNumber('id')->middleware('throttle:12,1');
     Route::post('/competitions/{id}/entries', [CompetitionController::class, 'register'])->whereNumber('id')->middleware('throttle:12,1');
+    Route::get('/admin/tournaments/{id}/conversion-preview', [\App\Http\Controllers\Api\TournamentConversionController::class, 'preview'])->whereNumber('id');
+    Route::post('/admin/tournaments/{id}/convert-to-competition', [\App\Http\Controllers\Api\TournamentConversionController::class, 'convert'])->whereNumber('id');
     Route::prefix('admin/competitions')->group(function () {
         Route::get('/', [CompetitionController::class, 'adminIndex']);
         Route::post('/', [CompetitionController::class, 'save']);
@@ -91,12 +146,14 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
         Route::get('/{id}/deletion-preview', [CompetitionController::class, 'deletionPreview'])->whereNumber('id');
         Route::patch('/{id}/lifecycle', [CompetitionController::class, 'lifecycle'])->whereNumber('id');
         Route::patch('/{id}/entries/{entry}', [CompetitionController::class, 'decide'])->whereNumber(['id', 'entry']);
+        Route::post('/{id}/entries', [CompetitionController::class, 'invite'])->whereNumber('id');
+        Route::patch('/{id}/entries/{entry}/payment', [CompetitionController::class, 'updatePayment'])->whereNumber(['id', 'entry']);
         Route::delete('/{id}/entries/{entry}', [CompetitionController::class, 'cancelEntry'])->whereNumber(['id', 'entry']);
         Route::put('/{id}/groups', [CompetitionController::class, 'groups'])->whereNumber('id');
         Route::put('/{id}/results', [CompetitionController::class, 'results'])->whereNumber('id');
     });
     Route::post('/mfa/activate', [AuthController::class, 'activateMfa']);
-    Route::post('/mfa/verify', [AuthController::class, 'mfaVerification']);
+    Route::post('/mfa/verify', [AuthController::class, 'mfaVerification'])->name('scorekeeper.mfa.verify');
 
     // ─── Clubs management ───
     // Specific paths must be registered before the {club} wildcard.
@@ -116,8 +173,8 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
 
     // ─── Users & Profile ───
     Route::post('/users/all', [UserController::class, 'searchUsers']);
+    Route::get('/users/{user}/registration-history', [UserController::class, 'registrationHistory'])->whereNumber('user');
     Route::post('/users/managers', [UserController::class, 'getManagers']);
-    Route::post('/users/add-manager', [UserController::class, 'addManager']);
     Route::patch('/users/change-status', [UserController::class, 'changeStatus']);
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->whereNumber('id');
     Route::patch('/users/updateMyData', [UserController::class, 'updateMyData']);
@@ -154,6 +211,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
     Route::post('/memberships-requests/reject', [MembershipController::class, 'rejectRequest']);
 
     // ─── Tournaments management (APEX Admin only) ───
+    Route::get('/tournaments/time-zone', [TournamentController::class, 'timeZone']);
     Route::post('/tournaments/search', [TournamentController::class, 'search']);
     Route::post('/tournaments', [TournamentController::class, 'store']);
     Route::put('/tournaments', [TournamentController::class, 'update']);
@@ -174,6 +232,8 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
     Route::get('/admin/tournaments/{id}/participants.csv', [ApexRegistrationController::class, 'export']);
     Route::get('/admin/players', [ApexRegistrationController::class, 'players']);
     Route::get('/admin/guests', [ApexRegistrationController::class, 'guests']);
+    Route::get('/admin/guests/{id}/merge-preview', [ApexRegistrationController::class, 'guestMergePreview'])->whereNumber('id');
+    Route::post('/admin/guests/{id}/merge', [ApexRegistrationController::class, 'mergeGuest'])->whereNumber('id');
     Route::get('/admin/{kind}/{id}/deletion-preview', [ApexRegistrationController::class, 'participantDeletionPreview'])
         ->whereIn('kind', ['players', 'guests'])->whereNumber('id');
     Route::delete('/admin/{kind}/{id}', [ApexRegistrationController::class, 'deleteParticipant'])
@@ -185,6 +245,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
         Route::delete('/registrations/{id}', [ApexRegistrationController::class, 'cancel'])->whereNumber('id');
         Route::post('/admin/tournaments/{id}/participants', [ApexRegistrationController::class, 'manualAdd']);
         Route::patch('/admin/registrations/{id}', [ApexRegistrationController::class, 'updateHandicap']);
+        Route::patch('/admin/registrations/{id}/payment', [ApexRegistrationController::class, 'updatePayment'])->whereNumber('id');
         Route::patch('/admin/players/{id}', [ApexRegistrationController::class, 'updatePlayer']);
         Route::post('/admin/guests', [ApexRegistrationController::class, 'createGuest']);
         Route::put('/admin/guests/{id}', [ApexRegistrationController::class, 'updateGuest']);

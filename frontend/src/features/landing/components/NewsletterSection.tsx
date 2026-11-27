@@ -91,7 +91,7 @@ export default function NewsletterSection() {
                 <Button
                   type="submit"
                   disabled={pending}
-                  className="h-12 shrink-0 gap-2 bg-primary px-7 text-primary-foreground hover:bg-primary-hover"
+                  className="h-12 shrink-0 gap-2 px-7"
                 >
                   {t(pending ? 'sections.newsletter.pending' : 'sections.newsletter.button')}
                 </Button>

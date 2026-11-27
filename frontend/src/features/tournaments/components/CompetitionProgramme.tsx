@@ -1,8 +1,8 @@
 import { NativeSelect } from '@/components/ui/native-select';
-import type { FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { competitionApi, type AdminCompetition, type Entry } from '../competition.api';
+import { competitionApi, type AdminCompetition, type Entry, type Group } from '../competition.api';
 import { moroccoDateTime } from '../competition-rules';
 
 type Run = (task: () => Promise<AdminCompetition>) => void;
@@ -19,19 +19,37 @@ function ConfirmedPlayers({ players, max }: { players: Entry[]; max: number }) {
 export function CompetitionProgramme({ event, holes, run, busy }: {
   event: AdminCompetition; holes: number; run: Run; busy: boolean;
 }) {
+  const [editing, setEditing] = useState<string>();
+  const membersId = useId();
   const players = event.participants.filter(entry => entry.status === 'CONFIRMED');
-  const groupData = event.adminGroups.map(group => ({ ...group, time: moroccoDateTime(group.time, true) }));
+  const groupData = event.adminGroups.map(({ round, time, hole, entryIds }) => ({ round, time, hole, entryIds }));
   const resultData = event.adminResults.map(({ rank, score, entryIds }) => ({ rank, score, entryIds }));
-  const canSchedule = event.competitionState !== 'CANCELLED' && !['TERMINE', 'RESULTATS_PUBLIES', 'ARCHIVE'].includes(event.status);
+  const canSchedule = ['DRAFT', 'PUBLISHED', 'SUSPENDED'].includes(event.competitionState)
+    && !['TERMINE', 'RESULTATS_PUBLIES', 'ARCHIVE'].includes(event.status);
   const canScore = event.competitionState === 'PUBLISHED' && ['EN_DIRECT', 'TERMINE'].includes(event.status);
+
+  function saveGroups(groups: Pick<Group, 'round' | 'time' | 'hole' | 'entryIds'>[]) {
+    run(() => competitionApi.groups(event.id, groups, event.groupsRevision));
+  }
 
   function addGroup(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const entryIds = data.getAll('players').map(Number);
-    run(() => competitionApi.groups(event.id, [...groupData.map(({ round, time, hole, entryIds }) => ({ round, time, hole, entryIds })), {
+    saveGroups([...groupData, {
       round: Number(data.get('round')), time: String(data.get('time')), hole: Number(data.get('hole')), entryIds,
-    }]));
+    }]);
+  }
+
+  function saveMembers(e: FormEvent<HTMLFormElement>, index: number) {
+    e.preventDefault();
+    const entryIds = new FormData(e.currentTarget).getAll('players').map(Number);
+    const round = groupData[index].round;
+    saveGroups(groupData.map((group, position) => {
+      if (position === index) return { ...group, entryIds };
+      if (group.round !== round) return group;
+      return { ...group, entryIds: group.entryIds?.filter(id => !entryIds.includes(id)) };
+    }).filter(group => group.entryIds?.length));
   }
 
   function addResult(e: FormEvent<HTMLFormElement>) {
@@ -48,12 +66,29 @@ export function CompetitionProgramme({ event, holes, run, busy }: {
       <h2 className="font-serif text-xl font-semibold text-brand-green">Groupes et départs</h2>
       {!groupData.length && <p className="rounded-xl border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">Aucun groupe de départ.</p>}
       <ul className="space-y-2">
-        {event.adminGroups.map((group, index) => <li key={`${group.time}-${group.hole}`} className="space-y-2 rounded-xl border border-border bg-background p-3 text-sm wrap-anywhere">
+        {event.adminGroups.map((group, index) => {
+          const key = `${group.time}-${group.hole}`;
+          return <li key={key} className="space-y-2 rounded-xl border border-border bg-background p-3 text-sm wrap-anywhere">
           <p>Tour {group.round} · {moroccoDateTime(group.time)} · Trou {group.hole}</p>
           <p>{group.entryIds?.map(id => players.find(player => Number(player.id) === id)?.name).join(', ')}</p>
-          {canSchedule && <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(() => competitionApi.groups(event.id,
-            groupData.filter((_, i) => index !== i).map(({ round, time, hole, entryIds }) => ({ round, time, hole, entryIds }))))}>Retirer le groupe</Button>}
-        </li>)}
+          {canSchedule && <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => setEditing(editing === key ? undefined : key)}
+              aria-expanded={editing === key}>{editing === key ? 'Fermer la modification' : 'Modifier les participants'}</Button>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => {
+              setEditing(undefined);
+              saveGroups(groupData.filter((_, i) => index !== i));
+            }}>Retirer le groupe</Button>
+          </div>}
+          {canSchedule && editing === key && <form key={event.groupsRevision} onSubmit={e => saveMembers(e, index)} className="space-y-3">
+            <label className={field} htmlFor={membersId}>Participants du groupe</label>
+            <NativeSelect id={membersId} name="players" multiple required disabled={busy} defaultValue={group.entryIds?.map(String)}>
+              {players.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}
+            </NativeSelect>
+            <p className="text-muted-foreground">Un participant sélectionné est transféré de son ancien groupe sur ce tour. Un groupe vidé est retiré.</p>
+            <Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer les participants'}</Button>
+          </form>}
+        </li>;
+        })}
       </ul>
       {canSchedule && <form onSubmit={addGroup} className="grid min-w-0 gap-3 rounded-xl border border-border bg-background p-3 sm:p-4">
         <div className="grid gap-2 sm:grid-cols-2">

@@ -1,3 +1,4 @@
+import { featureFlags } from '@/routes/feature-flags';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -51,28 +52,28 @@ export default function Hero() {
           {t('hero.eyebrow')}
         </p>
 
-        <h1 className="mt-5 max-w-2xl font-serif text-4xl font-bold leading-[1.05] text-white sm:text-5xl md:text-[58px]">
+        <h1 className="hero-title mt-5 max-w-2xl leading-[1.05] text-white md:text-[58px]">
           {t('hero.title')}
         </h1>
 
         <p className="mt-5 max-w-xl text-sm leading-relaxed text-white/70 md:text-base">
-          {t('hero.tagline')}
+          {t(featureFlags.reservations && featureFlags.memberships && featureFlags.shop ? 'hero.tagline' : 'hero.tournamentsTagline')}
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3 md:mt-10">
           <Link
-            to="/reservations"
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-[0_12px_30px_-12px_rgba(201,168,76,0.9)] transition-colors hover:bg-primary-hover md:px-9 md:py-3.5"
+            to={featureFlags.reservations ? "/reservations" : "/tournaments"}
+            className="inline-flex items-center gap-2 rounded-md gold-action px-7 py-3 text-sm font-semibold shadow-[0_12px_30px_-12px_rgba(201,168,76,0.9)] transition-colors md:px-9 md:py-3.5"
           >
             <GiGolfTee size={18} />
-            {t('hero.cta')}
+            {t(featureFlags.reservations ? 'hero.cta' : 'nav.Tournaments')}
           </Link>
-          <Link
+          {featureFlags.memberships && <Link
             to="/memberships"
             className="inline-flex items-center gap-2 rounded-md border border-white/25 px-7 py-3 text-sm font-medium text-white/90 backdrop-blur-sm transition-colors hover:border-primary hover:text-primary md:px-9 md:py-3.5"
           >
             {t('hero.secondaryCta')}
-          </Link>
+          </Link>}
         </div>
 
         <div className="mt-12 flex items-center gap-3 text-[11px] uppercase tracking-[0.3em] text-white/40 md:mt-16">

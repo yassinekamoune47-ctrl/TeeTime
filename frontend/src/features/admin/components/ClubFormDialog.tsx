@@ -123,7 +123,7 @@ export default function ClubFormDialog({ open, onOpenChange }: ClubFormDialogPro
         <Button type="button" variant="outline" className="flex-1 border-border" onClick={() => onOpenChange(false)}>
           {t('clubsManagement.form.cancel')}
         </Button>
-        <Button type="submit" className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button type="submit" className="flex-1">
           {t('clubsManagement.form.save')}
         </Button>
       </div>

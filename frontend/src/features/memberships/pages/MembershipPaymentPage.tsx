@@ -74,7 +74,7 @@ export default function MembershipPaymentPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="font-serif text-2xl font-bold text-brand-green">{t('checkout.title')}</h1>
+          <h1 className="page-title text-brand-green">{t('checkout.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('checkout.subtitle')}</p>
         </div>
         {backLink}

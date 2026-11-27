@@ -56,7 +56,10 @@ final class SafeErrors
         };
 
         $payload = ['success' => false, 'publicError' => true, 'message' => $message];
-        if ($status >= 500) {
+        if ($status === 401 && $request->attributes->get('auth.session_expired')) {
+            $payload['code'] = 'SESSION_EXPIRED';
+            $payload['message'] = 'Votre session a expiré. Veuillez vous reconnecter.';
+        } elseif ($status >= 500) {
             // Also covers HTTP exceptions that Laravel ordinarily skips when reporting.
             self::report($error, $request);
             $payload['reference'] = self::reference($request);

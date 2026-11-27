@@ -3,13 +3,3 @@ export interface ManagerListProps {
     firstName: string;
     lastName: string;
 }
-
-export interface CreateManager {
-    firstName: string;
-    lastName: string;
-    gender: string;
-    email: string;
-    phoneNumber: string;
-    username: string;
-    password: string;
-}

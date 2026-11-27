@@ -7,25 +7,30 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { resolveFileUrl } from '@/lib/fileUrl';
 import { CancelRegistration, RequestState } from '@/features/tournaments/components/RegistrationTools';
+import { PaymentBadge } from '@/features/tournaments/components/RegistrationPayment';
 import { competitionApi, type EntryStatus } from '@/features/tournaments/competition.api';
 import { useMyRegistrations, useTournamentIdentity } from '@/features/tournaments/hooks';
 import { tournamentDate } from '@/features/tournaments/utils';
-import type { RegistrationDTO } from '@/features/tournaments/types';
-import { TOURNAMENT_STATUS_KEYS } from '@/lib/constants';
+import type { PaymentStatus, RegistrationDTO } from '@/features/tournaments/types';
+import { STATUS_TONE, TOURNAMENT_STATUS_KEYS } from '@/lib/constants';
 
 const pageSize = 8;
 const fallbackCover = '/royal-golf-rabat-course.jpg';
 const statuses = {
-  CONFIRMED: { icon: CheckCircle2, color: 'bg-emerald-50 text-emerald-900 ring-emerald-200' },
-  PENDING: { icon: Clock, color: 'bg-amber-50 text-amber-900 ring-amber-200' },
-  WAITLISTED: { icon: Clock, color: 'bg-amber-50 text-amber-900 ring-amber-200' },
-  REJECTED: { icon: XCircle, color: 'bg-rose-50 text-rose-900 ring-rose-200' },
-  CANCELLED: { icon: XCircle, color: 'bg-slate-100 text-slate-800 ring-slate-200' },
+  CONFIRMED: { icon: CheckCircle2, color: STATUS_TONE.success },
+  PENDING: { icon: Clock, color: STATUS_TONE.warning },
+  WAITLISTED: { icon: Clock, color: STATUS_TONE.warning },
+  REJECTED: { icon: XCircle, color: STATUS_TONE.danger },
+  CANCELLED: { icon: XCircle, color: STATUS_TONE.neutral },
+  PENDING_PAYMENT: { icon: Clock, color: STATUS_TONE.warning },
+  PAYMENT_FAILED: { icon: XCircle, color: STATUS_TONE.danger },
+  INVITED: { icon: UserRound, color: STATUS_TONE.info },
 };
-const filters = ['all', 'CONFIRMED', 'PENDING', 'REJECTED', 'CANCELLED'] as const;
+const filters = ['all', 'CONFIRMED', 'PENDING_PAYMENT', 'PAYMENT_FAILED', 'INVITED', 'PENDING', 'REJECTED', 'CANCELLED'] as const;
 type Filter = typeof filters[number];
 type HistoryItem = {
   key: string; title: string; status: EntryStatus; date: string | null;
+  paymentStatus: PaymentStatus;
   image?: string | null; location?: string | null; course?: string | null; createdAt?: string | null;
   name?: string | null; handicap: number; category: string; reference?: string;
   registration?: RegistrationDTO;
@@ -49,13 +54,14 @@ function HistoryCard({ item }: { item: HistoryItem }) {
         onError={event => { if (!event.currentTarget.src.endsWith(fallbackCover)) event.currentTarget.src = fallbackCover; }}
         className="absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
-      <span className={'absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ' + badge.color}>
+      <span className={'absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 border text-xs font-semibold ' + badge.color}>
         <Icon className="size-3.5" aria-hidden />{t('history.status.' + item.status)}
       </span>
     </div>
     <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-5">
       <div className="space-y-2">
-        <h2 className="break-words font-serif text-xl font-semibold text-brand-green sm:text-2xl">{item.title}</h2>
+        <h2 className="section-title text-brand-green">{item.title}</h2>
+        <PaymentBadge status={item.paymentStatus} />
         <div className="space-y-1.5 text-sm text-muted-foreground">
           <p className="flex gap-2"><CalendarDays className="size-4 shrink-0 text-brand-green" aria-hidden />{tournamentDate(item.date, i18n.language)}</p>
           {(item.course || item.location) && <p className="flex gap-2"><MapPin className="size-4 shrink-0 text-brand-green" aria-hidden />
@@ -72,7 +78,7 @@ function HistoryCard({ item }: { item: HistoryItem }) {
         {item.registration && <div><dt className="text-xs text-muted-foreground">{t('dialog.status')}</dt><dd>{t('status.' + TOURNAMENT_STATUS_KEYS[item.registration.tournament.status])}</dd></div>}
       </dl>
       {item.registration && <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-green"><Ticket size={14} aria-hidden />{t('history.noPayment')}</span>
+        {item.paymentStatus === 'NOT_REQUIRED' && <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-green"><Ticket size={14} aria-hidden />{t('history.noPayment')}</span>}
         <CancelRegistration registration={item.registration} />
       </div>}
     </div>
@@ -101,12 +107,14 @@ export default function MyRegistrationsPage() {
   const items: HistoryItem[] = [
     ...(apex.data ?? []).map(registration => ({
       key: 'apex:' + registration.id, title: registration.tournament.name, status: registration.status,
+      paymentStatus: registration.paymentStatus,
       date: registration.tournament.date, image: registration.tournament.imageUrl, course: registration.tournament.courseName,
       location: registration.tournament.location, createdAt: registration.createdAt, name: registration.participantName,
       handicap: registration.handicapEvent, category: t('registration.' + registration.category), registration,
     })),
     ...(competitions.data ?? []).map(entry => ({
       key: 'competition:' + entry.id, title: entry.tournamentName, status: entry.status,
+      paymentStatus: entry.paymentStatus,
       date: entry.date, image: entry.imageUrl, course: entry.courseName, location: entry.location, createdAt: entry.createdAt,
       name: entry.name, handicap: entry.handicap, category: entry.category, reference: entry.reference,
     })),
@@ -123,14 +131,14 @@ export default function MyRegistrationsPage() {
   return <main className="mx-auto w-full min-w-0 max-w-6xl space-y-5 pb-5 sm:space-y-7">
     <header className="relative isolate overflow-hidden rounded-3xl bg-secondary px-5 py-7 text-white shadow-lg sm:px-8 sm:py-9">
       <img src={fallbackCover} alt="" className="absolute inset-0 -z-20 size-full object-cover object-center opacity-40" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#102d24] via-[#102d24]/90 to-[#102d24]/55" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/90 to-forest/55" />
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0 space-y-2">
           <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#f2d394]"><Trophy size={16} aria-hidden /> APEX NETWORK</p>
-          <h1 className="font-serif text-3xl font-semibold sm:text-5xl">{t('registration.mine')}</h1>
+          <h1 className="hero-title">{t('registration.mine')}</h1>
           <p className="max-w-md text-sm leading-relaxed text-white/90 sm:text-base">{t('history.subtitle')}</p>
         </div>
-        <Button className="bg-[#f0d292] text-[#182b22] hover:bg-[#ffe4ac]" nativeButton={false} render={<Link to="/tournaments" />}>
+        <Button nativeButton={false} render={<Link to="/tournaments" />}>
           {t('history.discover')}<ArrowRight size={16} aria-hidden />
         </Button>
       </div>
@@ -146,7 +154,7 @@ export default function MyRegistrationsPage() {
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
-        {filters.map(value => <Button key={value} size="sm" variant={value === filter ? 'default' : 'outline'} aria-pressed={value === filter}
+        {filters.map(value => <Button key={value} size="sm" variant="outline" aria-pressed={value === filter}
           className={value === filter ? 'bg-secondary text-white hover:bg-secondary/90' : undefined}
           onClick={() => { setFilter(value); setPage(0); }}>
           {t('history.filter.' + value)}
@@ -166,7 +174,7 @@ export default function MyRegistrationsPage() {
 
     {fullyLoaded && !items.length && <section className="grid justify-items-center gap-3 rounded-3xl border border-dashed border-border bg-card px-5 py-12 text-center sm:py-16">
       <div className="grid size-16 place-items-center rounded-2xl bg-secondary/10 text-brand-green"><Ticket size={30} aria-hidden /></div>
-      <h2 className="font-serif text-2xl font-semibold text-brand-green">{t('history.emptyTitle')}</h2>
+      <h2 className="section-title text-brand-green">{t('history.emptyTitle')}</h2>
       <p className="max-w-sm text-sm text-muted-foreground">{t('history.emptyBody')}</p>
       <Button className="mt-2" nativeButton={false} render={<Link to="/tournaments" />}>{t('history.discover')}<ArrowRight size={16} aria-hidden /></Button>
     </section>}

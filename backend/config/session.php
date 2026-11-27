@@ -32,7 +32,8 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // Cookie persistence gives the configurable inactivity policy time to return its own 401.
+    'lifetime' => max(1441, (int) env('SESSION_LIFETIME', 120)),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

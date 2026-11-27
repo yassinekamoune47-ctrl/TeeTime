@@ -12,17 +12,17 @@ import { ENTRY_LABELS } from '@/features/tournaments/competition-rules';
 type TournamentDeletionPlan = {
   items: { type: string; id: number; name?: string; status?: string }[];
   registrationCount: number;
-  groupTournamentIds?: number[];
   blockers: string[];
   token: string;
 };
 
-export function DeleteRecordButton({ name, endpoint, refresh, onDeleted, onArchive, disabled, preserveHistory = false, tournamentPreview = false, participantPreview = false }: {
+export function DeleteRecordButton({ name, endpoint, refresh, onDeleted, onArchive, onSuspend, disabled, preserveHistory = false, tournamentPreview = false, participantPreview = false }: {
   name: string;
   endpoint: string;
   refresh: QueryKey[];
   onDeleted?: () => void;
   onArchive?: () => void;
+  onSuspend?: () => Promise<unknown>;
   disabled?: boolean;
   preserveHistory?: boolean;
   tournamentPreview?: boolean;
@@ -57,61 +57,84 @@ export function DeleteRecordButton({ name, endpoint, refresh, onDeleted, onArchi
   });
   const plan = needsPreview ? preview.data : null;
   const awaitingPreview = needsPreview && (!preview.isSuccess || preview.isFetching);
+  const hasHistory = participantPreview && !!plan?.registrationCount;
+  const refreshLists = () => Promise.all(refresh.map(queryKey => client.invalidateQueries({ queryKey })));
+  const suspension = useMutation({
+    mutationFn: onSuspend,
+    onSuccess: async () => {
+      await refreshLists();
+      setOpen(false);
+      toast.success(t('deletion.suspended', { name }));
+    },
+  });
   const mutation = useMutation({
     mutationFn: () => api.delete(endpoint, { data: plan ? { confirmed: true, token: plan.token } : undefined }),
     onSuccess: async () => {
       setOpen(false);
       onDeleted?.();
-      await Promise.all(refresh.map(queryKey => client.invalidateQueries({ queryKey })));
+      await refreshLists();
       toast.success(t(`${labels}.success`, { name }));
     },
-    onError: error => toast.error(getApiErrorMessage(error, t(`${labels}.error`))),
+    onError: async error => {
+      if (!participantPreview) {
+        toast.error(getApiErrorMessage(error, t(`${labels}.error`)));
+        return;
+      }
+      setConfirmedToken(null);
+      await preview.refetch();
+    },
   });
+  const busy = mutation.isPending || suspension.isPending;
   return <>
     <Button type="button" variant="destructive" disabled={disabled} onClick={() => {
-      mutation.reset(); setConfirmedToken(null); setOpen(true);
+      mutation.reset(); suspension.reset(); setConfirmedToken(null); setOpen(true);
     }}>
       {t(`${labels}.action`)}
     </Button>
-    <Dialog open={open} onOpenChange={value => { if (!mutation.isPending) setOpen(value); }}>
+    <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
       <DialogContent className="max-h-[85vh] overflow-auto">
         <DialogHeader>
           <DialogTitle>{t(`${labels}.title`, { name })}</DialogTitle>
-          <DialogDescription>{t(`${labels}.description`)}</DialogDescription>
+          <DialogDescription>{t(participantPreview ? 'deletion.participantDescription' : `${labels}.description`)}</DialogDescription>
         </DialogHeader>
-        {needsPreview && preview.isFetching && <p role="status">{t('deletion.checking')}</p>}
-        {needsPreview && preview.error && <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(preview.error, t('deletion.error'))}</p>}
+        {needsPreview && preview.isFetching && <p role="status">{t(participantPreview ? 'deletion.checkingParticipant' : 'deletion.checking')}</p>}
+        {needsPreview && preview.error && <div role="alert" className="space-y-2 text-sm text-destructive">
+          <p>{getApiErrorMessage(preview.error, t('deletion.error'))}</p>
+          <Button type="button" variant="outline" disabled={preview.isFetching || busy} onClick={() => void preview.refetch()}>{t('deletion.retry')}</Button>
+        </div>}
         {plan && !awaitingPreview && <>
-          {participantPreview && <p className="text-sm text-destructive">{t('deletion.participantWarning')}</p>}
-          {participantPreview && plan.items[0]?.type === 'users' && <p className="text-sm">{t('deletion.playerCleanup')}</p>}
-          {!!plan.groupTournamentIds?.length && <p className="text-sm">
-            {t('deletion.groupCleanup', { tournaments: plan.groupTournamentIds.map(id => '#' + id).join(', ') })}
-          </p>}
+          {participantPreview && plan.blockers.length === 0 && <p className="text-sm text-destructive">{t('deletion.participantWarning')}</p>}
+          {participantPreview && plan.blockers.length === 0 && plan.items[0]?.type === 'users' && <p className="text-sm">{t('deletion.playerCleanup')}</p>}
           <p className="text-sm">{t('deletion.registrationCount', { count: plan.registrationCount })}</p>
           <ul className="list-disc space-y-1 pl-5 text-sm">{plan.items.map(item => {
             const status = item.status && statusLabel(item.type, item.status);
-            return <li key={item.type + ':' + item.id}>
+            return <li className="wrap-anywhere" key={item.type + ':' + item.id}>
               {t('deletion.types.' + item.type)} #{item.id}{item.name && ' / ' + item.name}{status && ' / ' + status}
             </li>;
           })}</ul>
           {plan.blockers.length > 0 ? <div role="alert" className="space-y-2 text-sm text-destructive">
             <ul className="list-disc space-y-1 pl-5">{plan.blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>
           </div> : <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={confirmedToken === plan.token} disabled={mutation.isPending}
+            <input type="checkbox" checked={confirmedToken === plan.token} disabled={busy}
               onChange={event => setConfirmedToken(event.target.checked ? plan.token : null)} />
             {t(participantPreview ? 'deletion.confirmParticipant' : 'deletion.confirmTournament')}
           </label>}
+          {hasHistory && !onSuspend && <p className="text-sm text-muted-foreground">{t('deletion.alreadySuspended')}</p>}
         </>}
-        {mutation.error && <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(mutation.error, t(`${labels}.error`))}</p>}
+        {suspension.error && <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(suspension.error, t('deletion.suspendError'))}</p>}
+        {mutation.error && !hasHistory && <p role="alert" className="text-sm text-destructive">{getApiErrorMessage(mutation.error, t(`${labels}.error`))}</p>}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => setOpen(false)}>{t('deletion.cancel')}</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>{t('deletion.cancel')}</Button>
           {onArchive && (!!plan?.blockers.length || mutation.isError) && <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => {
             setOpen(false);
             onArchive();
           }}>Archiver</Button>}
-          <Button type="button" variant="destructive"
-            disabled={mutation.isPending || awaitingPreview || !!plan?.blockers.length || (!!plan && confirmedToken !== plan.token)}
-            onClick={() => mutation.mutate()}>{mutation.isPending && needsPreview ? t('deletion.deletingTournament') : t(`${labels}.action`)}</Button>
+          {hasHistory ? onSuspend && <Button type="button" disabled={busy || awaitingPreview} aria-busy={suspension.isPending}
+            onClick={() => suspension.mutate()}>{t(suspension.isPending ? 'deletion.suspending' : 'deletion.suspend')}</Button>
+            : <Button type="button" variant="destructive"
+              disabled={busy || awaitingPreview || !!plan?.blockers.length || (!!plan && confirmedToken !== plan.token)}
+              aria-busy={mutation.isPending}
+              onClick={() => mutation.mutate()}>{mutation.isPending && needsPreview ? t('deletion.deletingTournament') : t(`${labels}.action`)}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

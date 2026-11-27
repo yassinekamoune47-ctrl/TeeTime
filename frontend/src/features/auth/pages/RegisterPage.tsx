@@ -7,19 +7,19 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-6 py-12">
+      <main className="flex min-h-[calc(100svh-5rem)] items-center justify-center px-4 py-10 sm:px-6">
         <div className="w-full max-w-md">
-          <div className="rounded-lg border border-border bg-surface p-6 shadow-sm md:p-8">
+          <div className="page-panel p-5 sm:p-8">
             <div className="mb-2 text-center">
               <Link to="/">
                 <img src="/teetime-logo.png" alt="TeeTime Executive" className="mx-auto h-12 w-auto rounded-lg" />
               </Link>
             </div>
             <div className="mb-6 text-center">
-              <h1 className="font-serif text-2xl font-bold text-brand-green md:text-3xl">
+              <h1 className="page-title text-brand-green">
                 {t('register.title')}
               </h1>
-              <p className="mt-1 text-sm text-muted-foreground">{t('register.subtitle')}</p>
+              <p className="mt-1 page-description">{t('register.subtitle')}</p>
             </div>
             <RegisterForm />
           </div>

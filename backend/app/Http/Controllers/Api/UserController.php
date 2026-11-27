@@ -53,6 +53,8 @@ class UserController extends Controller
             $role = str_replace('ROLE_', '', $request->input('role'));
             if ($role === User::ROLE_ADMIN) {
                 $query->whereIn(DB::raw(self::NORMALIZED_STORED_ROLE), User::ADMIN_ROLE_ALIASES);
+            } elseif (in_array($role, [User::ROLE_MANAGER, User::ROLE_PLAYER, User::ROLE_SCOREKEEPER], true)) {
+                $query->whereIn(DB::raw(self::NORMALIZED_STORED_ROLE), [$role, 'ROLE_'.$role]);
             } else {
                 $query->where('role', $role);
             }
@@ -64,14 +66,37 @@ class UserController extends Controller
         $page = (int) $request->input('page', 0);
         $size = (int) $request->input('size', 10);
 
-        $total = $query->count();
-        $users = $query->skip($page * $size)->take($size)->get();
+        $users = $query->orderBy('id')->skip($page * $size)->take($size)->get();
 
         $dtos = $users->map(fn($u) => $u->toUserDto())->values()->all();
 
         return $this->successResponse($dtos, 'Users retrieved successfully', 200, [
             'length' => count($dtos),
         ]);
+    }
+
+    public function registrationHistory(Request $request, User $user): JsonResponse
+    {
+        abort_unless($this->isAdmin($request->user()), 403);
+        $request->validate(['page' => 'sometimes|integer|min:1']);
+
+        $history = function (string $table, string $source) use ($user) {
+            return DB::table($table)
+                ->join('tournaments', 'tournaments.id', '=', "{$table}.tournament_id")
+                ->where("{$table}.user_id", $user->id)
+                ->select(["{$table}.id", "{$table}.tournament_id", 'tournaments.name', "{$table}.status",
+                    "{$table}.payment_status", "{$table}.created_at"])
+                ->selectRaw('? as source', [$source]);
+        };
+        $entries = $history('registrations', 'registration')->unionAll($history('competition_entries', 'competition'));
+        $page = DB::query()->fromSub($entries, 'history')
+            ->orderByDesc('created_at')->orderBy('source')->orderByDesc('id')->paginate(10)
+            ->through(function ($entry) {
+                $entry->created_at = $entry->created_at ? \Illuminate\Support\Carbon::parse($entry->created_at, 'UTC')->toISOString() : null;
+                return $entry;
+            });
+
+        return $this->successResponse($page);
     }
 
     public function getManagers(Request $request): JsonResponse
@@ -93,42 +118,6 @@ class UserController extends Controller
         })->values()->all();
 
         return $this->successResponse($dtos, 'Managers retrieved successfully');
-    }
-
-    public function addManager(Request $request): JsonResponse
-    {
-        if (! $this->isAdmin($request->user())) {
-            return $this->errorResponse('Accès réservé aux administrateurs.', 403);
-        }
-
-        $validated = $request->validate([
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
-            'firstName' => 'nullable|string|max:100',
-            'lastName' => 'nullable|string|max:100',
-            'username' => 'nullable|string|max:100',
-            'phoneNumber' => 'nullable|string|max:50',
-            'gender' => 'nullable|string',
-        ]);
-
-        $name = trim(($validated['firstName'] ?? '') . ' ' . ($validated['lastName'] ?? ''));
-        if (empty($name)) {
-            $name = $validated['username'] ?? explode('@', $validated['email'])[0];
-        }
-
-        $manager = User::create([
-            'name' => $name,
-            'first_name' => $validated['firstName'] ?? null,
-            'last_name' => $validated['lastName'] ?? null,
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'phone_number' => $validated['phoneNumber'] ?? null,
-            'gender' => $validated['gender'] ?? null,
-            'role' => 'MANAGER',
-            'status' => 'ACTIVE',
-        ]);
-
-        return $this->successResponse($manager->toUserDto(), 'Manager created successfully', 201);
     }
 
     public function changeStatus(Request $request): JsonResponse
@@ -196,7 +185,7 @@ class UserController extends Controller
     {
         abort_unless($request->user()->isAdmin() && $request->user()->status === 'ACTIVE', 403);
 
-        DB::transaction(function () use ($id) {
+        DB::transaction(function () use ($request, $id) {
             $user = User::whereKey($id)->lockForUpdate()->firstOrFail();
             if (! in_array($user->normalizedRole(), [User::ROLE_PLAYER, User::ROLE_MANAGER], true)) {
                 throw new PublicApiException(409, 'Ce compte est protégé.');
@@ -220,6 +209,9 @@ class UserController extends Controller
                 throw new PublicApiException(409, 'Ce compte possède un historique d’inscriptions. Suspendez-le pour le conserver.');
             }
 
+            if ($user->normalizedRole() === User::ROLE_PLAYER) {
+                AuditEvent::record($request->user(), 'participant.delete', $user);
+            }
             $user->tokens()->delete();
             $user->delete();
         }, 3);
@@ -235,7 +227,7 @@ class UserController extends Controller
             return $this->errorResponse('Veuillez vous reconnecter.', 401);
         }
 
-        // Licence remains immutable here; profile handicap never rewrites event snapshots.
+        // Licence remains immutable here.
         $validated = $request->validate([
             'firstName' => 'required|string|max:100',
             'lastName' => 'required|string|max:100',
@@ -247,19 +239,26 @@ class UserController extends Controller
             'currentHandicap' => array_merge(['sometimes', 'required'], \App\Services\RegistrationService::handicapRules()),
         ]);
 
-        $user->update([
-            'name' => trim($validated['firstName'] . ' ' . $validated['lastName']),
-            'first_name' => $validated['firstName'],
-            'last_name' => $validated['lastName'],
-            'country_calling_code' => $validated['countryCallingCode'],
-            'phone_number' => $validated['phoneNumber'],
-            'gender' => $validated['gender'],
-            'bio' => $validated['bio'] ?? null,
-            'birth_date' => $validated['birthDate'] ?? null,
-            'current_handicap' => $validated['currentHandicap'] ?? $user->getRawOriginal('current_handicap'),
-        ]);
+        DB::transaction(function () use ($user, $validated) {
+            if (array_key_exists('currentHandicap', $validated)) {
+                app(\App\Services\TournamentHandicapFreeze::class)->beforeProfileChange('user_id', $user->id);
+            }
+            $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $user->update([
+                'name' => trim($validated['firstName'] . ' ' . $validated['lastName']),
+                'first_name' => $validated['firstName'],
+                'last_name' => $validated['lastName'],
+                'country_calling_code' => $validated['countryCallingCode'],
+                'phone_number' => $validated['phoneNumber'],
+                'gender' => $validated['gender'],
+                'bio' => $validated['bio'] ?? null,
+                'birth_date' => $validated['birthDate'] ?? null,
+                'current_handicap' => $validated['currentHandicap'] ?? $user->getRawOriginal('current_handicap'),
+            ]);
 
-        return $this->successResponse($user->toUserDto(), 'Profil mis à jour.');
+        }, 3);
+
+        return $this->successResponse($user->refresh()->toUserDto(), 'Profil mis à jour.');
     }
 
     public function updateMyPassword(Request $request): JsonResponse

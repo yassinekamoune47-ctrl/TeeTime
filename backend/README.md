@@ -8,7 +8,29 @@ Référence : Cahier des charges fonctionnel MVP, version 1.0, 7 pages. La livra
 
 Hypothèses métier du document, à confirmer avant lancement public : inscription gratuite même si un tarif indicatif est affiché ; annulation joueur seulement pendant l’ouverture effective ; capacité facultative ; invités et CSV inclus. Le rôle `ADMIN` administre les tournois et les joueurs. L’administrateur peut annuler après clôture. Ajouter un participant ne contourne pas la période, la capacité ni l’unicité.
 
-Aucun paiement, classement, scoring, notification push ou application native n’est ajouté. Les anciens statuts et données sont préservés. Les nouveaux parcours utilisent Brouillon → À venir → Inscriptions ouvertes → Inscriptions closes → Terminé → Archivé ; une publication directe en inscriptions ouvertes reste possible. Les transitions proposées viennent du serveur. Une archive conserve son historique et ne reçoit plus d’inscriptions.
+Les inscriptions payantes utilisent des statuts de suivi et une exonération auditée. Le règlement est géré hors ligne. Le scoring Stroke Play couvre les cartes, la saisie par groupe et le classement public. Une archive conserve son historique et ne reçoit plus d’inscriptions. La passerelle de paiement, les notifications push et les applications natives restent hors périmètre.
+
+### Scoring et marqueurs
+
+Dans **Tournois → Tournois avec programme et scoring**, ouvrir un tournoi Stroke Play. Configurer les 18 pars et planifier les groupes avec les inscrits confirmés dont les frais sont réglés ou exonérés, ou qui jouent gratuitement. Les cartes sont générées automatiquement dès que les groupes et le parcours sont configurés, puis lors de l’ouverture de la saisie si nécessaire. **Générer les cartes** permet aussi de relancer l’opération sans doublon. Dans **Scoring en direct**, créer les comptes marqueurs et enregistrer leurs affectations. Plusieurs groupes peuvent partager le même marqueur. Utiliser le filtre **Marqueur** dans **Utilisateurs** pour identifier les comptes et gérer leur statut.
+
+Pour déplacer un participant, ouvrir **Groupes et départs → Modifier les participants** dans le groupe de destination et enregistrer la liste. Le transfert est atomique sur le même tour. Un groupe vidé est retiré et son affectation est journalisée. Le participant garde sa carte et ses scores pour ce tour. Un programme devenu obsolète doit être rechargé avant enregistrement.
+
+Pour utiliser un compte joueur existant, ouvrir **Gestion des utilisateurs → Comptes**, sélectionner le joueur actif avec **Voir la fiche**, puis choisir **Nommer marqueur → Confirmer le rôle marqueur**. Le compte conserve son identité, son mot de passe et son historique. Il doit se reconnecter après le changement de rôle. Affecter ensuite le compte depuis **Scoring en direct → Affectation des marqueurs**, puis enregistrer chaque groupe.
+
+La fiche de compte expose l’historique des inscriptions aux tournois et aux compétitions. L’onglet **Invités** conserve la création, la modification, l’archivage et le rattachement des invités. Les anciens liens `/apex-players` et `/apex-players?tab=guests` ouvrent le filtre **Joueurs** ou l’onglet **Invités** de la section unifiée.
+
+Le compte marqueur ouvre directement **Saisie des scores**. Il choisit son tournoi, puis son groupe, le participant et le trou. Les boutons **+** et **−** modifient la valeur locale avant enregistrement. La carte dépliable affiche tous les trous, les coups saisis et la progression. Une correction concurrente demande de reprendre la dernière valeur. Les affectations, saisies et corrections sont visibles dans **Audit**.
+
+L’administrateur ouvre la saisie, la verrouille, publie les résultats ou la rouvre. La fiche publique interroge le classement à une seconde d’intervalle en mode provisoire. La publication conserve un instantané et arrête le rafraîchissement. Les classements d’un tournoi à plusieurs tours se consultent tour par tour. Voir [la recette D9 avec Postman](D9-POSTMAN.md).
+
+Le classement est aussi visible sur le programme administrateur, y compris pour les compétitions privées. Le scoring automatique couvre le Stroke Play brut sur 18 trous. La saisie de résultats par le comité reste disponible pour le Stableford, le Match Play et le Scramble.
+
+Le scoring des compétitions nécessite la migration existante `2026_12_11_150000_add_apex_round_scorecards`. Elle rattache les cartes à une inscription de compétition et à un tour, impose l’unicité et l’appartenance au même tournoi, et conserve les cartes historiques rattachées aux inscriptions classiques. Les 18 trous du tournoi sont partagés par les cartes et les scores sont enregistrés à la première saisie.
+
+### Anciens comptes gestionnaires
+
+`php artisan apex:legacy-managers` liste les identifiants, statuts et clubs associés des comptes `MANAGER` et `ROLE_MANAGER` sur la base courante. Le filtre **Ancien gestionnaire** de la page **Utilisateurs** permet leur revue. Le rôle historique conserve l’accès à son profil et aux données associées. Toute attribution de droits administrateur relève d’une décision nominative du responsable APEX. Effectuer l’inventaire sur la base cible avant la mise en ligne.
 
 Les tournois peuvent utiliser un parcours lié et les anciens tournois peuvent conserver un libellé de parcours. Les anciens tournois sans parcours ou période restent conservés et signalés comme incomplets ; l’administrateur complète leurs champs avant de recevoir des inscriptions. Aucune date, capacité ni inscription n’est inventée pour eux. Le compteur historique `current_participants` n’est pas une source de vérité : seuls les enregistrements `CONFIRMED` comptent.
 
@@ -24,13 +46,12 @@ php artisan migrate:status
 php scripts/database.php backup /chemin/prive/apex-avant-migration.sql
 php scripts/database.php verify /chemin/prive/apex-avant-migration.sql
 php artisan migrate
-php artisan db:seed --class=ApexDemoSeeder
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Le seeder APEX est réservé à `local` et `testing`. Pour une recette reproductible, configurer une base locale dédiée vide, puis lancer `php artisan migrate` et `php artisan db:seed --class=ApexDemoSeeder` depuis `backend/`. Le seeder conserve les dates, comptes, handicaps et inscriptions des précédentes exécutions. Utiliser une autre base vide pour retrouver le scénario initial ou recalculer les dates. Voir [Déploiement et recette](DEMONSTRATION.md) pour les comptes et le parcours de test.
+Pour une installation de démonstration neuve, suivre [Installation et recette de démonstration](DEMONSTRATION.md). Depuis `backend/`, `php artisan db:seed --class=ApexDemoSeeder` sur la base dédiée et migrée crée un administrateur et six joueurs, ainsi que deux fiches invitées. Ce seeder est réservé à `local` et `testing` et conserve les dates, comptes, handicaps et inscriptions des précédentes exécutions.
 
-Depuis `frontend/`, dans un second terminal :
+Le Vite verrouillé exige Node.js 20.19 ou supérieur sur la branche 20.x, ou Node.js 22.12 ou supérieur. Depuis `frontend/`, dans un second terminal :
 
 ```sh
 npm ci
@@ -63,6 +84,22 @@ En production, définir `APP_URL` sur l’URL publique HTTPS de Laravel, accessi
 
 Conserver `QUEUE_CONNECTION=database` ou configurer une autre file persistante. Après les migrations, faire tourner `php artisan queue:work` sous le gestionnaire de services du déploiement. Après un changement de configuration, actualiser le cache Laravel et redémarrer les workers avec `php artisan queue:restart`.
 
+### Récupération du mot de passe
+
+Appliquer les migrations puis faire tourner le worker de file décrit ci-dessus. Configurer `PASSWORD_RECOVERY_MAILER=smtp`, les paramètres SMTP et l’adresse d’expédition du fournisseur. La récupération utilise un transport direct de livraison et rejette les transports de journalisation et ceux avec bascule.
+
+### Expiration des sessions
+
+`SESSION_IDLE_MINUTES` fixe le délai par défaut (30 minutes). La valeur enregistrée dans **Administration → Paramètres** est prioritaire et s’applique aux sessions existantes. Les requêtes de consultation envoyées en arrière-plan ne prolongent pas une session navigateur. Pour les jetons Sanctum, chaque requête authentifiée compte comme activité et `SANCTUM_TOKEN_LIFETIME_MINUTES` fixe leur durée absolue (1 440 minutes par défaut). Sur plusieurs instances, utiliser un cache Laravel partagé pour conserver l’activité des sessions.
+
+### E-mails d’inscription
+
+Configurer `MAIL_MAILER=smtp` et le worker Laravel, puis lancer `php artisan schedule:run` chaque minute. La tâche `registration-email-recovery` remet en file les envois enregistrés qui n’ont pas été pris en charge. Les échecs de transport sont journalisés avec l’identifiant d’envoi. Après une tentative auprès du transport, une relance automatique pourrait doubler un message déjà accepté. Le système conserve donc la tentative pour diagnostic.
+
+### Suivi des frais de tournoi
+
+Les nouvelles inscriptions gratuites sont confirmées si une place est disponible. Pour un tarif supérieur à zéro, l’inscription attend qu’un administrateur enregistre le règlement hors plateforme ou justifie une exonération. Un échec peut être remis en attente ou régularisé. Les inscriptions antérieures conservent leur statut et affichent un paiement « Non renseigné ». Les modifications et justifications sont conservées dans le journal d’audit.
+
 ## Opérations API
 
 Préfixe `/api`. Réponses JSON `{success, message, data}` ; validation ou règle métier refusée `422`, session absente `401`, rôle interdit `403`. Les chemins historiques sont conservés. Les écritures par cookie exigent le CSRF ; récupérer `/sanctum/csrf-cookie` avant connexion. Les listes de participants joueurs ne diffusent ni email, ni téléphone, ni licence.
@@ -70,6 +107,7 @@ Préfixe `/api`. Réponses JSON `{success, message, data}` ; validation ou règl
 | Méthode / chemin | Accès et objet |
 |---|---|
 | `POST /auth/sign-up`, `POST /login`, `POST /auth/logout`, `GET /auth/me` | Authentification existante |
+| `POST /auth/password/request`, `POST /auth/password/verify`, `POST /auth/password/reset` | Récupération par code e-mail puis par jeton à usage unique |
 | `PATCH /users/updateMyData` | Profil personnel, handicap sans modifier les instantanés événementiels |
 | `POST /tournaments/public-search` | Visiteur : recherche `q`, `location`, `date`, `status`, `view` (`upcoming`, `open`, `finished`), `page`, `size` |
 | `GET /tournaments/{id}` | Fiche publiée ; brouillon réservé à APEX |
@@ -115,9 +153,11 @@ php scripts/database.php restore /chemin/prive/apex-2026-11-17.sql --confirm-emp
 
 Utiliser uniquement une cible existante, vide et explicitement approuvée pour une restauration après incident. Le script ne crée pas une deuxième base. Après restauration, vérifier `migrate:status`, les comptes, les fichiers et les parcours de recette avant remise en service. Une restauration SQL complète n’est pas atomique : en cas d’échec, inspecter la cible partielle avant de recommencer.
 
-## Mot de passe oublié — procédure administrateur
+## Récupération du mot de passe, sessions et e-mails
 
-Aucun email de réinitialisation n’est simulé. Pour le prototype, un opérateur autorisé vérifie l’identité du joueur par un canal indépendant, ouvre `php artisan tinker` sur le serveur puis sélectionne explicitement le compte par email. Lire le nouveau mot de passe avec `Laravel\Prompts\password('Nouveau mot de passe')` (saisie masquée, pas de secret dans l’historique), vérifier sa longueur minimale et l’enregistrer avec le modèle `User` existant : le cast `hashed` réalise le hachage. Révoquer les jetons et sessions du seul compte concerné, tracer l’intervention sans mot de passe, communiquer le secret par un canal sûr et demander son changement dans l’écran Sécurité. Ne pas envoyer ni stocker un mot de passe en clair dans un journal.
+Le lien **Mot de passe oublié** envoie un code à six chiffres, valable dix minutes et limité à cinq essais. Le changement de mot de passe termine les sessions et révoque les jetons existants. Configurer un transport SMTP réel pour une recette de livraison. Le transport `log` du fichier d’exemple est refusé pour les codes de récupération.
+
+Configurer l’inactivité dans **Paramètres** ou via les variables documentées dans le fichier d’environnement. Faire tourner le worker Laravel et le planificateur pour les e-mails d’inscription, leur reprise automatique en cas d’échec et le gel des handicaps à la clôture.
 
 ## Tests et recette
 
@@ -131,6 +171,8 @@ Depuis `frontend/` : `npm run build`. La suite PHPUnit utilise uniquement SQLite
 Les résultats réellement exécutés, les comptes de démonstration et les limites de recette sont consignés dans `ACCEPTANCE.md`. Un build réussi ne prouve pas à lui seul le fonctionnement mobile.
 
 ## Déploiement de démonstration
+
+Voir le [guide de déploiement HTTPS et de restauration C5](../deployment/README.md).
 
 Aucun hébergeur, domaine ni accès de publication n’a été fourni ; une URL publique ne peut pas être déduite. Le fonctionnement local n’est pas présenté comme une publication publique.
 

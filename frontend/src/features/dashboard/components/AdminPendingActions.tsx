@@ -58,7 +58,7 @@ export default function AdminPendingActions() {
                 </span>
               </div>
               <div className="flex gap-1">
-                <Button size="sm" className="h-7 bg-secondary px-2 text-white hover:bg-secondary/80" onClick={() => handleApprove(action.id)}>
+                <Button size="sm" className="h-7 px-2" onClick={() => handleApprove(action.id)}>
                   <Check size={14} />
                 </Button>
                 <Button size="sm" variant="outline" className="h-7 border-border px-2 text-muted-foreground hover:bg-muted" onClick={() => handleReject(action.id)}>

@@ -30,7 +30,7 @@ try {
         throw new RuntimeException('Le dossier privé de destination doit déjà exister.');
     }
     $file = $parent.DIRECTORY_SEPARATOR.basename($file);
-    foreach ([public_path(), dirname(base_path()).'/frontend/public'] as $public) {
+    foreach ([public_path(), dirname(base_path()).'/frontend/public', dirname(base_path()).'/frontend/dist'] as $public) {
         $root = realpath($public);
         if ($root && str_starts_with(strtolower($file), strtolower($root.DIRECTORY_SEPARATOR))) {
             throw new RuntimeException('Une sauvegarde ne doit jamais être placée dans un dossier public.');
@@ -68,10 +68,26 @@ try {
     }
     $command = [$binary, '--no-defaults', '--default-character-set=utf8mb4'];
     if (! empty($config['unix_socket'])) {
+        $command[] = '--protocol=SOCKET';
         $command[] = '--socket='.$config['unix_socket'];
     } else {
+        $command[] = '--protocol=TCP';
         $command[] = '--host='.($config['host'] ?? '127.0.0.1');
         $command[] = '--port='.($config['port'] ?? 3306);
+        $caOption = PHP_VERSION_ID >= 80500 ? Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+        $ca = $config['options'][$caOption] ?? null;
+        if ($app->environment('production') && ! $ca) {
+            throw new RuntimeException('Set MYSQL_ATTR_SSL_CA for production TCP backups and restores.');
+        }
+        if ($ca) {
+            $flavor = config('database.backup_client_flavor');
+            $command[] = '--ssl-ca='.$ca;
+            $command[] = match ($flavor) {
+                'mysql' => '--ssl-mode=VERIFY_IDENTITY',
+                'mariadb' => '--ssl-verify-server-cert',
+                default => throw new RuntimeException('MYSQL_CLIENT_FLAVOR must be mysql or mariadb.'),
+            };
+        }
     }
     $command[] = '--user='.$config['username'];
     if ($operation === 'backup') {

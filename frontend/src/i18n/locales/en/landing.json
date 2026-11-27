@@ -3,8 +3,11 @@
     "Reservations": "Reservations",
     "Memberships": "Memberships",
     "Tournaments": "Tournaments",
-    "shop": "Shop"
+    "shop": "Shop",
+    "primary": "Main navigation"
   },
+  "menuOpen": "Open menu",
+  "menuClose": "Close menu",
   "auth": {
     "login": "Member login",
     "register": "Create an account",
@@ -15,6 +18,7 @@
     "eyebrow": "TeeTime Executive · Morocco",
     "title": "Book your tee time in just a few clicks",
     "tagline": "Reserve the most beautiful courses in Morocco, manage your memberships and equip yourself with our partner clubs — all in one place built for discerning golfers.",
+    "tournamentsTagline": "Discover upcoming golf tournaments and find your registrations in your player account.",
     "cta": "Book Now",
     "secondaryCta": "Explore memberships",
     "scroll": "Scroll to explore"

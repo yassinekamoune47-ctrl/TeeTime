@@ -63,12 +63,6 @@ const packageStatusColors: Record<PackageStatus, string> = {
   inactive: 'border-border bg-muted text-muted-foreground',
 };
 
-// const levelColors: Record<Level, string> = {
-//   beginner: 'border-secondary bg-secondary/15 text-brand-green',
-//   intermediate: 'border-primary bg-primary/15 text-primary',
-//   advanced: 'border-red-500 bg-red-500/15 text-red-600',
-// };
-
 const mockRequests: PackageRequest[] = [
   { id: '1', fullName: 'Ahmed Benali', initials: 'AB', packageName: 'Stage Initiation Golf', requestedAt: 'il y a 2h', status: 'pending', contact: '+212 6 12 34 56 78' },
   { id: '2', fullName: 'Sara Mansouri', initials: 'SM', packageName: 'Perfectionnement Avancé', requestedAt: 'il y a 5h', status: 'pending', contact: '+212 6 98 76 54 32' },
@@ -295,7 +289,7 @@ export default function PackagesPage() {
           <Button variant="outline" className="flex-1 gap-2 border-border text-muted-foreground hover:bg-muted" onClick={() => handleRequestAction(selectedRequest.id, 'rejected')}>
             <X size={16} /> {t('managePackages.request.reject')}
           </Button>
-          <Button className="flex-1 gap-2 bg-secondary text-white hover:bg-secondary/80" onClick={() => handleRequestAction(selectedRequest.id, 'approved')}>
+          <Button className="flex-1 gap-2" onClick={() => handleRequestAction(selectedRequest.id, 'approved')}>
             <Check size={16} /> {t('managePackages.request.approve')}
           </Button>
         </div>
@@ -317,7 +311,7 @@ export default function PackagesPage() {
               <Power size={16} /> {t('managePackages.package.deactivate')}
             </Button>
           ) : (
-            <Button className="flex-1 gap-2 bg-secondary text-white hover:bg-secondary/80" onClick={() => handlePackageStatus(selectedPackage.id, 'active')}>
+            <Button className="flex-1 gap-2" onClick={() => handlePackageStatus(selectedPackage.id, 'active')}>
               <Power size={16} /> {t('managePackages.package.activate')}
             </Button>
           )}
@@ -329,7 +323,7 @@ export default function PackagesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif text-2xl font-bold text-brand-green">{t('managePackages.title')}</h1>
+      <h1 className="page-title text-brand-green">{t('managePackages.title')}</h1>
 
       {/* Tab switcher */}
       <div className="flex gap-2">
@@ -420,7 +414,7 @@ export default function PackagesPage() {
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
               <Input value={searchPackages} onChange={(e) => setSearchPackages(e.target.value)} placeholder={t('managePackages.searchPackages')} className="pl-10 border-primary placeholder:text-secondary" />
             </div>
-            <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Button className="gap-2" onClick={() => { setEditing(null); setFormOpen(true); }}>
               <Plus size={16} />
               <span className="hidden sm:inline">{t('managePackages.package.create')}</span>
             </Button>

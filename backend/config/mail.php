@@ -15,6 +15,7 @@ return [
     */
 
     'default' => env('MAIL_MAILER', 'log'),
+    'password_recovery_mailer' => env('PASSWORD_RECOVERY_MAILER', 'smtp'),
 
     /*
     |--------------------------------------------------------------------------

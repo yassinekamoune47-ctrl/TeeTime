@@ -102,7 +102,7 @@ export default function MyClubsPage() {  const { t } = useTranslation('app');
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <img src={selected.logo} alt={selected.name} className="h-16 w-16 rounded-full border-2 border-primary object-cover" />
         <div className="flex flex-col gap-1">
-          <h2 className="font-serif text-xl font-bold text-brand-green">{selected.name}</h2>
+          <h2 className="section-title text-brand-green">{selected.name}</h2>
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MapPin size={14} className="text-primary" />
             <span>{selected.location}</span>
@@ -141,7 +141,7 @@ export default function MyClubsPage() {  const { t } = useTranslation('app');
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif text-2xl font-bold text-brand-green">{t('clubs.myClubs')}</h1>
+      <h1 className="page-title text-brand-green">{t('clubs.myClubs')}</h1>
 
       <div className="flex flex-row justify-between gap-2">
         <div className="relative flex-1">

@@ -55,14 +55,7 @@ export default function ManagerDashboard() {
             <ManagerCharts data={data} />
           </Suspense>
         </div>
-        {/*<PendingActionsQueue />*/}
       </div>
-
-      {/* Tee Sheet + Activity Feed */}
-      {/*<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">*/}
-      {/*  <TeeSheetMini />*/}
-      {/*  <ActivityFeed />*/}
-      {/*</div>*/}
     </div>
   );
 }

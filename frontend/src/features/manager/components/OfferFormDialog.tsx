@@ -69,7 +69,7 @@ function OfferForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (
             placeholder={t('members.offer.form.benefitsPlaceholder')}
             className="border-border"
           />
-          <Button type="button" className="bg-secondary w-8 shrink-0" onClick={() => setBenefits([...benefits, ''])}>
+          <Button type="button" variant="secondary" className="w-8 shrink-0" onClick={() => setBenefits([...benefits, ''])}>
             +
           </Button>
         </div>
@@ -103,7 +103,7 @@ function OfferForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (
         <Button type="button" variant="outline" className="flex-1 border-border" onClick={onCancel}>
           {t('members.offer.form.cancel')}
         </Button>
-        <Button type="submit" disabled={addMembership.isPending} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
+        <Button type="submit" disabled={addMembership.isPending} className="flex-1">
           {addMembership.isPending ? '...' : t('members.offer.form.save')}
         </Button>
       </div>

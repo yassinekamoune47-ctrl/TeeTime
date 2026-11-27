@@ -137,7 +137,7 @@ export default function MembershipsPage() {
             {isLoading ? (
               <p className="py-8 text-center text-sm text-muted-foreground">{t('page.loading')}</p>
             ) : isError ? (
-              <p className="py-8 text-center text-sm text-red-500">{t('page.error')}</p>
+              <p className="py-8 text-center text-sm text-destructive">{t('page.error')}</p>
             ) : memberships.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {filters.price ? t('page.emptyPrice') : t('page.empty')}

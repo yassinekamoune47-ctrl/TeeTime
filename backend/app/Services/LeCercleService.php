@@ -11,6 +11,11 @@ class LeCercleService
 {
     public const ALREADY_SUBSCRIBED = 'Vous êtes déjà inscrit au Cercle avec cette adresse e-mail.';
 
+    public static function enabled(): bool
+    {
+        return config('features.le_cercle') === true;
+    }
+
     public function isSubscribed(string $email): bool
     {
         return User::whereRaw('LOWER(TRIM(email)) = ?', [strtolower(trim($email))])
@@ -19,12 +24,16 @@ class LeCercleService
 
     public function subscribe(User $user): bool
     {
-        return User::whereKey($user->id)->whereNull('le_cercle_subscribed_at')
+        return self::enabled() && User::whereKey($user->id)->whereNull('le_cercle_subscribed_at')
             ->update(['le_cercle_subscribed_at' => now()]) === 1;
     }
 
     public function announce(string $type, int $id, string $name): void
     {
+        if (! self::enabled()) {
+            return;
+        }
+
         [$title, $message, $target] = match ($type) {
             'NEW_CLUB' => ['Nouveau club', 'Découvrez le club « '.$name.' » sur TeeTime.', 'clubId'],
             'NEW_PRODUCT' => ['Nouveau produit', 'Découvrez « '.$name.' » dans la boutique TeeTime.', 'productId'],

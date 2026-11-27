@@ -61,7 +61,7 @@ export default function PendingActionsQueue() {
               <div className="flex gap-1">
                 <Button
                   size="sm"
-                  className="h-7 bg-secondary px-2 text-white hover:bg-secondary/80"
+                  className="h-7 px-2"
                   onClick={() => handleApprove(action.id)}
                 >
                   <Check size={14} />

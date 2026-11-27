@@ -123,7 +123,7 @@ function ProfileForm({ user }: { user: User }) {
         {selectedFilePreview || user.avatarURL ? (
           <img
             src={selectedFilePreview || user.avatarURL || ''}
-            alt="Avatar Preview"
+            alt={t('profile.avatarPreview')}
             className="h-full w-full object-cover"
           />
         ) : (
@@ -177,7 +177,7 @@ function ProfileForm({ user }: { user: User }) {
           type="button"
           disabled={!selectedFile || isUploading}
           onClick={handleUpdatePP}
-          className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
+          className="flex-1"
         >
           {isUploading ? t('common.uploading', 'Enregistrement…') : t('myClub.editForm.save', 'Enregistrer')}
         </Button>
@@ -327,7 +327,7 @@ function ProfileForm({ user }: { user: User }) {
           <Button
             type="submit"
             disabled={changeData.isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
+
           >
             {t('profile.profileTab.save')}
           </Button>

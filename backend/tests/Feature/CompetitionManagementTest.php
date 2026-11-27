@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Club;
 use App\Models\GolfCourse;
+use App\Models\Guest;
 use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,55 @@ class CompetitionManagementTest extends TestCase
             'name' => 'Parcours de test', 'club_id' => $this->club->id, 'location' => 'Rabat',
             'number_of_holes' => 18, 'is_active' => true,
         ]);
+    }
+
+    public function test_programme_requires_explicit_generation_and_transfers_access_when_players_move(): void
+    {
+        $id = $this->create(['fee' => 0, 'capacity' => 4, 'format' => 'STROKE_PLAY']);
+        $this->lifecycle($id, 'publish')->assertOk();
+        $base = "/api/admin/competitions/{$id}";
+        $scoring = "/api/admin/tournaments/{$id}/scoring";
+        foreach (range(1, 3) as $unused) {
+            $this->postJson($base.'/entries', ['userId' => $this->user()->id, 'handicap' => 8])->assertCreated();
+        }
+        $entries = Tournament::findOrFail($id)->competitionEntries()->orderBy('id')->pluck('id')->all();
+        $holes = array_map(fn (int $hole) => ['holeNumber' => $hole, 'par' => 4], range(1, 18));
+        $holeId = $this->putJson($scoring.'/configuration', ['golfCourseId' => $this->course->id, 'holes' => $holes])
+            ->assertOk()->json('data.holes.0.id');
+        $groups = [
+            ['round' => 1, 'time' => '2026-11-22T09:00', 'hole' => 1, 'entryIds' => [$entries[0], $entries[1]]],
+            ['round' => 1, 'time' => '2026-11-22T09:10', 'hole' => 1, 'entryIds' => [$entries[2]]],
+        ];
+        $stored = $this->putJson($base.'/groups', ['groups' => $groups])->assertOk()->json('data.adminGroups');
+        foreach ($groups as $index => &$group) {
+            $group['time'] = $stored[$index]['time'];
+        }
+        unset($group);
+        $this->assertDatabaseCount('scorecards', 0);
+        $this->postJson($scoring.'/scorecards')->assertOk()->assertJsonPath('data.created', 3);
+        $this->assertDatabaseCount('scorecards', 3);
+        $card = Tournament::findOrFail($id)->competitionEntries()->findOrFail($entries[0])->scorecards()->sole();
+        $keeper = $this->user(User::ROLE_SCOREKEEPER);
+        $groupId = $this->getJson($scoring.'/groups')->assertOk()->json('data.0.groupId');
+        $this->putJson($scoring.'/groups/'.$groupId, ['scorekeeperUserId' => $keeper->id])->assertOk();
+        $revision = $this->getJson($base)->assertOk()->json('data.groupsRevision');
+        $this->postJson($scoring.'/freeze')->assertOk();
+        $score = "{$scoring}/scorecards/{$card->id}/holes/{$holeId}";
+        $this->actingAs($keeper)->postJson($score, ['strokes' => 4])->assertCreated();
+        $this->getJson($scoring.'/leaderboard')->assertForbidden();
+
+        $this->actingAs($this->admin);
+        $groups[0]['entryIds'] = [$entries[1]];
+        $groups[1]['entryIds'][] = $entries[0];
+        $this->putJson($base.'/groups', ['groups' => $groups, 'groupsRevision' => str_repeat('0', 64)])->assertConflict();
+        $this->putJson($base.'/groups', ['groups' => $groups, 'groupsRevision' => $revision])
+            ->assertOk()->assertJsonPath('data.adminGroups.0.scorekeeperUserId', $keeper->id)
+            ->assertJsonPath('data.adminGroups.0.time', $groups[0]['time']);
+        $this->putJson($base.'/groups', ['groups' => [$groups[0]]])->assertUnprocessable();
+        $this->assertDatabaseCount('scorecards', 3);
+        $this->getJson($scoring.'/leaderboard')->assertOk()->assertJsonPath('data.series.FIRST_SERIES.0.totalStrokes', 4);
+        $this->actingAs($keeper)->patchJson($score, ['version' => 1, 'strokes' => 5])->assertForbidden();
+        $this->assertDatabaseHas('hole_scores', ['scorecard_id' => $card->id, 'strokes' => 4]);
     }
 
     public function test_competition_deletion_preserves_entries_and_removes_empty_events(): void
@@ -61,9 +111,100 @@ class CompetitionManagementTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'tournament.delete', 'subject_id' => $empty]);
     }
 
+    public function test_cancelled_apex_players_and_guests_can_register_again_under_new_entries(): void
+    {
+        $id = $this->create(['fee' => 0, 'capacity' => 4, 'format' => 'STROKE_PLAY']);
+        $this->lifecycle($id, 'publish')->assertOk();
+        $player = $this->user();
+        $url = "/api/competitions/{$id}/entries";
+        $adminUrl = "/api/admin/competitions/{$id}/entries";
+        $original = $this->actingAs($player)->postJson($url, $this->entry())->assertCreated()->json('data.id');
+        $this->actingAs($this->admin)->deleteJson("{$adminUrl}/{$original}")->assertOk();
+        $this->actingAs($player)->getJson("/api/tournaments/{$id}")->assertOk()
+            ->assertJsonPath('data.canRegister', true)->assertJsonPath('data.entry', null);
+        $replacement = $this->postJson($url, $this->entry())->assertCreated()->json('data.id');
+        $this->assertNotSame($original, $replacement);
+        $this->getJson("/api/tournaments/{$id}")->assertOk()
+            ->assertJsonPath('data.entry.id', $replacement)->assertJsonPath('data.canRegister', false);
+        $this->postJson($url, $this->entry())->assertUnprocessable()->assertJsonValidationErrors('registration');
+
+        $guest = Guest::create(['first_name' => 'Test', 'last_name' => 'Guest', 'gender' => 'MALE', 'current_handicap' => 4]);
+        $this->actingAs($this->admin)->postJson($adminUrl, ['guestId' => $guest->id])->assertCreated();
+        $event = Tournament::findOrFail($id);
+        $guestOriginal = $event->competitionEntries()->where('guest_id', $guest->id)->sole();
+        $this->deleteJson("{$adminUrl}/{$guestOriginal->id}")->assertOk();
+        $this->postJson($adminUrl, ['guestId' => $guest->id])->assertCreated();
+        $this->postJson($adminUrl, ['guestId' => $guest->id])->assertUnprocessable()->assertJsonValidationErrors('registration');
+        $this->assertSame(2, $event->competitionEntries()->where('guest_id', $guest->id)->count());
+        $this->assertDatabaseHas('competition_entries', ['id' => $guestOriginal->id, 'status' => 'CANCELLED']);
+        $this->assertDatabaseHas('competition_entries', ['id' => $original, 'status' => 'CANCELLED']);
+    }
+
+    public function test_results_use_the_category_frozen_at_the_deadline(): void
+    {
+        $id = $this->create(['fee' => 0, 'categories' => [
+            ['name' => 'First Series', 'min' => 0, 'max' => 9],
+            ['name' => 'Second Series', 'min' => 9.1, 'max' => 18],
+        ]]);
+        $this->lifecycle($id, 'publish')->assertOk();
+        $player = $this->user();
+        $player->update(['current_handicap' => 9]);
+        $entry = $this->actingAs($player)->postJson("/api/competitions/{$id}/entries", $this->entry())
+            ->assertCreated()->assertJsonPath('data.category', 'Second Series')->json('data.id');
+
+        $event = Tournament::findOrFail($id);
+        $this->travelTo($event->registration_closes_at);
+        app(\App\Services\TournamentHandicapFreeze::class)->closeDueTournaments();
+        $this->actingAs($this->admin)->patchJson("/api/admin/players/{$player->id}", ['currentHandicap' => 14])->assertOk();
+        $this->assertDatabaseHas('competition_entries', ['id' => $entry, 'handicap' => 9, 'category' => 'First Series']);
+        $this->travelTo($event->date);
+        $this->lifecycle($id, 'start')->assertOk();
+        $this->putJson("/api/admin/competitions/{$id}/results", [
+            'results' => [['rank' => 1, 'score' => '40', 'entryIds' => [(int) $entry]]],
+        ])->assertOk()->assertJsonPath('data.adminResults.0.category', 'First Series');
+        $this->lifecycle($id, 'finish')->assertOk();
+        $this->lifecycle($id, 'results')->assertOk();
+        $this->getJson("/api/tournaments/{$id}")->assertOk()
+            ->assertJsonPath('data.results.0.category', 'First Series')->assertJsonPath('data.results.0.rank', 1);
+    }
+
+    public function test_admin_can_add_players_and_guests_after_closing_without_reopening(): void
+    {
+        $id = $this->create(['fee' => 0, 'capacity' => 2]);
+        $this->lifecycle($id, 'publish')->assertOk();
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-21T18:00:00+01:00'));
+        $adminUrl = "/api/admin/competitions/{$id}/entries";
+        $playerUrl = "/api/competitions/{$id}/entries";
+        $player = $this->user();
+        $reason = 'Inscription reçue par le comité avant la clôture';
+        $playerData = ['userId' => $player->id, 'handicap' => 9];
+        $guest = ['firstName' => 'Nadia', 'lastName' => 'Amrani', 'gender' => 'FEMALE', 'currentHandicap' => 12];
+
+        $this->actingAs($player)->postJson($playerUrl, $this->entry())->assertForbidden();
+        $this->postJson($adminUrl, $playerData + ['reason' => $reason])->assertForbidden();
+        $this->actingAs($this->admin)->postJson($adminUrl, $playerData + ['reason' => '   '])
+            ->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson($adminUrl, $playerData + ['reason' => $reason])->assertCreated()
+            ->assertJsonPath('data.registrationOpen', false)->assertJsonPath('data.canAddLateParticipant', true);
+        $this->postJson($adminUrl, $playerData + ['reason' => $reason])->assertUnprocessable()
+            ->assertJsonValidationErrors('registration');
+        $this->postJson($adminUrl, ['guest' => $guest, 'reason' => $reason])->assertCreated()
+            ->assertJsonPath('data.participants.1.name', 'Nadia Amrani');
+        $this->postJson($adminUrl, ['guest' => $guest, 'reason' => $reason])->assertUnprocessable();
+        $this->postJson($adminUrl, ['userId' => $this->user()->id, 'handicap' => 9, 'reason' => $reason])
+            ->assertUnprocessable()->assertJsonValidationErrors('registration');
+        $this->assertDatabaseCount('competition_entries', 2);
+        $this->assertDatabaseCount('guests', 1);
+        $audit = \App\Models\AuditEvent::where('action', 'competition.late_add')->orderBy('id')->get();
+        $this->assertCount(2, $audit);
+        $this->assertSame([$reason, $reason], $audit->pluck('metadata.reason')->all());
+        $this->assertStringContainsString('Nadia Amrani', $this->get("/api/admin/tournaments/{$id}/participants.csv")->assertOk()->streamedContent());
+        $this->actingAs($this->user())->postJson($playerUrl, $this->entry())->assertForbidden();
+    }
+
     public function test_archived_managed_competition_keeps_entries_read_only_and_exportable(): void
     {
-        $id = $this->create();
+        $id = $this->create(['fee' => 0]);
         $this->lifecycle($id, 'publish')->assertOk();
         $player = User::factory()->create(['role' => 'PLAYER', 'status' => 'ACTIVE']);
         $entry = $this->actingAs($player)->postJson("/api/competitions/{$id}/entries", $this->entry())
@@ -127,7 +268,7 @@ class CompetitionManagementTest extends TestCase
         $first = $this->user();
         $second = $this->user();
         $this->actingAs($first)->postJson('/api/admin/competitions', $this->payload())->assertForbidden();
-        $id = $this->create(['waitlist' => true]);
+        $id = $this->create(['waitlist' => true, 'fee' => 0]);
         $this->getJson("/api/tournaments/{$id}")->assertNotFound();
         $this->lifecycle($id, 'publish')->assertOk();
         $this->postJson('/api/tournaments/public-search', ['view' => 'open'])->assertOk()->assertJsonPath('data.0.id', $id);
@@ -210,9 +351,9 @@ class CompetitionManagementTest extends TestCase
             ->assertJsonMissingPath('data.competition_invitation_hash');
         $this->postJson("/api/competitions/{$id}/entries", $this->entry())->assertNotFound();
         $entry = $this->postJson("/api/competitions/{$id}/entries", $this->entry() + ['code' => 'private-test-code'])
-            ->assertCreated()->assertJsonPath('data.status', 'PENDING')->json('data.id');
+            ->assertCreated()->assertJsonPath('data.status', 'PENDING_PAYMENT')->json('data.id');
 
-        $this->actingAs($this->admin)->patchJson("/api/admin/competitions/{$id}/entries/{$entry}", ['status' => 'CONFIRMED'])->assertOk();
+        $this->actingAs($this->admin)->patchJson("/api/admin/competitions/{$id}/entries/{$entry}/payment", ['paymentStatus' => 'PAID'])->assertOk();
         $this->lifecycle($id, 'suspend')->assertOk();
         $this->actingAs($this->user())->postJson("/api/competitions/{$id}/entries", $this->entry() + ['code' => 'private-test-code'])->assertUnprocessable();
         $this->lifecycle($id, 'resume')->assertOk();

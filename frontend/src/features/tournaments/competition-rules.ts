@@ -15,6 +15,7 @@ export const OFFICIAL_RULES = {
 export const ENTRY_LABELS = {
   CONFIRMED: 'Confirmée', PENDING: 'En attente de validation',
   WAITLISTED: 'Liste d’attente', REJECTED: 'Refusée', CANCELLED: 'Annulée',
+  PENDING_PAYMENT: 'En attente de paiement', PAYMENT_FAILED: 'Paiement échoué', INVITED: 'Invité',
 } as const;
 
 export function moroccoDateTime(value?: string | null, input = false, zone?: CompetitionTimeZone) {
@@ -47,9 +48,13 @@ export function moroccoInputTimestamp(value: string, zone: CompetitionTimeZone):
   if (!Number.isFinite(wallTime)) return NaN;
 
   const offsets = new Set(zone.transitions.map(([, offset]) => offset));
-  // For dates beyond the server's transition data, use the browser's timezone.
-  const browserWallTime = Date.parse(`${moroccoDateTime(new Date(wallTime).toISOString(), true)}Z`);
-  offsets.add(browserWallTime - wallTime);
+  // Browser rules only apply beyond the server's published transition horizon.
+  if (wallTime + 86_400_000 >= zone.until) {
+    for (const instant of [wallTime - 86_400_000, wallTime, wallTime + 86_400_000]) {
+      const localTime = moroccoDateTime(new Date(instant).toISOString(), true);
+      offsets.add(Date.parse(localTime + 'Z') - instant);
+    }
+  }
   const candidates = [...offsets].map(offset => wallTime - offset)
     .filter(candidate => moroccoDateTime(new Date(candidate).toISOString(), true, zone) === value);
 

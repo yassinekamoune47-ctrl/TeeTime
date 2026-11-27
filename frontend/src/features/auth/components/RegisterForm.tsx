@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { useSignup } from "@/features/auth/hooks/useSignup.ts";
 import type { SignUpDTO } from "@/features/auth/types.ts";
 import { getApiErrorMessage } from "@/lib/apiError.ts";
+import { featureFlags } from '@/routes/feature-flags';
 import {
   Select,
   SelectContent,
@@ -25,7 +26,7 @@ export default function RegisterForm() {
   const { t } = useTranslation('auth');
   const { t: landing } = useTranslation('landing');
   const { state } = useLocation();
-  const cercleEmail = typeof state?.leCercleEmail === 'string' ? state.leCercleEmail : '';
+  const cercleEmail = featureFlags.leCercle && typeof state?.leCercleEmail === 'string' ? state.leCercleEmail : '';
   const [user, setUser] = useState<SignUpDTO>({
     firstName: '',
     lastName: '',
@@ -120,7 +121,7 @@ export default function RegisterForm() {
       {/* First name + Last name — side by side on desktop */}
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex flex-1 flex-col gap-1.5">
-          <label className="text-xs font-medium tracking-widest text-primary">{t('register.firstName')} *</label>
+          <label className="text-xs font-medium text-foreground">{t('register.firstName')} *</label>
           <div className="relative">
             <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
             <Input
@@ -128,14 +129,14 @@ export default function RegisterForm() {
               value={user.firstName}
               onChange={(e) => setValue('firstName', e.target.value)}
               placeholder={t('register.firstNamePlaceholder')}
-              className="pl-10 border-primary placeholder:text-secondary"
+              className="pl-10"
               aria-invalid={!!errors.firstName}
             />
           </div>
           {errors.firstName && <p className="text-xs text-destructive">{errors.firstName}</p>}
         </div>
         <div className="flex flex-1 flex-col gap-1.5">
-          <label className="text-xs font-medium tracking-widest text-primary">{t('register.lastName')} *</label>
+          <label className="text-xs font-medium text-foreground">{t('register.lastName')} *</label>
           <div className="relative">
             <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
             <Input
@@ -143,7 +144,7 @@ export default function RegisterForm() {
               value={user.lastName}
               onChange={(e) => setValue('lastName', e.target.value)}
               placeholder={t('register.lastNamePlaceholder')}
-              className="pl-10 border-primary placeholder:text-secondary"
+              className="pl-10"
               aria-invalid={!!errors.lastName}
             />
           </div>
@@ -153,7 +154,7 @@ export default function RegisterForm() {
 
       {/* Email */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium tracking-widest text-primary">{t('register.email')} *</label>
+        <label className="text-xs font-medium text-foreground">{t('register.email')} *</label>
         <div className="relative">
           <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
@@ -161,7 +162,7 @@ export default function RegisterForm() {
             value={user.email}
             onChange={(e) => setValue('email', e.target.value)}
             placeholder={t('register.emailPlaceholder')}
-            className="pl-10 border-primary placeholder:text-secondary"
+            className="pl-10"
             aria-invalid={!!errors.email}
           />
         </div>
@@ -170,11 +171,11 @@ export default function RegisterForm() {
 
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex flex-1 flex-col gap-1.5">
-          <label className="text-xs font-medium tracking-widest text-primary">{t('register.gender')} *</label>
+          <label className="text-xs font-medium text-foreground">{t('register.gender')} *</label>
           <div className="relative">
             <BiMaleFemale size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
             <Select items={genderItems} value={user.gender} onValueChange={(value) => setValue('gender', value)}>
-              <SelectTrigger className="w-full pl-10 border-primary placeholder:text-secondary" aria-invalid={!!errors.gender}>
+              <SelectTrigger className="w-full pl-10" aria-invalid={!!errors.gender}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -193,8 +194,8 @@ export default function RegisterForm() {
 
         <div className="flex flex-1 flex-col gap-1.5">
           <div className="flex items-start gap-2">
-            <label className="w-[76px] text-xs font-medium tracking-widest text-primary">{t('register.countryCallingCode')} *</label>
-            <label className="flex-1 text-xs font-medium tracking-widest text-primary">{t('register.phoneNumber')} *</label>
+            <label className="w-[76px] text-xs font-medium text-foreground">{t('register.countryCallingCode')} *</label>
+            <label className="flex-1 text-xs font-medium text-foreground">{t('register.phoneNumber')} *</label>
           </div>
           <div className="flex items-start gap-2">
             <Input
@@ -214,7 +215,7 @@ export default function RegisterForm() {
                 value={user.phoneNumber}
                 onChange={(e) => setValue('phoneNumber', e.target.value)}
                 placeholder={t('register.phoneNumberPlaceholder')}
-                className="pl-10 border-primary placeholder:text-secondary"
+                className="pl-10"
                 aria-invalid={!!errors.phoneNumber}
               />
             </div>
@@ -229,7 +230,7 @@ export default function RegisterForm() {
       <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/10 p-3">
         <div className="flex flex-col gap-4 sm:flex-row">
           <div className="flex flex-1 flex-col gap-1.5">
-            <label className="text-xs font-medium tracking-widest text-primary">{t('register.license')}</label>
+            <label className="text-xs font-medium text-foreground">{t('register.license')}</label>
             <div className="relative">
               <Award size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
               <Input
@@ -237,14 +238,14 @@ export default function RegisterForm() {
                 value={user.frmglLicenseNumber}
                 onChange={(e) => setValue('frmglLicenseNumber', e.target.value)}
                 placeholder={t('register.licensePlaceholder')}
-                className="pl-10 border-primary placeholder:text-secondary"
+                className="pl-10"
                 aria-invalid={!!errors.frmglLicenseNumber}
               />
             </div>
             {errors.frmglLicenseNumber && <p className="text-xs text-destructive">{errors.frmglLicenseNumber}</p>}
           </div>
           <div className="flex flex-1 flex-col gap-1.5">
-            <label className="text-xs font-medium tracking-widest text-primary">{t('register.handicap')}</label>
+            <label className="text-xs font-medium text-foreground">{t('register.handicap')}</label>
             <Input
               type="number"
               min="0"
@@ -264,7 +265,7 @@ export default function RegisterForm() {
 
       {/* Password */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium tracking-widest text-primary">{t('register.password')} *</label>
+        <label className="text-xs font-medium text-foreground">{t('register.password')} *</label>
         <div className="relative">
           <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
@@ -272,7 +273,7 @@ export default function RegisterForm() {
             value={user.password}
             onChange={(e) => setValue('password', e.target.value)}
             placeholder={t('register.passwordPlaceholder')}
-            className="pl-10 border-primary placeholder:text-secondary"
+            className="pl-10"
             aria-invalid={!!errors.password}
           />
         </div>
@@ -287,7 +288,7 @@ export default function RegisterForm() {
       {/* Switch to login */}
       <div className="mt-2 text-center text-sm text-muted-foreground">
         {t('register.hasAccount')}{' '}
-        <Link to="/login" state={cercleEmail ? { leCercleEmail: cercleEmail } : undefined} className="font-medium text-primary hover:text-primary-hover">
+        <Link to="/login" state={cercleEmail ? { leCercleEmail: cercleEmail } : undefined} className="font-medium text-brand-green underline-offset-4 hover:underline">
           {t('register.login')}
         </Link>
       </div>

@@ -343,7 +343,7 @@ export default function MembersPage() {
             <Label className="text-sm text-brand-green">{t('members.offer.form.benefits')}</Label>
             <div className="flex flex-row gap-2">
               <Input value={editBenefits[0] ?? ''} onChange={(e) => { const next=[...editBenefits]; next[0]=e.target.value; setEditBenefits(next); }} className="border-border" placeholder={t('members.offer.form.benefitsPlaceholder')} />
-              <Button type="button" className="bg-secondary w-8 shrink-0" onClick={() => setEditBenefits([...editBenefits, ''])}>
+              <Button type="button" variant="secondary" className="w-8 shrink-0" onClick={() => setEditBenefits([...editBenefits, ''])}>
                 +
               </Button>
             </div>
@@ -373,7 +373,7 @@ export default function MembersPage() {
               <X size={16} /> {t('members.member.suspend')}
             </Button>
           ) : (
-            <Button className="flex-1 gap-2 bg-secondary text-white hover:bg-secondary/80" onClick={() => handleSuspend(selectedMember.id, 'active')}>
+            <Button className="flex-1 gap-2" onClick={() => handleSuspend(selectedMember.id, 'active')}>
               <Check size={16} /> {t('members.member.reinstate')}
             </Button>
           )}
@@ -391,7 +391,7 @@ export default function MembersPage() {
               <X size={16} /> {t('members.request.reject')}
             </Button>
             <Button
-              className="flex-1 gap-2 bg-secondary text-white hover:bg-secondary/80"
+              className="flex-1 gap-2"
               disabled={acceptRequest.isPending}
               onClick={() => acceptRequest.mutate(selectedRequest.id, { onSuccess: () => setOpen(false) })}
             >
@@ -409,7 +409,7 @@ export default function MembersPage() {
       {selectedOffer && (
         <div className="flex gap-2">
           <Button
-            className="flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+            className="flex-1 gap-2"
             disabled={updateMembership.isPending}
             onClick={() => {
               updateMembership.mutate(
@@ -557,7 +557,7 @@ export default function MembersPage() {
                 <SelectItem value="SUSPENDED">Suspendu</SelectItem>
               </SelectContent>
             </Select>
-            <Button className="gap-2 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setOfferFormOpen(true)}>
+            <Button className="gap-2 shrink-0" onClick={() => setOfferFormOpen(true)}>
               <Plus size={16} />
               <span className="hidden sm:inline">{t('members.offer.create')}</span>
             </Button>

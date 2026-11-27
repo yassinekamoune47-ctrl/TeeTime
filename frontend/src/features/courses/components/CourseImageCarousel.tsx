@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function CourseImageCarousel({ images, alt }: { images: string[]; alt: string }) {
+    const { t } = useTranslation('common');
     const [index, setIndex] = useState(0);
 
     if (images.length === 0) {
@@ -28,7 +30,7 @@ export function CourseImageCarousel({ images, alt }: { images: string[]; alt: st
         <button
             type="button"
             onClick={goPrev}
-            aria-label="Previous image"
+            aria-label={t('previousImage')}
             className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"
         >
             <ChevronLeft size={20} />
@@ -38,7 +40,7 @@ export function CourseImageCarousel({ images, alt }: { images: string[]; alt: st
     <button
         type="button"
         onClick={goNext}
-        aria-label="Next image"
+        aria-label={t('nextImage')}
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"
     >
         <ChevronRight size={20} />

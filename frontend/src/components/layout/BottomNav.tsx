@@ -27,14 +27,14 @@ export default function BottomNav({ items, premium = false }: BottomNavProps) {
   return (
     <>
       {/* Bottom bar — fixed at bottom, mobile only */}
-      <nav className={premium ? 'fixed inset-x-3 bottom-3 z-40 flex h-16 items-center justify-around rounded-2xl border border-white/10 bg-[#123426]/95 px-1 shadow-2xl backdrop-blur-xl md:hidden' : 'fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-secondary md:hidden'}>
+      <nav className={premium ? 'fixed inset-x-3 bottom-3 z-40 flex h-16 items-center justify-around rounded-2xl border border-white/10 bg-forest/95 px-1 shadow-overlay backdrop-blur-xl md:hidden' : 'fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-on-forest/20 bg-forest md:hidden'}>
         {mainItems.map((item) => (
           <NavLink
             key={item.key}
             to={item.to}
             className={({ isActive }) =>
               `flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                isActive ? 'text-primary' : 'text-secondary-foreground/70'
+                isActive ? 'text-gold-highlight' : 'text-on-forest-muted'
               }`
             }
           >
@@ -46,7 +46,7 @@ export default function BottomNav({ items, premium = false }: BottomNavProps) {
         {/* More button */}
         <button
           onClick={() => setMoreOpen(true)}
-          className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium text-secondary-foreground/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium text-on-forest-muted transition-colors hover:text-gold-highlight focus-visible:outline-2 focus-visible:outline-primary"
           aria-expanded={moreOpen}
         >
           <MoreHorizontal size={20} />
@@ -56,9 +56,9 @@ export default function BottomNav({ items, premium = false }: BottomNavProps) {
 
       {/* More sheet — bottom drawer with remaining items */}
       <Drawer open={moreOpen} onOpenChange={setMoreOpen}>
-        <DrawerContent className="max-h-[85dvh] bg-secondary">
+        <DrawerContent className="max-h-[85dvh] bg-forest">
           <div className="overflow-y-auto p-4 pb-8 sm:p-5">
-            <DrawerTitle className="mb-4 text-sm font-semibold text-secondary-foreground">{t('nav.more')}</DrawerTitle>
+            <DrawerTitle className="mb-4 text-sm font-semibold text-on-forest">{t('nav.more')}</DrawerTitle>
             <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-3">
               {moreItems.map((item) => (
                 <NavLink
@@ -67,7 +67,7 @@ export default function BottomNav({ items, premium = false }: BottomNavProps) {
                   onClick={() => setMoreOpen(false)}
                   className={({ isActive }) =>
                     `flex min-w-0 flex-col items-center gap-2 rounded-lg p-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                      isActive ? 'bg-primary/10 text-primary' : 'text-secondary-foreground/90 hover:bg-white/10'
+                      isActive ? 'bg-gold-highlight/15 text-gold-highlight' : 'text-on-forest-muted hover:bg-white/10'
                     }`
                   }
                 >
@@ -82,7 +82,7 @@ export default function BottomNav({ items, premium = false }: BottomNavProps) {
               onClick={handleLogout}
               disabled={logout.isPending}
               aria-busy={logout.isPending}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg border border-white/25 p-3 text-sm font-medium text-secondary-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg border border-white/25 p-3 text-sm font-medium text-on-forest transition-colors hover:text-gold-highlight focus-visible:outline-2 focus-visible:outline-primary"
             >
               <LogOut size={18} />
               <span>{logout.isPending ? 'Déconnexion…' : t('nav.logout')}</span>

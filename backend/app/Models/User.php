@@ -25,6 +25,8 @@ class User extends Authenticatable
 
     public const ROLE_MANAGER = 'MANAGER';
 
+    public const ROLE_SCOREKEEPER = 'SCOREKEEPER';
+
     public const ROLE_ADMIN = 'ADMIN';
 
     public const ADMIN_ROLE_ALIASES = ['ADMIN', 'ROLE_ADMIN', 'ADMIN_APEX', 'ROLE_ADMIN_APEX', 'APEX_ADMIN', 'ROLE_APEX_ADMIN'];

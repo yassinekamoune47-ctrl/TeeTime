@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreScoringConfigRequest;
 use App\Models\Club;
 use App\Models\GolfCourse;
 use App\Models\User;
 use App\Services\LeCercleService;
+use App\Services\ScoringConfigurationService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +17,18 @@ use Illuminate\Support\Facades\DB;
 class GolfCourseController extends Controller
 {
     use ApiResponseTrait;
+
+    public function pars(GolfCourse $course, ScoringConfigurationService $scoring): JsonResponse
+    {
+        return $this->successResponse($scoring->coursePars($course));
+    }
+
+    public function savePars(Request $request, GolfCourse $course, ScoringConfigurationService $scoring): JsonResponse
+    {
+        $data = $request->validate(StoreScoringConfigRequest::holeRules());
+
+        return $this->successResponse($scoring->saveCoursePars($course, $data['holes'], $request->user()), 'Pars enregistrés.');
+    }
 
     public function index(): JsonResponse
     {

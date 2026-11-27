@@ -23,7 +23,7 @@ export default function NotificationsPage() {
       <div className="mx-auto max-w-2xl space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h1 className="font-serif text-xl font-bold text-brand-green">{t('notifications.title')}</h1>
+            <h1 className="page-title text-brand-green">{t('notifications.title')}</h1>
             {unreadCount !== undefined && <span aria-live="polite" className="rounded-full bg-muted px-2 py-1 text-xs text-foreground">{t('notifications.unreadCount', { count: unreadCount })}</span>}
           </div>
           <Button variant="outline" size="sm" disabled={markAllRead.isPending || (unreadCount === undefined ? !notifications.some((item) => !item.isRead) : unreadCount === 0)} onClick={() => markAllRead.mutate()}>

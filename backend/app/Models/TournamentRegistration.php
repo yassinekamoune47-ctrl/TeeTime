@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\RegistrationPayments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,7 @@ class TournamentRegistration extends Model
     protected $fillable = [
         'tournament_id', 'user_id', 'guest_id', 'status', 'origin', 'handicap_event',
         'category', 'cancelled_at', 'cancelled_by', 'active_key',
+        'payment_status', 'payment_amount', 'invited_at',
     ];
 
     protected function casts(): array
@@ -23,6 +25,8 @@ class TournamentRegistration extends Model
             'cancelled_by' => 'integer',
             'handicap_event' => 'decimal:1',
             'cancelled_at' => 'datetime',
+            'invited_at' => 'datetime',
+            'payment_amount' => 'decimal:2',
         ];
     }
 
@@ -56,7 +60,7 @@ class TournamentRegistration extends Model
             'participantName' => $this->participantName(),
             'handicapEvent' => (float) $this->handicap_event,
             'category' => $this->category,
-            'status' => $this->status,
+            'status' => RegistrationPayments::registrationStatus($this),
         ];
     }
 
@@ -68,7 +72,7 @@ class TournamentRegistration extends Model
         $confirmed = $this->status === 'CONFIRMED';
         $open = $tournament->windowBlockReason() === null;
 
-        return array_merge($this->toParticipantDto(), [
+        return array_merge($this->toParticipantDto(), RegistrationPayments::paymentDto($this), [
             'tournamentId' => (string) $this->tournament_id,
             'userId' => $this->user_id === null ? null : (string) $this->user_id,
             'guestId' => $this->guest_id === null ? null : (string) $this->guest_id,
@@ -86,6 +90,7 @@ class TournamentRegistration extends Model
                 'location' => $tournament->location,
                 'courseName' => $tournament->course_name ?? '',
                 'status' => $tournament->status,
+                'entryFee' => (float) $tournament->entry_fee,
             ],
         ]);
     }

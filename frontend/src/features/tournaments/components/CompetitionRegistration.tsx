@@ -1,16 +1,20 @@
+import { featureFlags } from '@/routes/feature-flags';
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, ChevronDown, LockKeyhole, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/features/auth/store';
-import { RequestState } from './RegistrationTools';
-import { COMPETITION_FORMATS, ENTRY_LABELS, moroccoDateTime, OFFICIAL_RULES } from '../competition-rules';
+import { RegistrationBadge, RequestState } from './RegistrationTools';
+import { PaymentBadge } from './RegistrationPayment';
+import { COMPETITION_FORMATS, moroccoDateTime, OFFICIAL_RULES } from '../competition-rules';
 import { competitionApi, type Competition } from '../competition.api';
 
 export function CompetitionRegistration({ event, code, refreshing = false }: { event: Competition; code?: string; refreshing?: boolean }) {
+  const { t } = useTranslation('tournaments');
   const [review, setReview] = useState(false);
   const profile = useAuthStore(state => state.user);
   const client = useQueryClient();
@@ -39,6 +43,7 @@ export function CompetitionRegistration({ event, code, refreshing = false }: { e
       <a href={OFFICIAL_RULES[event.format]} target="_blank" rel="noreferrer" className="text-brand-green underline">Règles du format (The R&A)</a>
       {event.rules.official && event.rules.source && <a href={event.rules.source} target="_blank" rel="noreferrer" className="text-brand-green underline">Source de l’organisateur</a>}
     </div>
+    {event.entryFee > 0 && <p className="text-muted-foreground">{t('payments.offline')}</p>}
     <p>Fin prévue le {moroccoDateTime(event.endsAt)} (heure du Maroc)</p>
     <div><h3 className="font-semibold text-brand-green">Conditions de participation</h3><p className="whitespace-pre-wrap">{event.rules.conditions}</p></div>
     <ul className="flex flex-wrap gap-2">
@@ -54,10 +59,12 @@ export function CompetitionRegistration({ event, code, refreshing = false }: { e
     </section>}
     {message && <p className="font-medium text-destructive">{message}</p>}
     {entry ? <div className="rounded-xl border bg-muted/40 p-3" role="status">
-      <p className="font-semibold">{ENTRY_LABELS[entry.status]}</p><p className="break-all">N° {entry.reference} · {entry.category}</p>
+      <div className="flex flex-wrap gap-2"><RegistrationBadge status={entry.status} /><PaymentBadge status={entry.paymentStatus} /></div>
+      {mutation.isSuccess && entry.status === 'CONFIRMED' && <p>{t('registration.registrationConfirmed')}</p>}
+      <p className="break-all">N° {entry.reference} · {entry.category}</p>
       <Link to="/my-registrations" className="text-brand-green underline">Mes inscriptions</Link>
     </div> : !profile && !message ? <Link className="text-brand-green underline" to="/login">Connectez-vous pour vous inscrire</Link>
-      : canRegister && !review ? <Button disabled={refreshing} onClick={() => setReview(true)}>{wait ? 'Rejoindre la liste d’attente' : 'S’inscrire au tournoi'}</Button>
+      : canRegister && !review ? <Button disabled={refreshing} onClick={() => setReview(true)}>{t(wait ? 'registration.joinWaitlist' : 'card.register')}</Button>
       : canRegister && review ? <form className="space-y-3 rounded-xl border p-3" onSubmit={handleSubmit(data => {
         if (!refreshing && !mutation.isPending) mutation.mutate(data);
       })}>
@@ -84,8 +91,10 @@ export function PrivateCompetition() {
 
   const card = 'flex flex-col gap-3 rounded-2xl border border-primary/25 p-5 shadow-sm motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:shadow-md';
 
-  return <section className="grid gap-4 md:grid-cols-2" aria-label="Accès aux tournois">
-    <div className={`${card} bg-gradient-to-br from-card to-primary/10`}>
+  if (role && !player && !featureFlags.competitions) return null;
+
+  return <section className={featureFlags.competitions ? 'grid gap-4 md:grid-cols-2' : 'grid gap-4'} aria-label="Accès aux tournois">
+    {featureFlags.competitions && <div className={`${card} bg-gradient-to-br from-card to-primary/10`}>
       <LockKeyhole className="size-9 rounded-xl bg-primary/15 p-2 text-brand-green" aria-hidden />
       <h3 className="font-serif text-xl font-semibold text-brand-green">Accéder à un tournoi privé</h3>
       <p className="text-sm text-muted-foreground">Vous avez reçu une invitation ? Munissez-vous de l’identifiant du tournoi et de votre code d’invitation.</p>
@@ -108,14 +117,14 @@ export function PrivateCompetition() {
           <CompetitionRegistration key={access.data.id} event={access.data} code={access.variables?.code} />
         </div>}
       </div>
-    </div>
-    <div className={`${card} bg-card`}>
+    </div>}
+    {(!role || player) && <div className={`${card} bg-card`}>
       <UserRound className="size-9 rounded-xl bg-secondary/10 p-2 text-brand-green" aria-hidden />
       <h3 className="font-serif text-xl font-semibold text-brand-green">{player ? 'Espace joueur' : 'Connexion à un compte joueur'}</h3>
       <p className="text-sm text-muted-foreground">{player ? 'Retrouvez vos inscriptions et suivez leur statut.' : 'Connectez-vous pour vous inscrire à un tournoi et retrouver vos participations.'}</p>
       <Button variant="outline" className="mt-auto self-start" render={<Link to={player ? '/my-registrations' : '/login'} />} nativeButton={false}>
         {player ? 'Mes inscriptions' : 'Se connecter'}<ArrowRight aria-hidden />
       </Button>
-    </div>
+    </div>}
   </section>;
 }

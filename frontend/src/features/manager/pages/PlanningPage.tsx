@@ -317,7 +317,7 @@ export default function PlanningPage() {
       <div className="pt-2 border-t border-border">
         {selected.status === 'blocked' ? (
           <Button
-            className="w-full gap-2 bg-secondary text-white hover:bg-secondary/90"
+            className="w-full gap-2"
             onClick={handleReopenSlot}
             disabled={isReopeningSlot}
           >
@@ -577,7 +577,7 @@ export default function PlanningPage() {
               Annuler
             </Button>
             <Button
-              className="gap-2 bg-destructive text-white hover:bg-destructive/90"
+              className="gap-2 bg-danger-action text-destructive-foreground hover:bg-danger-action-hover"
               onClick={handleCloseSlots}
               disabled={isClosingSlots}
             >

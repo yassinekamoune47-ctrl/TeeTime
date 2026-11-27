@@ -12,7 +12,7 @@ import type { GuestInput } from '@/features/tournaments/types';
 type GuestValues = Omit<GuestInput, 'currentHandicap' | 'gender'> & { currentHandicap: string; gender: '' | GuestInput['gender'] };
 type GuestInitial = Omit<GuestInput, 'email' | 'phoneNumber'> & { email?: string | null; phoneNumber?: string | null };
 
-export default function GuestForm({ pending, initial, onSave }: { pending: boolean; initial?: GuestInitial; onSave: (data: GuestInput) => Promise<unknown> }) {
+export default function GuestForm({ pending, initial, submitLabel, onSave }: { pending: boolean; initial?: GuestInitial; submitLabel?: string; onSave: (data: GuestInput) => Promise<unknown> }) {
   const { t } = useTranslation('tournaments');
   const id = useId();
   const submit = useSingleSubmit();
@@ -53,6 +53,6 @@ export default function GuestForm({ pending, initial, onSave }: { pending: boole
       </div>
     </fieldset>
     <p className="text-xs text-muted-foreground">{t('registration.handicapHint')}</p>
-    <Button type="submit" disabled={pending}>{pending ? t('registration.saving') : t('registration.save')}</Button>
+    <Button type="submit" disabled={pending}>{pending ? t('registration.saving') : submitLabel ?? t('registration.save')}</Button>
   </form>;
 }

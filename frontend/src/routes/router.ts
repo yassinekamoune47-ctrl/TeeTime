@@ -1,5 +1,9 @@
 import type { RouteObject } from 'react-router-dom';
-import { AdminGuard, ManagerGuard, PlayerGuard } from './RoleGuard';
+import { createElement } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { guardPage } from '@/routes/RoleGuard';
+import { featureFlags, type Feature } from '@/routes/feature-flags';
+import PageUnavailable from '@/routes/PageUnavailable';
 import * as L from './lazy';
 import AppLayout from '@/components/layout/AppLayout';
 import ProtectedRoute from '@/routes/ProtectedRoute.tsx';
@@ -7,7 +11,28 @@ import RouteTransition from '@/components/layout/RouteTransition';
 import { WorkspaceLoading } from '@/components/shared/WorkspaceLoading';
 import { WorkspaceError } from '@/components/shared/WorkspaceError';
 
-export const routes: RouteObject[] = [
+const unavailable: RouteObject[] = [];
+
+function LegacyPlayersRedirect() {
+  const [params] = useSearchParams();
+  return createElement(Navigate, { replace: true, to: params.get('tab') === 'guests' ? '/users?tab=guests' : '/users?role=players' });
+}
+
+function featureRoute(feature: Feature, route: RouteObject): RouteObject[] {
+  if (featureFlags[feature]) return [route];
+  unavailable.push({ path: route.path, Component: PageUnavailable });
+  return [];
+}
+
+const legacyCompetitionRoutes: RouteObject[] = featureFlags.competitions ? [] : [
+  { path: 'competitions/*', Component: PageUnavailable },
+  { path: 'admin/competitions/*', Component: PageUnavailable },
+];
+
+const retiredClubRoutes: RouteObject[] = ['my-club', 'planning', 'requests', 'members', 'packages']
+  .map(path => ({ path, Component: PageUnavailable }));
+
+const configuredRoutes: RouteObject[] = [
   {
     path: '/',
     Component: RouteTransition,
@@ -15,16 +40,17 @@ export const routes: RouteObject[] = [
     ErrorBoundary: WorkspaceError,
     children: [
       { index: true, ...L.landing },
-      { path: 'reservations', ...L.reservationBrowse },
-      { path: 'reservations/:clubId', ...L.clubProfile },
-      { path: 'sessions/:courseId', ...L.reservations },
-      { path: 'memberships', ...L.memberships },
+      ...featureRoute('reservations', { path: 'reservations', ...L.reservationBrowse }),
+      ...featureRoute('reservations', { path: 'reservations/:clubId', ...L.clubProfile }),
+      ...featureRoute('reservations', { path: 'sessions/:courseId', ...L.reservations }),
+      ...featureRoute('memberships', { path: 'memberships', ...L.memberships }),
       { path: 'tournaments', ...L.tournaments },
-      { path: 'search', ...L.search },
-      { path: 'campus', ...L.campus },
-      { path: 'campus/:packageId', ...L.campusDetail },
-      { path: 'shop', ...L.shop },
-      { path: 'shop/:productId', ...L.shopDetail },
+      { path: 'tournaments/:tournamentId', ...L.tournamentDetails },
+      ...featureRoute('reservations', { path: 'search', ...L.search }),
+      ...featureRoute('campus', { path: 'campus', ...L.campus }),
+      ...featureRoute('campus', { path: 'campus/:packageId', ...L.campusDetail }),
+      ...featureRoute('shop', { path: 'shop', ...L.shop }),
+      ...featureRoute('shop', { path: 'shop/:productId', ...L.shopDetail }),
       { path: 'login', ...L.login },
       { path: 'mfa-verification', ...L.mfaVerification },
       { path: 'register', ...L.register },
@@ -41,44 +67,39 @@ export const routes: RouteObject[] = [
       {
         Component: AppLayout,
         children: [
-          { path: 'dashboard', ...L.dashboard },
-          { path: 'notifications', ...L.notifications },
-          { path: 'profile', ...L.profile },
-          { path: 'my-reservations', ...L.myReservations },
-          { path: 'my-clubs', ...L.myClubs },
-          { path: 'orders', ...L.myOrders },
-          { path: 'orders/:orderId/pay', ...L.orderPayment },
-          { path: 'memberships/:membershipId/subscribe', ...L.membershipPayment },
-          { path: 'my-campus', ...L.myCampus },
+          ...featureRoute('dashboards', { path: 'dashboard', ...L.dashboard }),
+          ...featureRoute('notifications', { path: 'notifications', ...L.notifications }),
+          { Component: guardPage('profile'), children: [{ path: 'profile', ...L.profile }] },
+          { Component: guardPage('scoring'), children: [{ path: 'scoring', ...L.scorekeeper }] },
+          ...featureRoute('reservations', { path: 'my-reservations', ...L.myReservations }),
+          ...featureRoute('clubs', { path: 'my-clubs', ...L.myClubs }),
+          ...featureRoute('shop', { path: 'orders', ...L.myOrders }),
+          ...featureRoute('shop', { path: 'orders/:orderId/pay', ...L.orderPayment }),
+          ...featureRoute('memberships', { path: 'memberships/:membershipId/subscribe', ...L.membershipPayment }),
+          ...featureRoute('campus', { path: 'my-campus', ...L.myCampus }),
           {
-            Component: PlayerGuard,
+            Component: guardPage('registrations'),
             children: [{ path: 'my-registrations', ...L.myRegistrations }],
           },
           {
-            Component: ManagerGuard,
-            children: [
-              { path: 'my-club', ...L.myClub },
-              { path: 'planning', ...L.planning },
-              { path: 'requests', ...L.requests },
-              { path: 'members', ...L.members },
-              { path: 'packages', ...L.packages },
-            ],
-          },
-          {
-            Component: AdminGuard,
+            Component: guardPage('tournamentsAdmin'),
             children: [
               { path: 'manage-tournaments', ...L.manageTournaments },
               { path: 'manage-tournaments/registrations', ...L.tournamentParticipants },
               { path: 'manage-tournaments/:id/participants', ...L.tournamentParticipants },
-              { path: 'apex-players', ...L.apexPlayers },
-              { path: 'admin/platform-dashboard', ...L.platformDashboard },
-              { path: 'admin/planning', ...L.adminPlanning },
-              { path: 'admin/competitions', ...L.competitionAdmin },
-              { path: 'admin/test-data', ...L.testData },
+              { path: 'manage-tournaments/programme', ...L.competitionAdmin },
+              { path: 'manage-tournaments/:competitionId/programme', ...L.competitionAdmin },
+              { path: 'apex-players', Component: LegacyPlayersRedirect },
+              ...featureRoute('dashboards', { path: 'admin/platform-dashboard', ...L.platformDashboard }),
+              ...featureRoute('planning', { path: 'admin/planning', ...L.adminPlanning }),
+              ...featureRoute('competitions', { path: 'admin/competitions', ...L.competitionAdmin }),
+              ...featureRoute('testData', { path: 'admin/test-data', ...L.testData }),
               { path: 'users', ...L.users },
-              { path: 'clubs', ...L.clubsManagement },
-              { path: 'manage-shop', ...L.shopManagement },
-              { path: 'manage-memberships', ...L.membershipsManagement },
+              { path: 'audit', ...L.audit },
+              { path: 'admin/settings', ...L.sessionSettings },
+              ...featureRoute('clubs', { path: 'clubs', ...L.clubsManagement }),
+              ...featureRoute('shop', { path: 'manage-shop', ...L.shopManagement }),
+              ...featureRoute('memberships', { path: 'manage-memberships', ...L.membershipsManagement }),
             ],
           },
         ],
@@ -88,3 +109,7 @@ export const routes: RouteObject[] = [
   { path: '/403', ...L.forbidden, HydrateFallback: WorkspaceLoading, ErrorBoundary: WorkspaceError },
   { path: '*', ...L.notFound, HydrateFallback: WorkspaceLoading, ErrorBoundary: WorkspaceError },
 ];
+
+// Disabled pages are public fallbacks so they resolve before authentication.
+configuredRoutes[0].children?.push(...unavailable, ...legacyCompetitionRoutes, ...retiredClubRoutes);
+export const routes = configuredRoutes;
