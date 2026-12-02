@@ -1,0 +1,266 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource/playfair-display/400.css";
+@import "@fontsource/playfair-display/500.css";
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/playfair-display/700.css";
+
+@source "./";
+@source "../index.html";
+
+/* stylelint-disable-next-line at-rule-no-unknown */
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /* Primary - Gold */
+  --color-primary: #C9A84C;
+  --color-primary-hover: #B8973F;
+  --color-primary-foreground: #241B0D;
+  --color-brand-ink: #77570E;
+
+  /* Secondary - Green */
+  --color-secondary: #2D6A4F;
+  --color-secondary-hover: #245A42;
+  --color-brand-green: #2D6A4F;
+  --color-secondary-foreground: #FFFFFF;
+
+  /* Background & Surface */
+  --color-background: #FAFAF8;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #FFFFFF;
+
+  /* Text */
+  --color-foreground: #1A1A1A;
+  --color-muted: #F0EFEB;
+  --color-muted-foreground: #626B72;
+
+  /* Borders */
+  --color-border: #E8E5E0;
+  --color-ring: #C9A84C;
+
+  /* shadcn semantic tokens (dropdowns, cards, selects...) */
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #1A1A1A;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #1A1A1A;
+  --color-accent: #F5F2EA;
+  --color-accent-foreground: #1A1A1A;
+  --color-input: #E8E5E0;
+  --color-destructive: #EF4444;
+  --color-destructive-foreground: #FFFFFF;
+
+  /* Status Colors */
+  --color-success: #22C55E;
+  --color-warning: #EAB308;
+  --color-error: #EF4444;
+  --color-info: #3B82F6;
+
+  /* Fonts */
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+}
+
+/* Dark Theme */
+.dark {
+  /* Primary - Deeper Gold */
+  --color-primary: #A8873C;
+  --color-primary-hover: #C9A84C;
+  --color-primary-foreground: #171208;
+  --color-brand-ink: #E4C679;
+
+  /* Secondary - Deep Forest Green */
+  --color-secondary: #1B4332;
+  --color-secondary-hover: #2D6A4F;
+  --color-brand-green: #8BC9A6;
+  --color-secondary-foreground: #FFFFFF;
+
+  /* Background & Surface */
+  --color-background: #0F1410;
+  --color-surface: #1A2420;
+  --color-surface-elevated: #242C28;
+
+  /* Text */
+  --color-foreground: #F0F0F0;
+  --color-muted: #28332D;
+  --color-muted-foreground: #A0A0A0;
+
+  /* Borders */
+  --color-border: #2A302C;
+  --color-ring: #A8873C;
+
+  /* shadcn semantic tokens (dropdowns, cards, selects...) */
+  --color-popover: #1A2420;
+  --color-popover-foreground: #F0F0F0;
+  --color-card: #1A2420;
+  --color-card-foreground: #F0F0F0;
+  --color-accent: #242C28;
+  --color-accent-foreground: #F0F0F0;
+  --color-input: #2A302C;
+  --color-destructive: #EF4444;
+  --color-destructive-foreground: #FFFFFF;
+
+  /* Status Colors (same hues, adjusted for dark) */
+  --color-success: #22C55E;
+  --color-warning: #EAB308;
+  --color-error: #EF4444;
+  --color-info: #3B82F6;
+}
+
+body {
+    font-family: var(--font-sans);
+}
+
+@layer base {
+  :where([data-slot="card-title"], [data-slot="dialog-title"], [data-slot="drawer-title"]) {
+    color: var(--color-brand-green);
+  }
+
+  :where(input:is([type="checkbox"], [type="radio"])) {
+    accent-color: var(--color-secondary);
+  }
+
+  :where(a[href], button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  :where(
+    a[href], button, select, details > summary:first-of-type,
+    input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="file"], [type="color"]),
+    [role="button"], [role="link"], [role="tab"], [role="option"], [role="switch"],
+    [role="checkbox"], [role="radio"], [role="menuitem"], [role="menuitemcheckbox"],
+    [role="menuitemradio"], [role="combobox"]:not(input)
+  ) {
+    cursor: pointer;
+  }
+
+  :where(input[type="file"])::file-selector-button {
+    cursor: inherit;
+  }
+
+  :where(
+    button:disabled, input:disabled, select:disabled, textarea:disabled, option:disabled,
+    [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])
+  ) {
+    cursor: not-allowed;
+  }
+}
+
+.footer-golf-ball {
+  --dimple: radial-gradient(circle at center, #adb3b5 0.65px, #cbd0d1 1.1px, #fff 1.55px, transparent 1.9px);
+  position: relative;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #f1f3f3;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 32%);
+}
+
+.footer-golf-ball::before,
+.footer-golf-ball::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.footer-golf-ball::before {
+  background-image: var(--dimple), var(--dimple);
+  background-position: 0 0, 3px 3px;
+  background-size: 6px 6px;
+}
+
+.footer-golf-ball::after {
+  border-radius: inherit;
+  background: radial-gradient(circle at 30% 24%, rgb(255 255 255 / 65%), transparent 45%);
+  box-shadow: inset -4px -5px 8px rgb(28 40 46 / 38%), inset 1px 1px 2px rgb(255 255 255 / 75%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footer-golf-ball::before {
+    animation: footer-golf-ball-spin 8s linear infinite;
+  }
+}
+
+@keyframes footer-golf-ball-spin {
+  to { transform: rotate(360deg); }
+}
+
+.route-stage {
+  position: relative;
+  overflow-x: clip;
+}
+
+.route-panel-leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  pointer-events: none;
+}
+
+.route-panel-entering {
+  position: relative;
+  z-index: 2;
+}
+
+.route-stage:not(.route-stage-public) .route-panel-entering,
+.route-stage:not(.route-stage-public) .route-panel-leaving,
+.route-stage-public .route-panel-entering > * > :not(header),
+.route-stage-public .route-panel-leaving > * > :not(header) {
+  animation-duration: 520ms;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.route-toward-right:not(.route-stage-public) .route-panel-entering,
+.route-toward-right.route-stage-public .route-panel-entering > * > :not(header) {
+  animation-name: route-slide-in-from-left;
+}
+
+.route-toward-right:not(.route-stage-public) .route-panel-leaving,
+.route-toward-right.route-stage-public .route-panel-leaving > * > :not(header) {
+  animation-name: route-slide-out-to-right;
+}
+
+.route-toward-left:not(.route-stage-public) .route-panel-entering,
+.route-toward-left.route-stage-public .route-panel-entering > * > :not(header) {
+  animation-name: route-slide-in-from-right;
+}
+
+.route-toward-left:not(.route-stage-public) .route-panel-leaving,
+.route-toward-left.route-stage-public .route-panel-leaving > * > :not(header) {
+  animation-name: route-slide-out-to-left;
+}
+
+.route-stage-public .route-panel-leaving header {
+  visibility: hidden;
+}
+
+@keyframes route-slide-in-from-left {
+  from { opacity: 0.65; transform: translateX(max(-12vw, -150px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes route-slide-out-to-right {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(min(9vw, 120px)); }
+}
+
+@keyframes route-slide-in-from-right {
+  from { opacity: 0.65; transform: translateX(min(12vw, 150px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes route-slide-out-to-left {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(max(-9vw, -120px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-stage:not(.route-stage-public) .route-panel,
+  .route-stage-public .route-panel > * > :not(header) {
+    animation: none;
+  }
+}
