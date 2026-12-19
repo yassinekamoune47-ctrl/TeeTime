@@ -12,7 +12,7 @@ class PasswordRecoveryCode extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('Votre code de réinitialisation APEX Network'));
+        return new Envelope(subject: __('Votre code de réinitialisation TeeTime'));
     }
 
     public function content(): Content

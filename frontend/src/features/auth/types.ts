@@ -36,6 +36,7 @@ function normalizeRole(value: string): Role {
     .toUpperCase();
 
   if (role === 'APEX_ADMIN' || role === 'ADMIN_APEX') return 'ADMIN';
+  if (role === 'CLUB_MANAGER') return 'MANAGER';
 
   return (role || 'PLAYER') as Role;
 }

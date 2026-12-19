@@ -47,7 +47,7 @@ export default function MyClubsPage() {  const { t } = useTranslation('app');
       const formattedClubs: ClubMembership[] = data.map((club) => ({
         id: club.clubId,
         name: club.clubName,
-        logo: club.clubLogoURL || '/teetime-logo.png',
+        logo: club.clubLogoURL || '/teepal-icon.png',
         location: club.clubCity,
         membership: club.membershipTitle,
         description: club.membershipDescription,
@@ -141,27 +141,28 @@ export default function MyClubsPage() {  const { t } = useTranslation('app');
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="page-title text-brand-green">{t('clubs.myClubs')}</h1>
+      <div className="page-panel flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+        <h1 className="page-title text-brand-green">{t('clubs.myClubs')}</h1>
+        <Button
+          size="lg"
+          className="gap-2"
+          onClick={() => navigate('/memberships')}
+        >
+          <span>{t('clubs.createSubscription')}</span>
+        </Button>
+      </div>
 
-      <div className="flex flex-row justify-between gap-2">
-        <div className="relative flex-1">
+      <div className="page-panel p-4">
+        <div className="relative">
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
             type="text"
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder={t('clubs.searchPlaceholder')}
-            className="pl-10 border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
-        <Button 
-          variant="outline" 
-          size="lg" 
-          className="gap-2 border-primary text-brand-green"
-          onClick={() => navigate('/memberships')}
-        >
-          <span>{t('clubs.createSubscription')}</span>
-        </Button>
       </div>
 
       {loading && clubs.length === 0 ? (
@@ -179,11 +180,14 @@ export default function MyClubsPage() {  const { t } = useTranslation('app');
               <div
                 key={club.id}
                 onClick={() => handleClick(club)}
-                className="flex cursor-pointer items-center gap-4 rounded-lg border border-border bg-surface p-4 transition-shadow hover:shadow-md"
+                className="golf-card flex cursor-pointer items-center gap-4 p-4 sm:p-5"
               >
-                <img src={club.logo} alt={club.name} className="h-12 w-12 shrink-0 rounded-full border-2 border-primary object-cover" />
-                <div className="flex flex-1 flex-col gap-1">
-                  <span className="title-hover font-serif text-sm font-bold text-brand-green">{club.name}</span>
+                <img src={club.logo} alt={club.name} className="h-12 w-12 shrink-0 rounded-full border-2 border-primary/50 object-cover shadow-xs" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="title-hover truncate font-serif text-base font-bold text-brand-green">{club.name}</span>
+                    <span className="rounded-full bg-action-muted px-2.5 py-0.5 text-[11px] font-semibold text-action-ink">{club.membership}</span>
+                  </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <MapPin size={12} className="text-primary" />
                     <span>{club.location}</span>

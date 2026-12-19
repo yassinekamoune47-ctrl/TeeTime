@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
@@ -11,11 +12,33 @@ const money = (value: number) =>
 
 export default function FeaturedProductsSection() {
   const { t } = useTranslation(['landing', 'shop']);
-  const { data: featured = [], isLoading, isError } = useProducts({ featured: true });
+  const { data: products = [], isLoading, isError } = useProducts();
+  const featured = useMemo(() => {
+    const selected = [] as typeof products;
+    const selectedIds = new Set<string>();
+    const categories = new Set<string>();
+
+    for (const product of products) {
+      if (categories.has(product.category)) continue;
+      categories.add(product.category);
+      selected.push(product);
+      selectedIds.add(product.id);
+      if (selected.length === 4) return selected;
+    }
+
+    for (const product of products) {
+      if (selected.length === 4) break;
+      if (selectedIds.has(product.id)) continue;
+      selected.push(product);
+      selectedIds.add(product.id);
+    }
+
+    return selected;
+  }, [products]);
 
   return (
     <section id="featured-products" className="bg-background py-20 md:py-28">
-      <div className="mx-auto w-full max-w-7xl px-6 md:px-25">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
         <SectionHeading
           eyebrow={t('sections.products.eyebrow')}
           title={t('sections.products.title')}
@@ -23,7 +46,7 @@ export default function FeaturedProductsSection() {
           action={
             <Link
               to="/shop"
-              className="inline-flex items-center gap-2 rounded-md border border-secondary/25 px-5 py-2.5 text-sm font-medium text-brand-green transition-colors hover:border-primary hover:text-primary-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-secondary/25 bg-card px-5 py-2.5 text-sm font-medium text-brand-green shadow-xs transition-colors hover:border-primary hover:text-brand-ink"
             >
               {t('sections.products.viewAll')}
               <ArrowUpRight size={16} />

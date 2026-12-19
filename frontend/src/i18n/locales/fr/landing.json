@@ -15,12 +15,13 @@
     "logout": "Se déconnecter"
   },
   "hero": {
-    "eyebrow": "TeeTime Executive · Maroc",
+    "eyebrow": "TeeTime · Maroc",
     "title": "Réservez votre départ en quelques clics",
     "tagline": "Réservez les plus beaux parcours du Maroc, gérez vos adhésions et équipez-vous auprès de nos clubs partenaires — dans un seul espace pensé pour les golfeurs exigeants.",
     "tournamentsTagline": "Découvrez les prochains tournois de golf et retrouvez vos inscriptions dans votre espace joueur.",
     "cta": "Réserver",
     "secondaryCta": "Découvrir les adhésions",
+    "shopCta": "Découvrir la boutique",
     "scroll": "Faites défiler"
   },
   "features": {
@@ -48,8 +49,8 @@
   "sections": {
     "products": {
       "eyebrow": "La Boutique",
-      "title": "Produits golf en vedette",
-      "subtitle": "Une sélection d'équipements signés par nos clubs partenaires, livrés directement chez vous.",
+      "title": "Nos produits en vedette",
+      "subtitle": "Découvrez notre sélection de produits issus de toutes les catégories de notre boutique.",
       "viewAll": "Toute la boutique",
       "view": "Voir le produit",
       "error": "Impossible de charger les produits pour le moment."
@@ -93,7 +94,7 @@
   },
   "footer": {
     "description": "L'excellence du golf, sans compromis. La référence pour les joueurs exigeants.",
-    "rights": "© {{year}} TeeTime Executive. Tous droits réservés.",
+    "rights": "© {{year}} TeeTime. Tous droits réservés.",
     "links": {
       "policy": "Politique de confidentialité",
       "terms_of_service": "Conditions générales d'utilisation",

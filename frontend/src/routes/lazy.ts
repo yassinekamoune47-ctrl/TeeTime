@@ -43,16 +43,6 @@ const lazyShopDetail = () =>
 const lazyOrderPayment = () =>
   import('@/features/shop/pages/PaymentPage').then((m) => ({ Component: m.default }));
 
-// Shared
-const LazyDashboard = () =>
-  import('@/features/dashboard/pages/DashboardPage').then((m) => ({ Component: m.default }));
-
-export const dashboardModules = {
-  ADMIN: () => import('@/features/dashboard/components/ApexDashboard'),
-  MANAGER: () => import('@/features/dashboard/components/ManagerDashboard'),
-  PLAYER: () => import('@/features/dashboard/components/PlayerDashboard'),
-};
-
 const LazyNotifications = () =>
   import('@/features/notifications/pages/NotificationsPage').then((m) => ({ Component: m.default }));
 
@@ -76,6 +66,24 @@ const lazyMyCampus = () =>
 
 const lazyManageTournaments = () =>
   import('@/features/manager/pages/ManageTournamentsPage').then((m) => ({ Component: m.default }));
+
+const lazyClubMembers = () =>
+  import('@/features/manager/pages/ClubMembersPage').then((m) => ({ Component: m.default }));
+
+const lazyClubSubscriptions = () =>
+  import('@/features/manager/pages/ClubSubscriptionsPage').then((m) => ({ Component: m.default }));
+
+const lazyManagerDashboard = () =>
+  import('@/features/dashboard/components/ManagerDashboard').then((m) => ({ Component: m.default }));
+
+const lazyAdminDashboard = () =>
+  import('@/features/dashboard/components/AdminDashboard').then((m) => ({ Component: m.default }));
+
+const lazyClubPayments = () =>
+  import('@/features/manager/pages/ClubPaymentsPage').then((m) => ({ Component: m.default }));
+
+const lazyManagerTournaments = () =>
+  import('@/features/manager/pages/ClubTournamentsPage').then((m) => ({ Component: m.default }));
 
 // Admin
 const lazyUsers = () =>
@@ -111,9 +119,6 @@ export const resetPassword = { lazy: lazyPasswordRecovery };
 export const verifyEmail = { lazy: lazyPlaceholder };
 
 // ─── shared ───
-export const platformDashboard = { lazy: () => import('@/features/dashboard/components/AdminDashboard').then(module => ({ Component: module.default })) };
-
-export const dashboard = { lazy: LazyDashboard };
 export const notifications = { lazy: LazyNotifications };
 export const profile = { lazy: lazyProfile };
 
@@ -125,9 +130,19 @@ export const myCampus = { lazy: lazyMyCampus };
 export const orderPayment = { lazy: lazyOrderPayment };
 
 export const manageTournaments = { lazy: lazyManageTournaments };
+export const clubMembers = { lazy: lazyClubMembers };
+export const clubSubscriptions = { lazy: lazyClubSubscriptions };
+export const managerDashboard = { lazy: lazyManagerDashboard };
+export const adminDashboard = { lazy: lazyAdminDashboard };
+export const clubPayments = { lazy: lazyClubPayments };
+export const managerTournaments = { lazy: lazyManagerTournaments };
+
+const lazyResponsibles = () =>
+  import('@/features/admin/pages/ResponsiblesPage').then((m) => ({ Component: m.default }));
 
 // ─── Admin ───
 export const users = { lazy: lazyUsers };
+export const responsibles = { lazy: lazyResponsibles };
 export const clubsManagement = { lazy: lazyClubsManagement };
 export const shopManagement = { lazy: lazyShopManagement };
 export const membershipsManagement = { lazy: lazyMembershipsManagement };

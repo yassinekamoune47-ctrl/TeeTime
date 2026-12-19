@@ -18,7 +18,7 @@ class TournamentRegistrationEmail extends Mailable
             RegistrationEmailEvent::Cancelled => 'Votre inscription au tournoi a été annulée',
         };
 
-        return new Envelope(subject: 'APEX Network — '.$subject);
+        return new Envelope(subject: 'TeeTime — '.$subject);
     }
 
     public function content(): Content

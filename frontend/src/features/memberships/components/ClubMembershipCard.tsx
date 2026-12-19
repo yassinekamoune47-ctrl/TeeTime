@@ -36,7 +36,7 @@ export default function ClubMembershipCard({
       >
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
           <img
-            src={club.coverURL || club.logoURL || '/teetime-logo.png'}
+            src={club.coverURL || club.logoURL || '/teepal-icon.png'}
             alt=""
             className="h-full w-full object-cover"
           />

@@ -74,7 +74,7 @@ export default function MyReservationsPage() {
         return {
           id: res.reservationId,
           clubName: res.clubName,
-          clubLogo: res.clubLogoURL || '/teetime-logo.png',
+          clubLogo: res.clubLogoURL || '/teepal-icon.png',
           courseName: res.courseName,
           date: startDate.toLocaleDateString('fr-FR'),
           time: startDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
@@ -154,13 +154,18 @@ export default function MyReservationsPage() {
     <div
       key={r.id}
       onClick={() => handleReservationClick(r)}
-      className="flex cursor-pointer items-center gap-4 rounded-lg border border-border bg-surface p-4 transition-shadow hover:shadow-md"
+      className="golf-card flex cursor-pointer items-center gap-4 p-4 sm:p-5"
     >
-      <img src={r.clubLogo} alt={r.clubName} className="h-12 w-12 shrink-0 rounded-full border-2 border-primary object-cover" />
-      <div className="flex flex-1 flex-col gap-1">
-        <span className="title-hover font-serif text-sm font-bold text-brand-green">{r.clubName}</span>
+      <img src={r.clubLogo} alt={r.clubName} className="h-12 w-12 shrink-0 rounded-full border-2 border-primary/50 object-cover shadow-xs" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="title-hover truncate font-serif text-base font-bold text-brand-green">{r.clubName}</span>
+          <Badge className={`border ${statusColors[r.status]}`}>
+            {statusLabels[r.status] ?? r.status}
+          </Badge>
+        </div>
         <span className="text-xs text-muted-foreground">{r.courseName}</span>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><Calendar size={12} className="text-primary" />{r.date}</span>
           <span className="flex items-center gap-1"><Clock size={12} className="text-primary" />{r.time}</span>
           <span className="flex items-center gap-1"><Users size={12} className="text-primary" />{r.players}</span>
@@ -231,29 +236,29 @@ export default function MyReservationsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="page-title text-brand-green">{t('reservations.title')}</h1>
+      <div className="page-panel flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+        <h1 className="page-title text-brand-green">{t('reservations.title')}</h1>
+        <Button
+          size="lg"
+          className="gap-2"
+          onClick={() => navigate('/reservations')}
+        >
+          <span>Créer une reservation</span>
+        </Button>
+      </div>
 
       {/* Search bar */}
-      <div className="flex flex-row justify-between gap-2">
-        <div className="relative flex-1">
+      <div className="page-panel p-4">
+        <div className="relative">
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('reservations.clubNamePlaceholder')}
-            className="pl-10 border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
-        <Button 
-          variant="outline" 
-          size="lg" 
-          className="gap-2 border-primary text-brand-green"
-          onClick={() => navigate('/reservations')}
-        >
-          <span className="hidden md:inline">Créer une reservation</span>
-          <span className="md:hidden">Créer une reservation</span>
-        </Button>
       </div>
 
       {/* List */}

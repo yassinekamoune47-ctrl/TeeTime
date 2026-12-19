@@ -20,7 +20,7 @@ export default function TournamentSearchBar({ name, onNameChange, filters, onFil
   };
 
   return (
-    <div className="w-full rounded-2xl border border-border bg-card p-4 shadow-2xl md:p-6">
+    <div className="page-panel w-full p-4 shadow-2xl md:p-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {/* Name */}
         <div className="relative">
@@ -31,7 +31,7 @@ export default function TournamentSearchBar({ name, onNameChange, filters, onFil
             aria-label={t('search.name')}
             onChange={(e) => onNameChange(e.target.value)}
             placeholder={t('search.namePlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
 
@@ -44,7 +44,7 @@ export default function TournamentSearchBar({ name, onNameChange, filters, onFil
             aria-label={t('search.location')}
             onChange={(e) => handleChange('location', e.target.value)}
             placeholder={t('search.locationPlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
 
@@ -57,13 +57,13 @@ export default function TournamentSearchBar({ name, onNameChange, filters, onFil
             aria-label={t('search.date')}
             onChange={(e) => handleChange('date', e.target.value)}
             placeholder={t('search.datePlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
 
         {/* Status */}
         <Select value={filters.status} items={[{ value: '', label: t('search.statusPlaceholder') }, ...TOURNAMENT_STATUSES.map((status) => ({ value: status, label: t(`status.${TOURNAMENT_STATUS_KEYS[status]}`) }))]} onValueChange={(v) => handleChange('status', v ?? '')}>
-          <SelectTrigger aria-label={t('search.status')} className="w-full border-primary text-brand-green">
+          <SelectTrigger aria-label={t('search.status')} className="w-full text-foreground">
             <Trophy size={18} className="text-brand-green" />
             <SelectValue />
           </SelectTrigger>

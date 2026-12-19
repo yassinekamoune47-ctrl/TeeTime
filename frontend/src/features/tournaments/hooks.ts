@@ -42,7 +42,13 @@ export function useTournamentDetail(id: string | undefined, enabled = true) {
     enabled: !!id && enabled,
     staleTime: 0,
     refetchOnMount: 'always',
-    refetchInterval: 15_000,
+    retry: (failureCount, error) => {
+      if (isAxiosError(error) && error.response?.status === 404) return false;
+      return failureCount < 2;
+    },
+    refetchInterval: query => query.state.status === 'error'
+      && isAxiosError(query.state.error)
+      && query.state.error.response?.status === 404 ? false : 15_000,
   });
 }
 

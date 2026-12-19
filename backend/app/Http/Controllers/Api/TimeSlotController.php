@@ -7,6 +7,7 @@ use App\Models\Club;
 use App\Models\GolfCourse;
 use App\Models\TimeSlot;
 use App\Models\User;
+use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 class TimeSlotController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(private readonly ClubScopeService $clubs) {}
 
     public function searchTimeSlots(Request $request): JsonResponse
     {
@@ -75,7 +78,7 @@ class TimeSlotController extends Controller
                 'city' => $club->city,
                 'address' => $club->address,
                 'description' => $club->description ?? '',
-                'logoUrl' => $club->logo_url ?? '/teetime-logo.png',
+                'logoUrl' => $club->logo_url ?? '/teepal-logo.png',
                 'coverUrl' => $club->cover_url ?? '/club 1.png',
                 'openTime' => '07:00:00',
                 'closeTime' => '20:00:00',
@@ -132,8 +135,7 @@ class TimeSlotController extends Controller
     public function searchManagerTimeSlots(Request $request): JsonResponse
     {
         $request->validate(['dateFrom' => 'nullable|date_format:Y-m-d', 'dateTo' => 'nullable|date_format:Y-m-d']);
-        $user = $request->user();
-        $club = $user ? Club::where('owner_id', $user->id)->first() : null;
+        $club = $this->clubs->managedClub($request->user());
         $page = (int) $request->input('page', 0);
         $size = (int) $request->input('size', 50);
 
@@ -277,21 +279,13 @@ class TimeSlotController extends Controller
 
     private function canManageCourse(?User $user, int $courseId): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        if ($user->isAdmin()) {
+        if ($this->clubs->isAdmin($user)) {
             return true;
         }
 
-        $club = $user->managedClub;
+        $club = $this->clubs->managedClub($user);
 
-        if (! $club) {
-            return false;
-        }
-
-        return GolfCourse::where('id', $courseId)->where('club_id', $club->id)->exists();
+        return $club !== null && GolfCourse::where('id', $courseId)->where('club_id', $club->id)->exists();
     }
 
     /**

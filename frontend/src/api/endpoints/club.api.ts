@@ -30,6 +30,18 @@ export const clubApi = {
     reassignClub: (data: ReassignClub) =>
         api.patch('/clubs/reassign', data),
 
+    createResponsible: (clubId: string, data: { firstName: string; lastName: string; email: string; phone?: string; temporaryPassword: string; status: 'ACTIVE' | 'SUSPENDED' }) =>
+        api.post(`/clubs/${clubId}/responsible`, data),
+
+    updateResponsible: (clubId: string, data: { firstName: string; lastName: string; email: string; phone?: string }) =>
+        api.put(`/clubs/${clubId}/responsible`, data),
+
+    resetResponsiblePassword: (clubId: string, temporaryPassword: string) =>
+        api.post(`/clubs/${clubId}/responsible/reset-password`, { temporaryPassword }),
+
+    setResponsibleStatus: (clubId: string, status: 'ACTIVE' | 'SUSPENDED') =>
+        api.patch(`/clubs/${clubId}/responsible/status`, { status }),
+
     changeClubStatus: ({ clubId, status }: { clubId: string; status: string }) =>
         api.patch(`/clubs/change-status`, null, { params: { clubId, status } }),
 }

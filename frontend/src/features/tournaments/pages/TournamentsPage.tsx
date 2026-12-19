@@ -60,10 +60,10 @@ export default function TournamentsPage() {
   return (
     <div className="min-h-screen bg-background">
       <main>
-        <section className="relative overflow-hidden bg-secondary py-12 text-white sm:py-16">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.28),transparent_38%)]" />
-          <div className="relative mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
-            <div className="max-w-2xl space-y-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> Tournois APEX</div><h1 className="hero-title">{t('page.title')}</h1></div>
+        <section className="relative overflow-hidden bg-linear-to-br from-forest via-forest-elevated to-secondary py-12 text-on-forest sm:py-16">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(201,168,76,0.28),transparent_42%)]" />
+          <div className="relative mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl space-y-3"><div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={14} /> Tournois TeeTime</div><h1 className="hero-title text-white">{t('page.title')}</h1></div>
             <TournamentSearchBar name={searchInput} onNameChange={value => { setSearchInput(value); setPage(0); }}
               filters={filters} onFiltersChange={value => {
                 if (value.status !== filters.status) setView(value.status === 'INSCRIPTIONS_OUVERTES' ? 'open' : undefined);
@@ -73,31 +73,36 @@ export default function TournamentsPage() {
           </div>
         </section>
         <section className="bg-gradient-to-b from-background to-muted/20 py-10 sm:py-14">
-          <div className="mx-auto max-w-7xl space-y-7 px-4 sm:px-6">
+          <div className="mx-auto max-w-7xl space-y-7 px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-3 font-serif text-2xl font-bold text-brand-green"><Trophy className="text-primary" />{t('page.title')}</h2>
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <CalendarCheck size={18} className="mb-2 text-primary" aria-hidden />
-              <label className="grid gap-1 text-sm">Club<NativeSelect value={clubId} disabled={!clubs.data}
-                onChange={event => { setClubId(event.target.value); setPage(0); }}>
-                <option value="">Tous les clubs</option>{clubs.data?.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
-              </NativeSelect></label>
-              <label className="grid gap-1 text-sm">Format<NativeSelect value={format}
-                onChange={event => { setFormat(event.target.value as Format | ''); setPage(0); }}>
-                <option value="">Tous les formats</option>{Object.entries(COMPETITION_FORMATS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </NativeSelect></label>
-            </div>
-            <div className="flex flex-wrap gap-2" aria-label={t('search.filter')}>
-              {(['all', 'upcoming', 'open', 'live', 'finished'] as const).map(item => <Button key={item}
-                variant={(view ?? 'all') === item ? 'default' : 'outline'} aria-pressed={(view ?? 'all') === item}
-                onClick={() => {
-                  setView(item === 'all' ? undefined : item);
-                  setFilters(current => ({ ...current, status: '' }));
-                  setPage(0);
-                }}>
-                {item === 'live' ? 'En cours' : t(`registration.${item}`)}
-              </Button>)}
+            <div className="page-panel space-y-4 p-4 sm:p-5">
+              <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
+                <span className="hidden items-center gap-2 pb-2.5 text-xs font-semibold uppercase tracking-wider text-brand-ink lg:inline-flex">
+                  <CalendarCheck size={17} className="text-primary" aria-hidden />
+                  {t('search.filter')}
+                </span>
+                <label className="grid min-w-0 gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:min-w-52">Club<NativeSelect value={clubId} disabled={!clubs.data}
+                  onChange={event => { setClubId(event.target.value); setPage(0); }}>
+                  <option value="">Tous les clubs</option>{clubs.data?.map(club => <option key={club.id} value={club.id}>{club.name}</option>)}
+                </NativeSelect></label>
+                <label className="grid min-w-0 gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:min-w-52">Format<NativeSelect value={format}
+                  onChange={event => { setFormat(event.target.value as Format | ''); setPage(0); }}>
+                  <option value="">Tous les formats</option>{Object.entries(COMPETITION_FORMATS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </NativeSelect></label>
+              </div>
+              <div className="flex flex-wrap gap-2 border-t border-border/70 pt-3" aria-label={t('search.filter')}>
+                {(['all', 'upcoming', 'open', 'live', 'finished'] as const).map(item => <Button key={item} size="sm"
+                  variant={(view ?? 'all') === item ? 'default' : 'outline'} aria-pressed={(view ?? 'all') === item}
+                  onClick={() => {
+                    setView(item === 'all' ? undefined : item);
+                    setFilters(current => ({ ...current, status: '' }));
+                    setPage(0);
+                  }}>
+                  {item === 'live' ? 'En cours' : t(`registration.${item}`)}
+                </Button>)}
+              </div>
             </div>
             {!sessionLoading && !sessionFailed && <PrivateCompetition key={identity} />}
             <RequestState loading={query.isPending} error={error} retry={retryFailedRequests} />

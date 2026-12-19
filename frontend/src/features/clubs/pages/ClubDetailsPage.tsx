@@ -51,7 +51,7 @@ const club = (
   address: city,
   phone: '',
   email: '',
-  logoURL: '/teetime-logo.png',
+  logoURL: '/teepal-icon.png',
   coverURL,
   status: ECStatus.ACTIVE,
   ownerId: null,
@@ -155,66 +155,71 @@ export default function ClubDetailPage() {
 
         {/* Club header — LinkedIn style: cover banner + logo on left */}
         <section className="py-8">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="page-panel overflow-hidden">
               {/* Cover image — full width banner */}
-              <div className="relative h-32 w-full md:h-48">
+              <div className="relative h-40 w-full md:h-56">
                 <img
                   src={optimizedImage(club.coverURL)}
                   fetchPriority="high"
                   alt={club.name}
                   className="h-full w-full object-cover"
                 />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
               </div>
 
               {/* Logo + info — logo on left, overlapping cover */}
-              <div className="flex flex-col items-center md:items-start gap-2 px-6 pb-6">
+              <div className="flex flex-col items-center gap-2 px-6 pb-6 md:items-start">
                 <img
                     src={optimizedImage(club.logoURL)}
                     alt={club.name}
-                    className="h-24 w-24 -translate-y-12 rounded-full border-4 border-background object-cover bg-background md:h-35 md:w-35"
+                    className="relative z-10 h-24 w-24 -translate-y-12 rounded-2xl border-4 border-card bg-card object-cover shadow-lg ring-1 ring-primary/30 md:h-32 md:w-32"
                 />
-                <div className="-mt-8 flex flex-col items-center md:items-start gap-2 text-center">
+                <div className="-mt-8 flex flex-col items-center gap-2 text-center md:items-start md:text-left">
                     <h1 className="page-title text-brand-green">
                         {club.name}
                     </h1>
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <MapPin size={14} />
+                    <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground md:justify-start">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin size={14} className="text-primary" />
                         <span>{club.city}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Flag size={12} className="text-primary" />
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-action-muted px-2.5 py-0.5 text-xs font-medium text-action-ink">
+                        <Flag size={12} />
                         <span>{club.courses.length} {t('club.courses')}</span>
+                      </span>
                     </div>
                 </div>
                </div>
             </div>
 
             {/* Description — below the header card */}
-            <div className="mt-6">
-              <p className="text-base text-muted-foreground">{club.description}</p>
-            </div>
+            {club.description && (
+              <div className="page-panel mt-5 p-5 sm:p-6">
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{club.description}</p>
+              </div>
+            )}
           </div>
         </section>
 
         {/* Courses list */}
-        <section className="border-t border-border py-8">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="mb-6 flex items-center justify-between">
+        <section className="border-t border-border py-10">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-6 flex items-center justify-between gap-3">
                 <h2 className="section-title text-brand-green">
                     {t('club.courses')}
                 </h2>
                 <Button
                     variant="outline"
                     size="lg"
-                    className="gap-2 border-primary text-brand-green"
+                    className="gap-2"
                     onClick={() => setFilterOpen(true)}
                 >
                     <SlidersHorizontal size={18} />
                     <span className="hidden md:inline">{t('search.filter')}</span>
                 </Button>
             </div>
-            <div className="flex flex-col md:grid md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {club.courses.map((course) => (
                 <CourseCard
                   key={course.id}

@@ -83,8 +83,11 @@ export default function PasswordRecoveryPage() {
   });
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-lg items-center px-4 py-10 sm:px-6">
-      <Card className="w-full py-6 [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]">
+    <div className="relative min-h-[calc(100svh-5rem)] overflow-hidden bg-background">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(201,168,76,0.12),transparent_42%),radial-gradient(circle_at_80%_80%,rgba(45,106,79,0.14),transparent_46%)]" />
+      <main className="relative mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-lg items-center px-4 py-10 sm:px-6">
+        <Card className="relative w-full overflow-hidden py-6 [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(8)]">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/35 via-primary to-primary/35" />
         <CardHeader className="gap-3">
           {step === 'success' && <CheckCircle2 aria-hidden className="size-8 text-brand-green" />}
           <h1 ref={heading} tabIndex={-1} className="page-title text-brand-green">
@@ -158,7 +161,8 @@ export default function PasswordRecoveryPage() {
             </Link>
           )}
         </CardContent>
-      </Card>
-    </main>
+        </Card>
+      </main>
+    </div>
   );
 }

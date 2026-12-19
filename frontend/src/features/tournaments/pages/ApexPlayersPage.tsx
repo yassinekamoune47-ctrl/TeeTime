@@ -39,8 +39,8 @@ export default function ApexGuestsPanel() {
     </Card>
     <RequestState loading={query.isPending} error={query.error} retry={query.refetch} empty={!query.data?.length} />
     {!query.isError && <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {query.data?.map(guest => <Card key={guest.id} className={`space-y-3 rounded-2xl border-border bg-card p-5 shadow-panel transition hover:shadow-lg ${guest.active ? '' : 'opacity-70'}`}>
-        <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/15 text-primary"><UsersRound size={20} /></div><h2 className="font-semibold text-brand-green">{guest.firstName} {guest.lastName}</h2></div>
+      {query.data?.map(guest => <Card key={guest.id} className={`golf-card space-y-3 p-5 ${guest.active ? '' : 'opacity-70'}`}>
+        <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-action-muted text-action-ink"><UsersRound size={20} /></div><h2 className="font-serif text-lg font-semibold text-brand-green">{guest.firstName} {guest.lastName}</h2></div>
         <p className="text-xs font-medium">{guest.mergedIntoPlayerId
           ? t('guestMerge.mergedGuest', { id: guest.mergedIntoPlayerId })
           : t(`registration.${guest.active ? 'active' : 'archived'}`)}</p>

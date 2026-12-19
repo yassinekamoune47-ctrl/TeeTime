@@ -1,67 +1,29 @@
-export interface AdminKpis {
-    totalUsers: number;
-    totalPlayers: number;
-    totalManagers: number;
-    totalInfluencers: number;
-    totalClubs: number;
-    activeClubs: number;
-    reservationsLast30Days: number;
-    reservationsTrendPct: number;
-    pendingReservations: number;
-    pendingMembershipRequests: number;
-    activeTournaments: number;
-    revenueLast30Days: number;
-    revenueTrendPct: number;
-    newUsersThisMonth: number;
-}
-
-/** month formatted as "YYYY-MM", values are cumulative users per role */
-export interface MonthlyGrowthPoint {
-    month: string;
-    players: number;
-    managers: number;
-    influencers: number;
-}
-
-/** date formatted as "YYYY-MM-DD" */
-export interface DailyCountPoint {
-    date: string;
-    count: number;
-}
-
-export interface ClubCountPoint {
-    name: string;
-    count: number;
-}
-
-/** Latest reservation with its saved booking date. date "YYYY-MM-DD", time "HH:mm" */
-export interface AdminRecentReservation {
-    id: string;
-    playerName: string;
-    clubName: string;
-    courseName: string;
-    reservationDate: string;
-    time: string;
-    numberOfPlayers: number;
-    status: string;
-}
-
-export interface AdminDashboardData {
-    kpis: AdminKpis;
-    usersGrowth: MonthlyGrowthPoint[];
-    reservationsTrend: DailyCountPoint[];
-    activityHeatmap: DailyCountPoint[];
-    topClubs: ClubCountPoint[];
-    recentReservations: AdminRecentReservation[];
-    /** PENDING reservations the admin can accept or reject directly */
-    pendingReservationRequests: AdminRecentReservation[];
-}
-
 export interface ManagerKpis {
     todayReservations: number;
     pendingRequests: number;
     members: number;
     todayRevenue: number;
+    totalMembers: number;
+    activeSubscriptions: number;
+    expiredSubscriptions: number;
+    paidTotal: number;
+    pendingPayments: number;
+    pendingPaymentTotal: number;
+    tournaments: number;
+}
+
+export interface AdminDashboardData {
+    kpis: {
+        totalUsers: number; totalPlayers: number; totalManagers: number; totalInfluencers: number;
+        totalClubs: number; activeClubs: number; reservationsLast30Days: number;
+        reservationsTrendPct: number; pendingReservations: number; pendingMembershipRequests: number;
+        activeTournaments: number; revenueLast30Days: number; revenueTrendPct: number; newUsersThisMonth: number;
+    };
+    usersGrowth: { month: string; players: number; managers: number; influencers: number }[];
+    reservationsTrend: { date: string; count: number }[];
+    topClubs: { name: string; count: number }[];
+    recentReservations: { id: string; [key: string]: unknown }[];
+    pendingReservationRequests: { id: string; [key: string]: unknown }[];
 }
 
 /** date formatted as "YYYY-MM-DD", rate as a 0–100 percentage */
@@ -82,11 +44,20 @@ export interface DailyRevenuePoint {
     revenue: number;
 }
 
+export interface ManagerClubIdentity {
+    id: string;
+    name: string;
+    logoURL: string;
+    city: string;
+}
+
 export interface ManagerDashboardData {
     kpis: ManagerKpis;
     utilization: DailyRatePoint[];
     reservationsByStatus: StatusCountPoint[];
     revenue: DailyRevenuePoint[];
+    recentActivity: { id: string; action: string; createdAt: string | null }[];
+    club?: ManagerClubIdentity | null;
 }
 
 export interface PlayerKpis {

@@ -55,8 +55,8 @@ export default function TournamentRegistration({ tournament, refreshing, childre
         return <div key={category} className="space-y-2">
           <h4 className="font-medium text-brand-green">{t(`registration.${category}`)}</h4>
           {people.length === 0 ? <RequestState empty /> : <ul className="space-y-2">
-            {people.map(person => <li key={person.id} className="space-y-1 rounded border border-border p-3 text-sm">
-              <p>{person.participantName} · {t('registration.handicap')} : {person.handicapEvent}</p>
+            {people.map(person => <li key={person.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/60 p-3 text-sm">
+              <p className="font-medium">{person.participantName} · <span className="text-muted-foreground">{t('registration.handicap')} : {person.handicapEvent}</span></p>
               <RegistrationBadge status={person.status} />
             </li>)}
           </ul>}

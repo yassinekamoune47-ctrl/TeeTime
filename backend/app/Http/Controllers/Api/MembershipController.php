@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\Membership;
 use App\Models\MembershipRequest;
+use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 class MembershipController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(private readonly ClubScopeService $clubs) {}
 
     /**
      * Memberships whose price differs from the requested target by more than
@@ -72,7 +75,7 @@ class MembershipController extends Controller
     public function getMyMemberships(Request $request): JsonResponse
     {
         $user = $request->user();
-        $club = $user?->managedClub;
+        $club = $this->clubs->managedClub($user);
 
         if (! $club) {
             return $this->successResponse([], 'No club found');
@@ -122,7 +125,7 @@ class MembershipController extends Controller
             return [
                 'clubId' => (string) $club->id,
                 'clubName' => $club->localizedName(),
-                'clubLogoURL' => $club->logo_url ?? '/teetime-logo.png',
+                'clubLogoURL' => $club->logo_url ?? '/teepal-logo.png',
                 'clubCity' => $club->city ?? '',
                 'clubAddress' => $club->address ?? '',
                 'membershipId' => (string) $membership->id,
@@ -142,9 +145,9 @@ class MembershipController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
-        $club = $user?->managedClub;
+        $club = $this->clubs->managedClub($user);
 
-        if (! $club && $user && $user->isAdmin() && $request->filled('clubId')) {
+        if (! $club && $this->clubs->isAdmin($user) && $request->filled('clubId')) {
             $club = Club::find($request->input('clubId'));
         }
 
@@ -239,8 +242,8 @@ class MembershipController extends Controller
 
         $query = MembershipRequest::with(['user', 'membership.club'])->latest();
 
-        if (! $this->isAdmin($user)) {
-            $club = $user->managedClub;
+        if (! $this->clubs->isAdmin($user)) {
+            $club = $this->clubs->managedClub($user);
 
             if (! $club) {
                 return $this->successResponse([], 'No club assigned to this account');
@@ -274,8 +277,8 @@ class MembershipController extends Controller
             ->where('status', 'ACCEPTED')
             ->latest();
 
-        if (! $this->isAdmin($user)) {
-            $club = $user->managedClub;
+        if (! $this->clubs->isAdmin($user)) {
+            $club = $this->clubs->managedClub($user);
 
             if (! $club) {
                 return $this->successResponse([], 'No club assigned to this account');
@@ -370,16 +373,16 @@ class MembershipController extends Controller
 
     private function isAdmin($user): bool
     {
-        return $user?->isAdmin() === true;
+        return $this->clubs->isAdmin($user);
     }
 
     private function canManageClub($user, ?int $clubId): bool
     {
-        if ($this->isAdmin($user)) {
+        if ($this->clubs->isAdmin($user)) {
             return true;
         }
 
-        $club = $user->managedClub;
+        $club = $this->clubs->managedClub($user);
 
         return $club !== null && $clubId !== null && (int) $club->id === (int) $clubId;
     }

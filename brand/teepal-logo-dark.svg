@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2080" height="440" viewBox="0 0 1040 220" role="img" aria-labelledby="title description">
+  <title id="title">TEEPAL</title>
+  <desc id="description">Dark-background wordmark TEEPAL with a golf flag and green emblem.</desc>
+  <g transform="translate(16 20) scale(.9)">
+    <path d="M82 13v117" fill="none" stroke="#D5B878" stroke-width="5" stroke-linecap="round"/>
+    <path d="M85 17c19 1 34 7 54 18-18 11-35 15-54 12z" fill="#D5B878"/>
+    <path d="M19 137c31-29 78-38 124-18-29-2-53 8-71 24-17 15-38 14-53-6z" fill="#E8EEE8"/>
+    <path d="M21 151c36 20 91 18 126-7" fill="none" stroke="#AFC3B6" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="82" cy="137" rx="9" ry="3.5" fill="#E8EEE8"/>
+  </g>
+  <text x="230" y="153" fill="#F5F3ED" font-family="Geist, 'Avenir Next', Montserrat, Arial, sans-serif" font-size="138" font-weight="650" letter-spacing="10">TEEPAL</text>
+</svg>

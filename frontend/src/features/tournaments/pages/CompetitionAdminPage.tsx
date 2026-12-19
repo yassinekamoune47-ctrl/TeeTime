@@ -111,16 +111,16 @@ function CompetitionAdministration({ competitionId }: { competitionId?: string }
     {catalog.data && <>
       {!competitionId && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {catalog.data.events.data.map(item => <Button key={item.id} variant={item.id === id ? 'default' : 'outline'}
-          className="h-auto min-w-0 flex-col items-start gap-1.5 rounded-xl border-border bg-card p-4 text-left whitespace-normal wrap-anywhere text-card-foreground shadow-sm hover:border-primary/60 hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground" aria-pressed={item.id === id}
+          className="h-auto min-w-0 flex-col items-start gap-1.5 rounded-2xl border-border bg-card p-4 text-left whitespace-normal wrap-anywhere text-card-foreground shadow-panel hover:border-primary/50 hover:bg-accent aria-pressed:border-primary aria-pressed:bg-forest aria-pressed:text-on-forest" aria-pressed={item.id === id}
           disabled={task.isPending} onClick={() => selectEvent(item.id)}>
-          <span className="title-hover font-semibold">{item.name}</span><span className="text-xs font-normal text-muted-foreground">{COMPETITION_FORMATS[item.format]} · {localDate(item.date)}</span>
+          <span className="title-hover font-serif text-base font-semibold">{item.name}</span><span className={`text-xs font-normal ${item.id === id ? 'text-on-forest-muted' : 'text-muted-foreground'}`}>{COMPETITION_FORMATS[item.format]} · {localDate(item.date)}</span>
         </Button>)}
       </div>}
       {!competitionId && catalog.data.events.last_page > 1 && <div className="flex gap-2">
         <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</Button>
         <Button variant="outline" disabled={page >= catalog.data.events.last_page} onClick={() => setPage(page + 1)}>Suivant</Button>
       </div>}
-      {event && <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
+      {event && <section className="page-panel min-w-0 space-y-4 p-5 sm:p-6">
         <h2 className="section-title text-brand-green">{event.name}</h2>
         {event.format === 'STROKE_PLAY' && <a href="#d9-scorecards"
           className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-brand-green underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
@@ -162,7 +162,7 @@ function CompetitionAdministration({ competitionId }: { competitionId?: string }
           onSuccess: () => setFormRevision(value => value + 1),
         })} />}
       {event && <>
-        <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
+        <section className="page-panel min-w-0 space-y-4 p-5 sm:p-6">
           <h2 className="section-title text-brand-green">Participants</h2>
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-full space-y-2 sm:w-56">

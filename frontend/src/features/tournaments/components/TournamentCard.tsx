@@ -28,11 +28,11 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
     <Link to={`/tournaments/${tournament.id}`} aria-label={`${action} · ${tournament.name}`}
       className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
       <Card
-        className="h-full overflow-hidden rounded-2xl border-border bg-card p-0 shadow-panel motion-safe:transition motion-safe:duration-300 motion-safe:group-hover:-translate-y-1 group-hover:shadow-xl"
+        className="golf-card h-full overflow-hidden p-0"
       >
         <div className="flex flex-col h-full">
           {/* Image */}
-          <div className="relative w-full">
+          <div className="relative w-full overflow-hidden">
             <img
               src={tournament.image}
               alt={tournament.name}
@@ -41,15 +41,20 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
               className="h-56 w-full object-cover motion-safe:transition motion-safe:duration-500 motion-safe:group-hover:scale-105 md:h-64"
             />
             {/* Status badge — top right of image */}
-            <div className="absolute inset-0 bg-gradient-to-t from-secondary/65 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
             <Badge
-              className={`absolute top-3 right-3 border ${TOURNAMENT_STATUS_BADGES[status]}`}
+              className={`absolute top-3 right-3 border shadow-sm backdrop-blur-xs ${TOURNAMENT_STATUS_BADGES[status]}`}
             >
               {tournament.format || (tournament.registrationOpen && tournament.remainingPlaces === 0)
                 ? <CompetitionStatus state={tournament.competitionState} status={status}
                     registrationOpen={tournament.registrationOpen} remainingPlaces={tournament.remainingPlaces} />
                 : t(`status.${TOURNAMENT_STATUS_KEYS[status]}`)}
             </Badge>
+            {tournament.format && (
+              <span className="absolute bottom-3 left-3 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                {COMPETITION_FORMATS[tournament.format]}
+              </span>
+            )}
           </div>
 
           {/* Info */}
@@ -58,44 +63,49 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
               {tournament.name}
             </h3>
 
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <MapPin size={14} />
-              <span className="min-w-0 wrap-anywhere">{tournament.location}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Calendar size={14} />
-              <span>{tournamentScheduleDate(tournament.date, i18n.language, tournament.localSchedule?.date)}</span>
-            </div>
-
-            {tournament.clubName && (
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Trophy size={12} className="text-primary" />
-                <span className="min-w-0 wrap-anywhere">{tournament.clubName}</span>
+            <div className="space-y-1.5 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <MapPin size={14} className="shrink-0 text-primary" />
+                <span className="min-w-0 wrap-anywhere">{tournament.location}</span>
               </div>
-            )}
 
-            <p className="wrap-anywhere text-sm text-brand-green">{t('registration.course')} : {tournament.courseName || t('registration.notConfigured')}</p>
-            {tournament.format && <p className="text-sm font-medium">{COMPETITION_FORMATS[tournament.format]}</p>}
+              <div className="flex items-center gap-2">
+                <Calendar size={14} className="shrink-0 text-primary" />
+                <span>{tournamentScheduleDate(tournament.date, i18n.language, tournament.localSchedule?.date)}</span>
+              </div>
+
+              {tournament.clubName && (
+                <div className="flex items-center gap-2 text-xs">
+                  <Trophy size={13} className="shrink-0 text-primary" />
+                  <span className="min-w-0 wrap-anywhere">{tournament.clubName}</span>
+                </div>
+              )}
+            </div>
+
+            <p className="wrap-anywhere text-xs font-medium text-brand-green">{t('registration.course')} : {tournament.courseName || t('registration.notConfigured')}</p>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Users size={12} className="text-primary" />
+              <Users size={13} className="shrink-0 text-primary" />
               <Places tournament={tournament} />
             </div>
             <ConfigurationNotice tournament={tournament} />
-            <p className="mt-auto font-serif text-2xl font-bold text-primary">
-              {tournament.entryFee} MAD
-              <span className="text-sm font-normal text-muted-foreground"> {t('dialog.entryFee')}</span>
-            </p>
-            {!tournament.format && <p className="text-xs text-brand-green">{t(tournament.entryFee > 0 ? 'payments.offline' : 'registration.free')}</p>}
-            {player && (tournament.isRegistered
-              ? <Badge variant="outline" className="w-fit">{t('registration.alreadyRegistered')}</Badge>
-              : !canRegister && !tournament.configurationIncomplete && tournament.registrationBlockReason &&
-                <p className="text-sm text-muted-foreground">{tournament.registrationBlockReason}</p>)}
-            <span className={`inline-flex min-h-11 w-full items-center justify-center rounded-lg border px-3 text-center text-sm font-medium ${canRegister
-              ? 'border-transparent gold-action group-hover:bg-button-gold-hover group-active:bg-button-gold-active'
-              : 'border-border bg-background text-foreground group-hover:bg-muted'}`}>
-              {action}
-            </span>
+            <div className="mt-auto space-y-3 border-t border-border/70 pt-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-serif text-2xl font-bold text-primary">
+                  {tournament.entryFee} MAD
+                  <span className="font-sans text-xs font-normal text-muted-foreground"> · {t('dialog.entryFee')}</span>
+                </p>
+                {!tournament.format && <p className="text-xs font-medium text-brand-green">{t(tournament.entryFee > 0 ? 'payments.offline' : 'registration.free')}</p>}
+              </div>
+              {player && (tournament.isRegistered
+                ? <Badge variant="outline" className="w-fit">{t('registration.alreadyRegistered')}</Badge>
+                : !canRegister && !tournament.configurationIncomplete && tournament.registrationBlockReason &&
+                  <p className="text-xs text-muted-foreground">{tournament.registrationBlockReason}</p>)}
+              <span className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-3 text-center text-sm font-semibold motion-safe:transition-colors ${canRegister
+                ? 'border-transparent gold-action group-hover:bg-button-gold-hover group-active:bg-button-gold-active'
+                : 'border-border bg-background text-foreground group-hover:bg-muted'}`}>
+                {action}
+              </span>
+            </div>
           </div>
         </div>
       </Card>

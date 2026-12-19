@@ -5,8 +5,7 @@ import { homeForRole } from '@/routes/navigation';
 import { UserFacingError } from '@/lib/apiError';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { toUser, type LoginDTO } from '@/features/auth/types';
-import { dashboard, dashboardModules } from '@/routes/lazy';
+import type { LoginDTO } from '@/features/auth/types';
 
 export function useLogin() {
     const loginStore = useAuthStore((state) => state.login);
@@ -22,13 +21,6 @@ export function useLogin() {
                 throw new UserFacingError(t('login.invalidResponse'));
             }
 
-            const { role } = toUser(data.data);
-            if ((role === 'ADMIN' || role === 'MANAGER' || role === 'PLAYER') && homeForRole(role) === '/dashboard') {
-                void Promise.all([dashboard.lazy(), dashboardModules[role]()]).catch(() => {
-                    // The router handles import failures when opening the route.
-                });
-            }
-
             const session = await authApi.me();
             if (session.data?.success !== true || session.data.data?.id !== data.data.id) {
                 throw new UserFacingError(t('login.sessionUnavailable'));
@@ -37,8 +29,7 @@ export function useLogin() {
             return { ...data, data: session.data.data };
         },
         onSuccess: (response) => {
-            // Drop any cached data from a previous session before hydrating
-            // the new account, otherwise the old dashboard can flash through.
+            // Drop any cached data from a previous session before hydrating the new account.
             queryClient.clear();
 
             // MFA response has availableMethods, NOT success

@@ -70,8 +70,8 @@ export function CompetitionForm({ event, clubs, courses, timeZone, save, busy }:
     save(data);
   }
 
-  return <form onSubmit={handleSubmit(submit)} className="grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
-    <h2 className="font-serif text-xl font-semibold text-brand-green">{event ? 'Informations du tournoi' : 'Créer un tournoi'}</h2>
+  return <form onSubmit={handleSubmit(submit)} className="page-panel grid min-w-0 gap-5 p-5 sm:p-6">
+    <h2 className="section-title text-brand-green">{event ? 'Informations du tournoi' : 'Créer un tournoi'}</h2>
     {!event && <label className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/10 p-3 text-sm">
       <input type="checkbox" className="size-4 shrink-0 accent-primary" {...register('testData')} />
       Créer comme tournoi TEST. Réservé aux scénarios de recette.

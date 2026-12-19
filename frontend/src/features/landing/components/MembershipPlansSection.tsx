@@ -31,7 +31,7 @@ export default function MembershipPlansSection() {
     <section id="membership-plans" className="relative overflow-hidden bg-surface py-20 md:py-28">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,rgba(201,168,76,0.12),transparent_35%),radial-gradient(circle_at_100%_100%,rgba(45,106,79,0.1),transparent_40%)]" />
 
-      <div className="relative mx-auto w-full max-w-7xl px-6 md:px-25">
+      <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
         <SectionHeading
           eyebrow={t('sections.memberships.eyebrow')}
           title={t('sections.memberships.title')}
@@ -39,7 +39,7 @@ export default function MembershipPlansSection() {
           action={
             <Link
               to="/memberships"
-              className="inline-flex items-center gap-2 rounded-md border border-secondary/25 px-5 py-2.5 text-sm font-medium text-brand-green transition-colors hover:border-primary hover:text-primary-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-secondary/25 bg-card px-5 py-2.5 text-sm font-medium text-brand-green shadow-xs transition-colors hover:border-primary hover:text-brand-ink"
             >
               {t('sections.memberships.viewAll')}
               <ArrowUpRight size={16} />

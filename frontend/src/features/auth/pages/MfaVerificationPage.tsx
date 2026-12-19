@@ -28,23 +28,25 @@ export default function MfaVerificationPage() {
     if (!mfaPending) return <Navigate to="/login" replace />;
 
     return (
-        <div className="flex min-h-[calc(100svh-5rem)] items-center justify-center bg-background px-4 py-10 sm:px-6">
-            <div className="w-full max-w-md">
-                <div className="page-panel p-5 sm:p-8">
+        <div className="relative flex min-h-[calc(100svh-5rem)] items-center justify-center overflow-hidden bg-background px-4 py-10 sm:px-6">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(201,168,76,0.12),transparent_42%),radial-gradient(circle_at_80%_80%,rgba(45,106,79,0.14),transparent_46%)]" />
+            <div className="relative w-full max-w-md">
+                <div className="page-panel relative overflow-hidden p-6 sm:p-8">
+                    <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/35 via-primary to-primary/35" />
 
                     {/* Back to login */}
                     <Link
                         to="/login"
-                        className="mb-4 flex items-center gap-1.5 text-xs font-medium tracking-widest text-brand-green underline-offset-4 hover:underline motion-safe:transition-colors"
+                        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand-green underline-offset-4 hover:underline motion-safe:transition-colors"
                     >
                         <ArrowLeft size={14} />
                         {t('mfa.backToLogin')}
                     </Link>
 
                     {/* Shield icon */}
-                    <div className="mb-2 text-center">
-                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                            <ShieldCheck size={28} className="text-primary" />
+                    <div className="mb-3 text-center">
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-action-muted ring-1 ring-action/20">
+                            <ShieldCheck size={28} className="text-action-ink" />
                         </div>
                     </div>
 

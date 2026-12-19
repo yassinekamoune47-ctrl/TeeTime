@@ -61,9 +61,9 @@ export function CompetitionProgramme({ event, holes, run, busy }: {
     }]));
   }
 
-  return <div className="grid gap-4 xl:grid-cols-2">
-    <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
-      <h2 className="font-serif text-xl font-semibold text-brand-green">Groupes et départs</h2>
+  return <div className="grid gap-5 xl:grid-cols-2">
+    <section className="page-panel min-w-0 space-y-4 p-5 sm:p-6">
+      <h2 className="section-title text-brand-green">Groupes et départs</h2>
       {!groupData.length && <p className="rounded-xl border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">Aucun groupe de départ.</p>}
       <ul className="space-y-2">
         {event.adminGroups.map((group, index) => {
@@ -100,8 +100,8 @@ export function CompetitionProgramme({ event, holes, run, busy }: {
         <Button type="submit" className="w-full sm:w-auto sm:justify-self-start" disabled={busy || !players.length}>Ajouter le groupe</Button>
       </form>}
     </section>
-    <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
-      <h2 className="font-serif text-xl font-semibold text-brand-green">Résultats et classement</h2>
+    <section className="page-panel min-w-0 space-y-4 p-5 sm:p-6">
+      <h2 className="section-title text-brand-green">Résultats et classement</h2>
       {!resultData.length && <p className="rounded-xl border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">Aucun résultat saisi.</p>}
       <ul className="space-y-2">
         {event.adminResults.map((result, index) => <li key={result.entryIds.join('-')} className="space-y-2 rounded-xl border border-border bg-background p-3 text-sm wrap-anywhere">

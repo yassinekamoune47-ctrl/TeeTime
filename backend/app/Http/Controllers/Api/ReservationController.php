@@ -8,6 +8,7 @@ use App\Models\GolfCourse;
 use App\Models\Notification;
 use App\Models\Reservation;
 use App\Models\TimeSlot;
+use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 class ReservationController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(private readonly ClubScopeService $clubs) {}
 
     public function searchPlayerReservations(Request $request): JsonResponse
     {
@@ -359,9 +362,7 @@ class ReservationController extends Controller
 
     private function managerClub(Request $request): ?Club
     {
-        $user = $request->user();
-
-        return $user ? Club::where('owner_id', $user->id)->first() : null;
+        return $this->clubs->managedClub($request->user());
     }
 
     public function cancel(Request $request, string $id): JsonResponse

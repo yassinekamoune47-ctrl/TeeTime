@@ -89,29 +89,29 @@ export default function SessionPage() {
     <div className="min-h-screen bg-background">
 
       <main>
-        <div className="mx-auto max-w-7xl px-6 py-8">
-          <div>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <h2 className="text-xs font-medium tracking-widest text-muted-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="space-y-6">
+            <div className="page-panel flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-ink">
                   {t('page.availableSlots')}
                 </h2>
                 <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <CalendarDays size={14} className="shrink-0 text-primary" />
+                  <CalendarDays size={15} className="shrink-0 text-primary" />
                   <input
                     type="date"
                     value={activeDate}
                     min={availableDates[0]}
                     max={availableDates[availableDates.length - 1]}
                     onChange={(e) => setPickedDate(e.target.value)}
-                    className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground focus:border-primary focus:outline-none"
+                    className="rounded-xl border border-input/70 bg-surface px-3 py-1.5 text-xs text-foreground focus:border-ring focus:outline-none"
                   />
                 </label>
               </div>
               <Button
                 variant="outline"
                 size="lg"
-                className="gap-2 border-primary text-brand-green"
+                className="gap-2"
                 onClick={() => setFilterOpen(true)}
               >
                 <SlidersHorizontal size={18} />

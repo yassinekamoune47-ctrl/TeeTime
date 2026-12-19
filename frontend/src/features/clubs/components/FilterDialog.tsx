@@ -42,14 +42,14 @@ export default function FilterDialog({ open, onOpenChange, values, onChange, sho
             value={values.date}
             onChange={(e) => handleChange('date', e.target.value)}
             placeholder={t('search.datePlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
       </div>
 
       {/* Time From */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium tracking-widest text-primary">{t('search.timeFrom')}</label>
+        <label className="text-xs font-medium tracking-widest text-brand-ink">{t('search.timeFrom')}</label>
         <div className="relative">
           <Clock size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
@@ -57,14 +57,14 @@ export default function FilterDialog({ open, onOpenChange, values, onChange, sho
             value={values.timeFrom}
             onChange={(e) => handleChange('timeFrom', e.target.value)}
             placeholder={t('search.timeFromPlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
       </div>
 
       {/* Time To */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium tracking-widest text-primary">{t('search.timeTo')}</label>
+        <label className="text-xs font-medium tracking-widest text-brand-ink">{t('search.timeTo')}</label>
         <div className="relative">
           <Clock size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
@@ -72,14 +72,14 @@ export default function FilterDialog({ open, onOpenChange, values, onChange, sho
             value={values.timeTo}
             onChange={(e) => handleChange('timeTo', e.target.value)}
             placeholder={t('search.timeToPlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
       </div>
 
       {/* Players */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium tracking-widest text-primary">{t('search.players')}</label>
+        <label className="text-xs font-medium tracking-widest text-brand-ink">{t('search.players')}</label>
         <div className="relative">
           <Users size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
           <Input
@@ -88,7 +88,7 @@ export default function FilterDialog({ open, onOpenChange, values, onChange, sho
             value={values.players}
             onChange={(e) => handleChange('players', e.target.value)}
             placeholder={t('search.playersPlaceholder')}
-            className="pl-10 border border-primary placeholder:text-secondary"
+            className="pl-10"
           />
         </div>
       </div>
@@ -96,7 +96,7 @@ export default function FilterDialog({ open, onOpenChange, values, onChange, sho
       {/* Holes — only when showHoles is true */}
       {showHoles && (
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium tracking-widest text-primary">{t('search.holes')}</label>
+          <label className="text-xs font-medium tracking-widest text-brand-ink">{t('search.holes')}</label>
           <div className="relative">
             <Flag size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
             <Input
@@ -105,7 +105,7 @@ export default function FilterDialog({ open, onOpenChange, values, onChange, sho
               value={values.holes}
               onChange={(e) => handleChange('holes', e.target.value)}
               placeholder={t('search.holesPlaceholder')}
-              className="pl-10 border border-primary placeholder:text-secondary"
+              className="pl-10"
             />
           </div>
         </div>

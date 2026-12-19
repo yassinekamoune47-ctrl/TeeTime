@@ -17,9 +17,9 @@ export default function SlotButton({ slot, onClick }: SlotButtonProps) {
       onClick={slot.available ? onClick : undefined}
       disabled={!slot.available}
       className={`
-        flex flex-col gap-3 rounded-lg border p-4 text-left transition-all
+        flex flex-col gap-3 rounded-2xl border p-4 text-left transition-all
         ${slot.available
-          ? 'border-primary bg-primary/5 hover:bg-primary/10 cursor-pointer'
+          ? 'border-primary/45 bg-card shadow-panel hover:-translate-y-0.5 hover:border-primary hover:bg-primary/5 hover:shadow-[var(--shadow-card-hover)] cursor-pointer'
           : 'border-border bg-muted/50 cursor-not-allowed opacity-60'
         }
       `}

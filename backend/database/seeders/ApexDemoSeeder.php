@@ -85,7 +85,7 @@ class ApexDemoSeeder extends Seeder
             ] as [$label, $status, $capacity, $fee, $eventDay, $openingDay, $closingDay, $participants]) {
                 $name = 'APEX Demo — '.$label;
                 $tournament = Tournament::firstOrCreate(['name' => $name], [
-                    'description' => 'Tournoi fictif pour la démonstration locale du MVP APEX Network.',
+                    'description' => 'Tournoi fictif pour la démonstration locale du MVP TeeTime.',
                     'location' => $course->location, 'course_name' => $course->name,
                     'club_id' => $club->id, 'golf_course_id' => $course->id,
                     'date' => $today->addDays($eventDay),

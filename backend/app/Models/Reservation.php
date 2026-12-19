@@ -56,7 +56,7 @@ class Reservation extends Model
             'numberOfPlayers' => (int) $this->number_of_players,
             'clubId' => $club ? (string) $club->id : '',
             'clubName' => $club ? $club->name : 'TeeTime Golf Club',
-            'clubLogoURL' => $club ? $club->logo_url : '/teetime-logo.png',
+            'clubLogoURL' => $club ? $club->logo_url : '/teepal-logo.png',
             'courseId' => $course ? (string) $course->id : '',
             'courseName' => $course ? $course->name : '',
             'timeSlotId' => $slot ? (string) $slot->id : '',

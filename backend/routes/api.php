@@ -4,6 +4,11 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ApexRegistrationController;
 use App\Http\Controllers\Api\CompetitionController;
 use App\Http\Controllers\Api\ClubController;
+use App\Http\Controllers\Api\ClubManagerController;
+use App\Http\Controllers\Api\ClubTournamentController;
+use App\Http\Controllers\Api\ClubMemberController;
+use App\Http\Controllers\Api\ClubSubscriptionController;
+use App\Http\Controllers\Api\ClubSubscriptionPaymentController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GolfCourseController;
 use App\Http\Controllers\Api\HoleScoreController;
@@ -15,6 +20,7 @@ use App\Http\Controllers\Api\PasswordRecoveryController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductOrderController;
 use App\Http\Controllers\Api\ReservationController;
+use App\Http\Controllers\Api\ResponsibleController;
 use App\Http\Controllers\Api\ScorecardController;
 use App\Http\Controllers\Api\ScoringAdminController;
 use App\Http\Controllers\Api\SessionController;
@@ -124,6 +130,15 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
         Route::delete('/{slot}', 'destroy')->whereNumber('slot');
     });
 
+    Route::prefix('admin/responsibles')->controller(ResponsibleController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::put('/{responsible}', 'update')->whereNumber('responsible');
+        Route::patch('/{responsible}/status', 'setStatus')->whereNumber('responsible');
+        Route::post('/{responsible}/reset-password', 'resetPassword')->whereNumber('responsible');
+        Route::patch('/{responsible}/club', 'reassignClub')->whereNumber('responsible');
+    });
+
     Route::prefix('admin/test-data')->controller(\App\Http\Controllers\Api\TestDataController::class)->group(function () {
         Route::get('/', 'index');
         Route::get('/record', 'inspect');
@@ -160,6 +175,14 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::post('/clubs/add', [ClubController::class, 'store']);
     Route::patch('/clubs/update', [ClubController::class, 'updateFromFormData']);
     Route::patch('/clubs/reassign', [ClubController::class, 'reassign']);
+    Route::post('/clubs/{club}/responsible', [ClubManagerController::class, 'store'])->whereNumber('club');
+    Route::put('/clubs/{club}/responsible', [ClubManagerController::class, 'update'])->whereNumber('club');
+    Route::patch('/clubs/{club}/responsible/status', [ClubManagerController::class, 'setStatus'])->whereNumber('club');
+    Route::post('/clubs/{club}/responsible/reset-password', [ClubManagerController::class, 'resetPassword'])->whereNumber('club');
+    Route::get('/manager/tournaments', [ClubTournamentController::class, 'index']);
+    Route::get('/manager/tournaments/time-zone', [ClubTournamentController::class, 'timeZone']);
+    Route::post('/manager/tournaments', [ClubTournamentController::class, 'store']);
+    Route::put('/manager/tournaments/{id}', [ClubTournamentController::class, 'update'])->whereNumber('id');
     Route::patch('/clubs/change-status', [ClubController::class, 'changeStatus']);
     Route::post('/clubs', [ClubController::class, 'store']);
     Route::put('/clubs/{club}', [ClubController::class, 'update']);
@@ -197,6 +220,15 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::delete('/reservations/{id}', [ReservationController::class, 'cancel'])->whereNumber('id');
 
     // ─── Memberships & requests ───
+    Route::apiResource('club-members', ClubMemberController::class)->only(['index', 'store', 'show', 'update']);
+    Route::get('/club-subscriptions/members', [ClubSubscriptionController::class, 'members']);
+    Route::get('/club-subscriptions', [ClubSubscriptionController::class, 'index']);
+    Route::post('/club-subscriptions', [ClubSubscriptionController::class, 'store']);
+    Route::get('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'show'])->whereNumber('clubSubscription');
+    Route::put('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'update'])->whereNumber('clubSubscription');
+    Route::get('/club-payments', [ClubSubscriptionPaymentController::class, 'index']);
+    Route::post('/club-payments', [ClubSubscriptionPaymentController::class, 'store']);
+    Route::patch('/club-payments/{payment}/mark-paid', [ClubSubscriptionPaymentController::class, 'markPaid'])->whereNumber('payment');
     Route::post('/memberships/getMyMemberships', [MembershipController::class, 'getMyMemberships']);
     Route::post('/memberships/player/clubs', [MembershipController::class, 'searchPlayerClubs']);
     Route::post('/memberships/add', [MembershipController::class, 'store']);

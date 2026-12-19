@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/shared/WorkspacePageHeader';
 import {useState, useEffect} from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -124,11 +125,12 @@ export default function UsersPage() {
     return next;
   });
 
-  return <div className="min-w-0 space-y-5">
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('users.title')}>
-      <Button variant={guests ? 'outline' : 'default'} aria-pressed={!guests} onClick={() => changeSection(false)}>{t('users.management.accounts')}</Button>
-      <Button variant={guests ? 'default' : 'outline'} aria-pressed={guests} onClick={() => changeSection(true)}>{t('users.management.guests')}</Button>
-    </div>
+  return <div className="min-w-0 space-y-6">
+    <WorkspacePageHeader title={t('users.title')}
+      actions={<div className="flex flex-wrap gap-2" role="group" aria-label={t('users.title')}>
+        <Button variant={guests ? 'outline' : 'default'} className={guests ? 'border-white/25 bg-white/10 text-on-forest hover:bg-white/20 hover:text-white' : undefined} aria-pressed={!guests} onClick={() => changeSection(false)}>{t('users.management.accounts')}</Button>
+        <Button variant={guests ? 'default' : 'outline'} className={!guests ? 'border-white/25 bg-white/10 text-on-forest hover:bg-white/20 hover:text-white' : undefined} aria-pressed={guests} onClick={() => changeSection(true)}>{t('users.management.guests')}</Button>
+      </div>} />
     {guests ? <ApexGuestsPanel /> : <UserAccounts />}
   </div>;
 }
@@ -249,19 +251,19 @@ function UserAccounts() {
     </Card>
     <RequestState loading={query.isPending} error={query.error} retry={query.refetch} />
     {query.isSuccess && !users.length && <p role="status" className="rounded-lg border border-border bg-card p-4">{t('users.empty')}</p>}
-    {users.length > 0 && (tableLayout ? <Card className="overflow-hidden">
-      <table className="w-full table-fixed text-left text-sm" aria-label={t('users.title')}>
-        <thead className="bg-muted text-foreground">
-          <tr>{tableLabels.map(label => <th key={label} scope="col" className={`p-2 wrap-anywhere lg:px-4 ${label === 'email' ? 'w-1/4' : ''}`}>{t(`users.table.${label}`)}</th>)}</tr>
+    {users.length > 0 && (tableLayout ? <Card className="page-panel overflow-hidden py-0">
+      <table className="data-table w-full table-fixed text-left text-sm" aria-label={t('users.title')}>
+        <thead>
+          <tr>{tableLabels.map(label => <th key={label} scope="col" className={`p-3 wrap-anywhere lg:px-4 ${label === 'email' ? 'w-1/4' : ''}`}>{t(`users.table.${label}`)}</th>)}</tr>
         </thead>
-        <tbody>{users.map(user => <tr key={user.id} className="border-t border-border">
+        <tbody>{users.map(user => <tr key={user.id} className="border-t border-border hover:bg-muted/35">
           {accountValues(user).map((value, index) => index === 0
-            ? <th scope="row" key={tableLabels[index]} className="p-2 align-top wrap-anywhere lg:px-4">{value}</th>
-            : <td key={tableLabels[index]} className="p-2 align-top wrap-anywhere lg:px-4">{value}</td>)}
+            ? <th scope="row" key={tableLabels[index]} className="p-3 align-top wrap-anywhere lg:px-4">{value}</th>
+            : <td key={tableLabels[index]} className="p-3 align-top wrap-anywhere lg:px-4">{value}</td>)}
         </tr>)}</tbody>
       </table>
     </Card> : <ul className="space-y-3">
-      {users.map(user => <li key={user.id}><Card className="p-4">
+      {users.map(user => <li key={user.id}><Card className="golf-card p-4">
         <dl className="grid grid-cols-2 gap-3 text-sm">{accountValues(user).map((value, index) =>
           <div key={tableLabels[index]} className={`min-w-0 wrap-anywhere ${index < 2 ? 'col-span-2' : ''}`}>
             <dt className="text-xs text-muted-foreground">{t(`users.table.${tableLabels[index]}`)}</dt><dd>{value}</dd>

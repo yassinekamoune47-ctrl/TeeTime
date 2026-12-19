@@ -1,3 +1,5 @@
+import { WorkspacePageHeader } from '@/components/shared/WorkspacePageHeader';
+import { ArrowLeft } from 'lucide-react';
 import { ConvertTournament } from '../components/ConvertTournament';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -19,19 +21,21 @@ function ParticipantCard({ registration, readOnly, showTournament }: { registrat
   const { t, i18n } = useTranslation('tournaments');
   const mutation = useUpdateEventHandicap();
   const payment = useUpdateRegistrationPayment();
-  return <Card className="space-y-3 p-4">
-    <h2 className="wrap-anywhere font-semibold text-brand-green">{registration.participantName}</h2>
-    {showTournament && <Link className="wrap-anywhere text-sm text-brand-green underline underline-offset-4"
+  return <Card className="golf-card space-y-3 p-5">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <h2 className="wrap-anywhere font-serif text-lg font-semibold text-brand-green">{registration.participantName}</h2>
+      <RegistrationBadge status={registration.status} />
+    </div>
+    {showTournament && <Link className="wrap-anywhere text-sm font-medium text-brand-green underline underline-offset-4 hover:text-brand-ink"
       to={`/manage-tournaments/${registration.tournamentId}/participants?status=${registration.status}`}>{registration.tournament.name}</Link>}
-    <RegistrationBadge status={registration.status} />
     <RegistrationPayment paymentStatus={registration.paymentStatus} paymentAmount={registration.paymentAmount}
       entryFee={registration.tournament.entryFee} enabled={registration.tournament.status !== 'ARCHIVE' && registration.status !== 'CANCELLED'}
       onSave={data => payment.mutateAsync({ id: registration.id, data })} />
-    <dl className="space-y-2 text-sm">
-      <div><dt className="text-muted-foreground">{t('registration.category')}</dt><dd>{t(`registration.${registration.category}`)}</dd></div>
-      <div><dt className="text-muted-foreground">{t('registration.origin')}</dt><dd>{t(`registration.${registration.origin}`)}</dd></div>
-      <div><dt className="text-muted-foreground">{t('registration.createdAt')}</dt><dd>{tournamentDate(registration.createdAt, i18n.language)}</dd></div>
-      {registration.cancelledAt && <div><dt className="text-muted-foreground">{t('registration.cancelledAt')}</dt><dd>{tournamentDate(registration.cancelledAt, i18n.language)}</dd></div>}
+    <dl className="grid grid-cols-2 gap-2.5 rounded-xl border border-border/70 bg-background/60 p-3 text-sm">
+      <div><dt className="text-xs text-muted-foreground">{t('registration.category')}</dt><dd className="font-medium">{t(`registration.${registration.category}`)}</dd></div>
+      <div><dt className="text-xs text-muted-foreground">{t('registration.origin')}</dt><dd className="font-medium">{t(`registration.${registration.origin}`)}</dd></div>
+      <div className="col-span-2"><dt className="text-xs text-muted-foreground">{t('registration.createdAt')}</dt><dd className="font-medium">{tournamentDate(registration.createdAt, i18n.language)}</dd></div>
+      {registration.cancelledAt && <div className="col-span-2"><dt className="text-xs text-muted-foreground">{t('registration.cancelledAt')}</dt><dd className="font-medium">{tournamentDate(registration.cancelledAt, i18n.language)}</dd></div>}
     </dl>
     {!readOnly && registration.canEditHandicap ? <HandicapEditor key={registration.handicapEvent} value={registration.handicapEvent} label={t('registration.eventHandicap')}
       pending={mutation.isPending} onSave={handicapEvent => mutation.mutateAsync({ id: registration.id, handicapEvent })} /> : <div className="text-sm">
@@ -73,24 +77,28 @@ export default function TournamentParticipantsPage() {
   const archived = detail.data?.status === 'ARCHIVE';
   const readOnly = archived || !detail.data || detail.isError;
   return <div className="space-y-6">
-    <Link className="text-sm text-brand-green underline" to="/manage-tournaments">{t('registration.back')}</Link>
-    <h1 className="page-title text-brand-green">{t(isGlobal ? 'registration.allRegistrations' : 'registration.participants')}{detail.data ? ` — ${detail.data.name}` : ''}</h1>
+    <Link className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-medium text-brand-green shadow-xs transition-colors hover:border-primary/45 hover:bg-muted/60" to="/manage-tournaments"><ArrowLeft size={16} aria-hidden />{t('registration.back')}</Link>
+    <WorkspacePageHeader
+      title={`${t(isGlobal ? 'registration.allRegistrations' : 'registration.participants')}${detail.data ? ` — ${detail.data.name}` : ''}`}
+      description={detail.data ? `${tournamentScheduleDate(detail.data.date, i18n.language, detail.data.localSchedule?.date)} · ${detail.data.courseName || t('registration.notConfigured')}` : undefined}
+      actions={detail.data?.format === 'STROKE_PLAY' ? <Link className="inline-flex min-h-10 items-center rounded-xl gold-action px-4 py-2 text-sm font-semibold shadow-sm" to={`/manage-tournaments/${id}/programme`}>Programme, groupes et scoring</Link> : undefined}
+    />
     {!isGlobal && <RequestState loading={detail.isPending} error={detail.error} retry={detail.refetch} />}
-    {detail.data && !detail.isError && <Card className="space-y-2 p-4">
-      <p>{tournamentScheduleDate(detail.data.date, i18n.language, detail.data.localSchedule?.date)} · {detail.data.courseName || t('registration.notConfigured')}</p>
-      <p className="text-sm">{t('registration.opens')} : {tournamentScheduleDate(detail.data.registrationOpensAt, i18n.language, detail.data.localSchedule?.registrationOpensAt)}</p>
-      <p className="text-sm">{t('registration.closes')} : {tournamentScheduleDate(detail.data.registrationClosesAt, i18n.language, detail.data.localSchedule?.registrationClosesAt)}</p>
-      <Places tournament={detail.data} />
+    {detail.data && !detail.isError && <Card className="page-panel space-y-3 p-5">
+      <div className="grid gap-3 text-sm sm:grid-cols-3">
+        <div><p className="text-xs text-muted-foreground">{t('registration.opens')}</p><p className="font-medium">{tournamentScheduleDate(detail.data.registrationOpensAt, i18n.language, detail.data.localSchedule?.registrationOpensAt)}</p></div>
+        <div><p className="text-xs text-muted-foreground">{t('registration.closes')}</p><p className="font-medium">{tournamentScheduleDate(detail.data.registrationClosesAt, i18n.language, detail.data.localSchedule?.registrationClosesAt)}</p></div>
+        <div><Places tournament={detail.data} /></div>
+      </div>
       <ConfigurationNotice tournament={detail.data} />
-      {archived && <p className="text-sm text-foreground">{t('registration.archivedReadOnly')}</p>}
+      {archived && <p className="rounded-xl border border-border bg-muted/40 p-3 text-sm text-foreground">{t('registration.archivedReadOnly')}</p>}
       <p className="text-sm text-muted-foreground">{t(detail.data.entryFee > 0 ? 'payments.offline' : 'registration.free')}</p>
     </Card>}
     {detail.data && !detail.isError && !detail.data.format && <>
       <ConvertTournament key={`convert-${id}`} id={id} />
       <ScoringAdmin key={`scoring-${id}`} tournamentId={id} clubId={detail.data.clubId ?? undefined} readOnly={readOnly} />
     </>}
-    {detail.data?.format === 'STROKE_PLAY' && <Link className="text-sm font-medium text-brand-green underline" to={`/manage-tournaments/${id}/programme`}>Programme, groupes et scoring</Link>}
-    <Card className="space-y-4 p-4">
+    <Card className="page-panel space-y-4 p-5">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="space-y-2"><Label htmlFor="registration-search">{t('registration.search')}</Label><Input id="registration-search" value={search} onChange={event => { setPage(0); setSearch(event.target.value); }} /></div>
         <div className="space-y-2"><Label htmlFor="registration-category">{t('registration.category')}</Label>

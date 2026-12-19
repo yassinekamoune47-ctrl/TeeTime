@@ -69,20 +69,22 @@ export default function ReservationPage() {
     <div className="min-h-screen bg-background">
 
       <main>
-        <section className="relative overflow-hidden bg-secondary py-12 text-white sm:py-16"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.3),transparent_40%)]" /><div className="relative mx-auto max-w-7xl px-4 sm:px-6">
+        <section className="relative overflow-hidden bg-linear-to-br from-forest via-forest-elevated to-secondary py-12 text-on-forest sm:py-16">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(201,168,76,0.28),transparent_42%)]" />
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8 max-w-2xl">
-            <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">
+            <p className="text-xs font-semibold tracking-[0.22em] text-gold-highlight uppercase">
               <span className="inline-flex items-center gap-2"><Sparkles size={14} />{t('page.eyebrow')}</span>
             </p>
             <h1 className="hero-title mt-2 text-white">
               {t('page.title')}
             </h1>
-            <p className="mt-2 text-sm leading-6 text-white/70 sm:text-base">
+            <p className="mt-2 text-sm leading-6 text-on-forest-muted sm:text-base">
               {t('page.subtitle')}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-2xl sm:p-5">
+          <div className="page-panel p-4 shadow-2xl sm:p-5">
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <div className="relative flex-1">
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
@@ -90,7 +92,7 @@ export default function ReservationPage() {
                 value={clubName}
                 onChange={(e) => setClubName(e.target.value)}
                 placeholder={t('search.clubName')}
-                className="pl-10 border-primary placeholder:text-secondary"
+                className="pl-10"
               />
             </div>
             <div className="relative md:w-56">
@@ -99,7 +101,7 @@ export default function ReservationPage() {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder={t('search.city')}
-                className="pl-10 border-primary placeholder:text-secondary"
+                className="pl-10"
               />
             </div>
             <div className="relative md:w-48">
@@ -110,12 +112,12 @@ export default function ReservationPage() {
                 min={bookingWindow?.start ?? tomorrowIso()}
                 max={bookingWindow?.end}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="pl-10 border-primary"
+                className="pl-10"
               />
             </div>
             </div>
             {bookingWindow && (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2.5 text-xs text-muted-foreground">
                 {t('page.windowHint', {
                   days: bookingWindow.days,
                   start: bookingWindow.start,

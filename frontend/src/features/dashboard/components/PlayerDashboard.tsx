@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Calendar, Building2, Trophy, Clock, ChevronRight, MapPin, Users } from 'lucide-react';
+import { Calendar, Building2, Trophy, Clock, ChevronRight, MapPin, Users, Sparkles, ArrowUpRight } from 'lucide-react';
 import KpiCard from '@/components/shared/KpiCard';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -68,18 +68,33 @@ export default function PlayerDashboard() {
   const next = data.nextReservation;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Welcome */}
-      <h2 className="font-serif text-2xl font-bold text-brand-green">
-        {t('dashboard.welcome', { name: user?.firstName || user?.email?.split('@')[0] || '' })}
-      </h2>
+    <div className="flex flex-col gap-7">
+      {/* Welcome hero */}
+      <section className="hero-banner p-6 sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full border border-white/10 bg-white/5" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-28 size-44 rounded-full bg-primary/20 blur-3xl" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight">
+              <Sparkles size={13} aria-hidden /> TeeTime Member
+            </span>
+            <h2 className="hero-title text-on-forest">
+              {t('dashboard.welcome', { name: user?.firstName || user?.email?.split('@')[0] || '' })}
+            </h2>
+          </div>
+          <Link to="/tournaments" className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl gold-action px-4 py-2.5 text-sm font-semibold shadow-md transition-transform hover:-translate-y-0.5 sm:self-auto">
+            {t('nav.tournaments')}
+            <ArrowUpRight size={16} />
+          </Link>
+        </div>
+      </section>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <KpiCard label={t('dashboard.kpis.nextTeeTime')} value={k.nextTeeTime ?? '—'} icon={Clock} />
-        <KpiCard label={t('dashboard.kpis.reservations')} value={k.totalReservations} icon={Calendar} />
-        <KpiCard label={t('dashboard.kpis.clubs')} value={k.clubsCount} icon={Building2} />
-        <KpiCard label={t('dashboard.kpis.upcoming')} value={k.upcomingCount} icon={Trophy} />
+        <KpiCard premium label={t('dashboard.kpis.nextTeeTime')} value={k.nextTeeTime ?? '—'} icon={Clock} />
+        <KpiCard premium label={t('dashboard.kpis.reservations')} value={k.totalReservations} icon={Calendar} />
+        <KpiCard premium label={t('dashboard.kpis.clubs')} value={k.clubsCount} icon={Building2} />
+        <KpiCard premium label={t('dashboard.kpis.upcoming')} value={k.upcomingCount} icon={Trophy} />
       </div>
 
       {/* Next reservation — big section (with empty state) */}
@@ -100,7 +115,7 @@ export default function PlayerDashboard() {
             {/* Course picture */}
             <div className="h-40 w-full md:h-auto md:w-2/5">
               <img
-                src={next.courseImage || next.clubLogoURL || '/teetime-logo.png'}
+                src={next.courseImage || next.clubLogoURL || '/teepal-icon.png'}
                 alt={next.courseName}
                 className="h-full w-full object-cover"
               />
@@ -112,7 +127,7 @@ export default function PlayerDashboard() {
               <div className="flex flex-row justify-between items-center gap-2">
                 <div className="flex items-center gap-3">
                   <img
-                    src={next.clubLogoURL || '/teetime-logo.png'}
+                    src={next.clubLogoURL || '/teepal-icon.png'}
                     alt={next.clubName}
                     className="h-10 w-10 shrink-0 rounded-full border-2 border-primary object-cover"
                   />
@@ -213,13 +228,13 @@ export default function PlayerDashboard() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {data.myClubs.map((club) => (
-              <Card key={club.clubId} className="flex flex-col items-center gap-2 p-4 text-center">
+              <Card key={club.clubId} className="golf-card flex flex-col items-center gap-2.5 p-5 text-center">
                 <img
-                  src={club.clubLogoURL || '/teetime-logo.png'}
+                  src={club.clubLogoURL || '/teepal-icon.png'}
                   alt={club.clubName}
-                  className="h-12 w-12 rounded-full border-2 border-primary object-cover"
+                  className="h-14 w-14 rounded-full border-2 border-primary/50 object-cover shadow-xs"
                 />
-                <h4 className="font-serif text-sm font-bold text-brand-green">{club.clubName}</h4>
+                <h4 className="font-serif text-base font-bold text-brand-green">{club.clubName}</h4>
                 <div className="flex items-center gap-1 text-xs text-muted-foreground">
                   <MapPin size={12} className="text-primary" />
                   <span>{club.clubCity}</span>

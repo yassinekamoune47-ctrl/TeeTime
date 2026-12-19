@@ -48,7 +48,7 @@ function HistoryCard({ item }: { item: HistoryItem }) {
   const { t, i18n } = useTranslation('tournaments');
   const badge = statuses[item.status];
   const Icon = badge.icon;
-  return <article className="group grid min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm motion-safe:transition-shadow hover:shadow-lg sm:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:flex lg:flex-col">
+  return <article className="golf-card group grid min-w-0 overflow-hidden sm:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:flex lg:flex-col">
     <div className="relative h-44 overflow-hidden bg-secondary sm:h-full sm:min-h-44 lg:h-48">
       <img src={resolveFileUrl(item.image) || fallbackCover} alt="" loading="lazy" decoding="async"
         onError={event => { if (!event.currentTarget.src.endsWith(fallbackCover)) event.currentTarget.src = fallbackCover; }}
@@ -134,7 +134,7 @@ export default function MyRegistrationsPage() {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/90 to-forest/55" />
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0 space-y-2">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#f2d394]"><Trophy size={16} aria-hidden /> APEX NETWORK</p>
+          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#f2d394]"><Trophy size={16} aria-hidden /> TEETIME</p>
           <h1 className="hero-title">{t('registration.mine')}</h1>
           <p className="max-w-md text-sm leading-relaxed text-white/90 sm:text-base">{t('history.subtitle')}</p>
         </div>
@@ -144,7 +144,7 @@ export default function MyRegistrationsPage() {
       </div>
     </header>
 
-    {fullyLoaded && items.length > 0 && <section aria-label={t('history.filters')} className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+    {fullyLoaded && items.length > 0 && <section aria-label={t('history.filters')} className="page-panel space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="font-semibold text-brand-green">{t('history.total', { count: items.length })}</p>
         <label className="relative block w-full sm:max-w-xs">

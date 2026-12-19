@@ -272,11 +272,11 @@ export default function ManageTournamentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary via-secondary to-secondary/85 p-6 text-white shadow-xl shadow-secondary/10 sm:p-8">
-        <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/20 blur-3xl" />
+      <section className="hero-banner p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> APEX NETWORK</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={13} /> TEETIME</div>
             <h1 className="hero-title">{t('manageTournaments.title')}</h1>
             <p className="max-w-2xl text-sm text-on-forest-muted">{tt('registration.participants')}</p>
           </div>
@@ -379,7 +379,7 @@ export default function ManageTournamentsPage() {
               onClick={() => openDetails(tournament)}
               role="button" tabIndex={0}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetails(tournament); } }}
-              className="group cursor-pointer overflow-hidden rounded-2xl border-border bg-card p-0 shadow-panel transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-primary"
+              className="golf-card group cursor-pointer overflow-hidden p-0 focus-visible:ring-2 focus-visible:ring-primary"
             >
               <div className="relative">
                 <img src={tournament.image} alt={tournament.name} className="h-48 w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -389,7 +389,6 @@ export default function ManageTournamentsPage() {
                 </Badge>
               </div>
               <div className="space-y-2 p-5">
-                {!tournament.format && <Badge variant="outline">LEGACY</Badge>}
                 <h3 className="flex items-center gap-2 wrap-anywhere font-serif text-lg font-bold text-brand-green"><Trophy size={17} className="shrink-0 text-primary" />{tournament.name}</h3>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <MapPin size={12} />

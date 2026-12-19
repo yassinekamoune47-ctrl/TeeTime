@@ -22,7 +22,7 @@ type Plan = {
 
 const base = '/admin/test-data';
 const labels: Record<string, string> = {
-  tournaments: 'Tournois', users: 'Comptes', registrations: 'Inscriptions APEX', reservations: 'Réservations',
+  tournaments: 'Tournois', users: 'Comptes', registrations: 'Inscriptions aux tournois', reservations: 'Réservations',
   golf_courses: 'Parcours', competition_entries: 'Inscriptions aux compétitions', results: 'Résultats (ID du tournoi)',
   groups: 'Groupes (ID du tournoi)', clubs: 'Clubs', guests: 'Invités', time_slots: 'Créneaux',
   memberships: 'Offres d’adhésion', membership_requests: 'Demandes d’adhésion', products: 'Produits',

@@ -1,4 +1,4 @@
-#  TeeTime Frontend Documentation
+﻿#  TeeTime Frontend Documentation
 
 > Part of the TeeTime Golf Club Management System. See the [Main README](../README.md) for project overview and [Backend Documentation](../backend/README.md) for the API reference.
 
@@ -165,7 +165,8 @@ npm run preview  # Preview production build
 ```
 frontend/
  public/
-    teetime-logo.png          # Application logo
+    teepal-logo.png           # Application wordmark (transparent PNG)
+    teepal-icon.png           # Application icon (transparent PNG)
     ...                       # Static assets
 
  src/
@@ -705,3 +706,4 @@ Solution: Kill the process using port 5173 or change port in vite.config.ts
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
 - [Zustand Documentation](https://zustand-demo.pmnd.rs/)
 - [React Router Documentation](https://reactrouter.com/)
+

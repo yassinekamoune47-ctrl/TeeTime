@@ -18,6 +18,10 @@ function LegacyPlayersRedirect() {
   return createElement(Navigate, { replace: true, to: params.get('tab') === 'guests' ? '/users?tab=guests' : '/users?role=players' });
 }
 
+function LegacyPlatformDashboardRedirect() {
+  return createElement(Navigate, { replace: true, to: '/admin/dashboard' });
+}
+
 function featureRoute(feature: Feature, route: RouteObject): RouteObject[] {
   if (featureFlags[feature]) return [route];
   unavailable.push({ path: route.path, Component: PageUnavailable });
@@ -29,7 +33,7 @@ const legacyCompetitionRoutes: RouteObject[] = featureFlags.competitions ? [] : 
   { path: 'admin/competitions/*', Component: PageUnavailable },
 ];
 
-const retiredClubRoutes: RouteObject[] = ['my-club', 'planning', 'requests', 'members', 'packages']
+const retiredClubRoutes: RouteObject[] = ['my-club', 'planning', 'requests', 'packages']
   .map(path => ({ path, Component: PageUnavailable }));
 
 const configuredRoutes: RouteObject[] = [
@@ -67,9 +71,19 @@ const configuredRoutes: RouteObject[] = [
       {
         Component: AppLayout,
         children: [
-          ...featureRoute('dashboards', { path: 'dashboard', ...L.dashboard }),
           ...featureRoute('notifications', { path: 'notifications', ...L.notifications }),
           { Component: guardPage('profile'), children: [{ path: 'profile', ...L.profile }] },
+          { Component: guardPage('members'), children: [{ path: 'manager/members', ...L.clubMembers }] },
+          { Component: guardPage('managerDashboard'), children: [{ path: 'manager/dashboard', ...L.managerDashboard }] },
+          { Component: guardPage('adminDashboard'), children: [{ path: 'admin/dashboard', ...L.adminDashboard }] },
+          { Component: guardPage('managerPayments'), children: [{ path: 'manager/payments', ...L.clubPayments }] },
+          { Component: guardPage('managerTournaments'), children: [{ path: 'manager/tournaments', ...L.managerTournaments }] },
+          { Component: guardPage('responsibles'), children: [{ path: 'admin/responsibles', ...L.responsibles }] },
+          { Component: guardPage('adminMembers'), children: [{ path: 'admin/club-members', ...L.clubMembers }] },
+          { Component: guardPage('clubSubscriptions'), children: [
+            { path: 'admin/club-subscriptions', ...L.clubSubscriptions },
+            { path: 'manager/club-subscriptions', ...L.clubSubscriptions },
+          ] },
           { Component: guardPage('scoring'), children: [{ path: 'scoring', ...L.scorekeeper }] },
           ...featureRoute('reservations', { path: 'my-reservations', ...L.myReservations }),
           ...featureRoute('clubs', { path: 'my-clubs', ...L.myClubs }),
@@ -90,7 +104,6 @@ const configuredRoutes: RouteObject[] = [
               { path: 'manage-tournaments/programme', ...L.competitionAdmin },
               { path: 'manage-tournaments/:competitionId/programme', ...L.competitionAdmin },
               { path: 'apex-players', Component: LegacyPlayersRedirect },
-              ...featureRoute('dashboards', { path: 'admin/platform-dashboard', ...L.platformDashboard }),
               ...featureRoute('planning', { path: 'admin/planning', ...L.adminPlanning }),
               ...featureRoute('competitions', { path: 'admin/competitions', ...L.competitionAdmin }),
               ...featureRoute('testData', { path: 'admin/test-data', ...L.testData }),

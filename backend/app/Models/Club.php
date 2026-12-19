@@ -38,6 +38,16 @@ class Club extends Model
         return $this->hasMany(Membership::class);
     }
 
+    public function clubMembers(): HasMany
+    {
+        return $this->hasMany(ClubMember::class);
+    }
+
+    public function clubSubscriptions(): HasMany
+    {
+        return $this->hasMany(ClubSubscription::class);
+    }
+
     public function tournaments(): HasMany
     {
         return $this->hasMany(Tournament::class);
@@ -70,11 +80,14 @@ class Club extends Model
             'address' => $this->address,
             'phone' => $this->phone ?? '',
             'email' => $this->email ?? '',
-            'logoURL' => $this->logo_url ?? '/teetime-logo.png',
+            'logoURL' => $this->logo_url ?? '/teepal-logo.png',
             'coverURL' => $this->cover_url ?? '/club 1.png',
             'status' => $this->status ?? 'ACTIVE',
             'ownerId' => $this->owner_id ? (string) $this->owner_id : null,
             'ownerName' => $owner ? ($owner->first_name ? "{$owner->first_name} {$owner->last_name}" : $owner->name) : null,
+            'ownerEmail' => $owner?->email,
+            'ownerPhone' => $owner?->phone_number,
+            'ownerStatus' => $owner?->status,
             'memberCount' => ($this->memberships_count ?? $this->memberships()->count()) * 12, // approx/active member count
             'courseCount' => $courses->count(),
             'createdAt' => $this->created_at ? $this->created_at->toISOString() : '',

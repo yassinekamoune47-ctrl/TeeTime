@@ -44,20 +44,20 @@ export default function TournamentDetailsPage() {
         [t('registration.closes'), tournamentScheduleDate(tournament.registrationClosesAt, i18n.language, tournament.localSchedule?.registrationClosesAt)],
         [t('dialog.entryFee'), `${tournament.entryFee} MAD`],
       ].map(([label, value]) => (
-        <div key={label} className="min-w-0 space-y-1 rounded-lg border border-border p-3">
-          <dt className="text-muted-foreground">{label}</dt>
+        <div key={label} className="min-w-0 space-y-1 rounded-xl border border-border bg-background/60 p-3.5">
+          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</dt>
           <dd className="wrap-anywhere font-medium text-foreground">{value}</dd>
         </div>
       ))}
-      <div className="space-y-1 rounded-lg border border-border p-3">
-        <dt className="text-muted-foreground">{t('dialog.capacity')}</dt>
+      <div className="space-y-1 rounded-xl border border-border bg-background/60 p-3.5">
+        <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('dialog.capacity')}</dt>
         <dd aria-live="polite">
           {tournament.maxParticipants != null && <p>{t('card.capacity', { max: tournament.maxParticipants })}</p>}
           <Places tournament={tournament} />
         </dd>
       </div>
-      {!tournament.format && <div className="space-y-1 rounded-lg border border-border p-3">
-        <dt className="text-muted-foreground">{t('registration.handicap')}</dt>
+      {!tournament.format && <div className="space-y-1 rounded-xl border border-border bg-background/60 p-3.5">
+        <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('registration.handicap')}</dt>
         <dd>{t('registration.handicapRange')}</dd>
       </div>}
     </dl>
@@ -66,13 +66,13 @@ export default function TournamentDetailsPage() {
   const status = tournament && (tournament.catalogStatus ?? tournament.status);
 
   return <div className="min-h-screen bg-background">
-    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-10">
-      <Link to="/tournaments" className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-brand-green underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <Link to="/tournaments" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-medium text-brand-green shadow-xs transition-colors hover:border-primary/45 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
         <ArrowLeft size={16} aria-hidden />{t('registration.back')}
       </Link>
       <div className={showDetails ? 'grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' : undefined}>
-        {showDetails && <img src={tournament.image} alt="" className="order-last aspect-video w-full rounded-2xl object-cover md:order-first md:aspect-square" />}
-        <div className="min-w-0 space-y-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        {showDetails && <img src={tournament.image} alt="" className="order-last aspect-video w-full rounded-2xl border border-border object-cover shadow-panel md:order-first md:aspect-square" />}
+        <div className="page-panel min-w-0 space-y-5 p-5 sm:p-7">
           <h1 className="hero-title text-brand-green">{tournament?.name ?? t('page.title')}</h1>
           {showDetails && status && <Badge className={`border ${TOURNAMENT_STATUS_BADGES[status]}`}>
             {(tournament.format && status !== 'INSCRIPTIONS_FERMEES') || (tournament.registrationOpen && tournament.remainingPlaces === 0)

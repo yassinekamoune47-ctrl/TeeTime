@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/shared/WorkspacePageHeader';
 import {useState, useEffect} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, Plus, MapPin, Building, Users, Flag, Phone, Mail, Calendar, UserCog, MonitorX, MonitorCheck, Pencil } from 'lucide-react';
@@ -22,6 +23,7 @@ import {useInfiniteScroll} from "@/hooks/useInfiniteScroll.ts";
 import type { SearchClubs } from "@/api/types.ts";
 import {useSearchDataClubs} from "@/features/admin/hooks/useSearchDataClubs.ts";
 import AssignManagerDialog from "@/features/admin/components/AssignManagerDialog.tsx";
+import ClubResponsibleDialog from "@/features/admin/components/ClubResponsibleDialog.tsx";
 import AdminCourseEditDialog from "@/features/admin/components/AdminCourseEditDialog.tsx";
 
 const statusColors: Record<string, string> = {
@@ -41,6 +43,7 @@ export default function ClubsManagementPage() {
   const [open, setOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [responsibleOpen, setResponsibleOpen] = useState(false);
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const [searchClub, setSearchClub] = useState<SearchClubs>({
     name: "",
@@ -214,7 +217,10 @@ export default function ClubsManagementPage() {
                   {selected.ownerName.split(' ').map((n) => n[0]).join('')}
                 </AvatarFallback>
               </Avatar>
-              <span className="text-sm font-semibold text-brand-green">{selected.ownerName}</span>
+              <div className="min-w-0"><span className="block truncate text-sm font-semibold text-brand-green">{selected.ownerName}</span>
+                {selected.ownerEmail && <span className="block truncate text-xs text-muted-foreground">{selected.ownerEmail}</span>}
+                {selected.ownerStatus && <Badge className={`mt-1 w-fit ${selected.ownerStatus === 'ACTIVE' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>{selected.ownerStatus === 'ACTIVE' ? 'Actif' : 'Inactif'}</Badge>}
+              </div>
             </div>
           ) : (
             <span className="text-sm font-semibold text-destructive">{t('clubsManagement.details.unassigned')}</span>
@@ -252,98 +258,100 @@ export default function ClubsManagementPage() {
               className="flex-1 gap-2 border-secondary text-brand-green hover:bg-secondary/10"
               onClick={() => openAssignDialog()}
       >
-            <UserCog size={16} /> {selected.ownerName ? t('clubsManagement.details.reassignManager') : t('clubsManagement.details.assignOwner')}
+            <UserCog size={16} /> {selected.ownerName ? 'Remplacer le responsable' : t('clubsManagement.details.assignOwner')}
+      </Button>
+      <Button className="flex-1 gap-2" onClick={() => setResponsibleOpen(true)}>
+        <UserCog size={16} /> {selected.ownerName ? 'Gérer le responsable' : 'Créer un responsable'}
       </Button>
     </div>
   );
 
   return (
     <div className="flex flex-col gap-6">
-      <div className={"flex flex-row items-center justify-between"}>
-        <h1 className="page-title text-brand-green">{t('clubsManagement.title')}</h1>
-        <Button className="gap-2" onClick={() => {setFormOpen(true); }}>
-          <Plus size={16} />
-          <span className="hidden sm:inline">{t('clubsManagement.add')}</span>
-        </Button>
-      </div>
-
+      <WorkspacePageHeader
+        title={t('clubsManagement.title')}
+        actions={
+          <Button className="gap-2" onClick={() => {setFormOpen(true); }}>
+            <Plus size={16} />
+            <span>{t('clubsManagement.add')}</span>
+          </Button>
+        }
+      />
 
       {/* Filter bar + Add button */}
-      <Card className="p-4">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchClub.name}
-                  onChange={(e) => setSearchClub({ ...searchClub, name: e.target.value })}
-                  placeholder={t('clubsManagement.namePlaceholder')} className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchClub.phone}
-                  onChange={(e) => setSearchClub({ ...searchClub, phone: e.target.value })}
-                  placeholder={t('clubsManagement.phonePlaceholder')} className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchClub.email}
-                  onChange={(e) => setSearchClub({ ...searchClub, email: e.target.value })}
-                  placeholder={t('clubsManagement.emailPlaceholder')} className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchClub.ownerFirstName}
-                  onChange={(e) => setSearchClub({ ...searchClub, ownerFirstName: e.target.value })}
-                  placeholder={t('clubsManagement.ownerFirstNamePlaceholder')} className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
-              <Input
-                  value={searchClub.ownerLastName}
-                  onChange={(e) => setSearchClub({ ...searchClub, ownerLastName: e.target.value })}
-                  placeholder={t('clubsManagement.ownerLastNamePlaceholder')} className="pl-10 border-primary placeholder:text-secondary"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Select value={searchClub.status} onValueChange={(v) => setSearchClub({ ...searchClub, status: v ?? '' })}>
-                <SelectTrigger size="sm" className="w-full border-border">
-                  <SelectValue>
-                    {searchClub.status ? t(`clubsManagement.status.${searchClub.status.toLocaleLowerCase()}`) : t('clubsManagement.status.all')}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">{t('clubsManagement.status.all')}</SelectItem>
-                  <SelectItem value="ACTIVE">{t('clubsManagement.status.active')}</SelectItem>
-                  <SelectItem value="SUSPENDED">{t('clubsManagement.status.suspended')}</SelectItem>
-                  <SelectItem value="ARCHIVED">{t('clubsManagement.status.archived')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Select value={searchClub.city} onValueChange={(v) => setSearchClub({ ...searchClub, city: v ?? '' })}>
-                <SelectTrigger size="sm" className="w-full border-border">
-                  <SelectValue>
-                    {searchClub.city ? searchClub.city : t('clubsManagement.city')}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">{t('clubsManagement.city')}</SelectItem>
-                  {cities.map((city) => (
-                      <SelectItem key={city.id} value={city.ville}>
-                        {city.ville}
-                      </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      <Card className="page-panel p-4 sm:p-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
+            <Input
+                value={searchClub.name}
+                onChange={(e) => setSearchClub({ ...searchClub, name: e.target.value })}
+                placeholder={t('clubsManagement.namePlaceholder')} className="pl-10"
+            />
+          </div>
+          <div className="relative">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
+            <Input
+                value={searchClub.phone}
+                onChange={(e) => setSearchClub({ ...searchClub, phone: e.target.value })}
+                placeholder={t('clubsManagement.phonePlaceholder')} className="pl-10"
+            />
+          </div>
+          <div className="relative">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
+            <Input
+                value={searchClub.email}
+                onChange={(e) => setSearchClub({ ...searchClub, email: e.target.value })}
+                placeholder={t('clubsManagement.emailPlaceholder')} className="pl-10"
+            />
+          </div>
+          <div className="relative">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
+            <Input
+                value={searchClub.ownerFirstName}
+                onChange={(e) => setSearchClub({ ...searchClub, ownerFirstName: e.target.value })}
+                placeholder={t('clubsManagement.ownerFirstNamePlaceholder')} className="pl-10"
+            />
+          </div>
+          <div className="relative">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
+            <Input
+                value={searchClub.ownerLastName}
+                onChange={(e) => setSearchClub({ ...searchClub, ownerLastName: e.target.value })}
+                placeholder={t('clubsManagement.ownerLastNamePlaceholder')} className="pl-10"
+            />
+          </div>
+          <div>
+            <Select value={searchClub.status} onValueChange={(v) => setSearchClub({ ...searchClub, status: v ?? '' })}>
+              <SelectTrigger className="w-full">
+                <SelectValue>
+                  {searchClub.status ? t(`clubsManagement.status.${searchClub.status.toLocaleLowerCase()}`) : t('clubsManagement.status.all')}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('clubsManagement.status.all')}</SelectItem>
+                <SelectItem value="ACTIVE">{t('clubsManagement.status.active')}</SelectItem>
+                <SelectItem value="SUSPENDED">{t('clubsManagement.status.suspended')}</SelectItem>
+                <SelectItem value="ARCHIVED">{t('clubsManagement.status.archived')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Select value={searchClub.city} onValueChange={(v) => setSearchClub({ ...searchClub, city: v ?? '' })}>
+              <SelectTrigger className="w-full">
+                <SelectValue>
+                  {searchClub.city ? searchClub.city : t('clubsManagement.city')}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{t('clubsManagement.city')}</SelectItem>
+                {cities.map((city) => (
+                    <SelectItem key={city.id} value={city.ville}>
+                      {city.ville}
+                    </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </Card>
@@ -354,7 +362,7 @@ export default function ClubsManagementPage() {
       ) : error ? (
           <p role="alert" className="py-8 text-center text-sm text-destructive">{t('common:clubsLoadError')}</p>
       ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             {clubs.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">{t('clubsManagement.empty')}</p>
             ) : (
@@ -362,7 +370,7 @@ export default function ClubsManagementPage() {
                     <div
                         key={c.id}
                         onClick={() => handleClick(c)}
-                        className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-shadow hover:shadow-md"
+                        className="golf-card flex cursor-pointer items-center gap-3 p-4"
                     >
                       <Avatar size="lg" className="border border-border">
                         {
@@ -435,6 +443,7 @@ export default function ClubsManagementPage() {
 
       {/* Assign manager dialog */}
       <AssignManagerDialog isDesktop={isDesktop} assignOpen={assignOpen} setAssignOpen={setAssignOpen} selectedClub={selected || null} />
+      <ClubResponsibleDialog club={selected ?? null} open={responsibleOpen} onOpenChange={setResponsibleOpen} />
 
       {/* Course edit dialog */}
       <AdminCourseEditDialog

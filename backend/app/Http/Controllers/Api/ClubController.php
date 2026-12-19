@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditEvent;
 use App\Models\Club;
 use App\Models\User;
+use App\Services\ClubScopeService;
 use App\Services\LeCercleService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +17,8 @@ use Illuminate\Validation\Rule;
 class ClubController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(private readonly ClubScopeService $clubs) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -82,9 +86,10 @@ class ClubController extends Controller
             return $this->errorResponse('Unauthenticated', 401);
         }
 
-        $club = Club::with(['golfCourses', 'owner'])
-            ->where('owner_id', $user->id)
-            ->first();
+        $managed = $this->clubs->managedClub($user);
+        $club = $managed
+            ? Club::with(['golfCourses', 'owner'])->whereKey($managed->id)->first()
+            : null;
 
         if (! $club) {
             return $this->errorResponse('No club found', 404);
@@ -116,6 +121,8 @@ class ClubController extends Controller
         if (isset($validated['ownerId']) && ! isset($validated['owner_id'])) {
             $validated['owner_id'] = $validated['ownerId'];
         }
+
+        $this->assertResponsibleAssignment(isset($validated['owner_id']) ? (int) $validated['owner_id'] : null);
 
         $club = DB::transaction(function () use ($validated) {
             $club = Club::create($validated);
@@ -151,14 +158,10 @@ class ClubController extends Controller
             'email' => 'sometimes|nullable|email|max:255',
             'logo_url' => 'sometimes|nullable|string|max:2048',
             'cover_url' => 'sometimes|nullable|string|max:2048',
-            'owner_id' => 'sometimes|nullable|exists:users,id',
-            'ownerId' => 'sometimes|nullable|exists:users,id',
+            'owner_id' => ['prohibited'],
+            'ownerId' => ['prohibited'],
             'status' => ['sometimes', Rule::in(['ACTIVE', 'SUSPENDED', 'ARCHIVED'])],
         ]);
-
-        if (isset($validated['ownerId']) && ! isset($validated['owner_id'])) {
-            $validated['owner_id'] = $validated['ownerId'];
-        }
 
         $club->update($validated);
 
@@ -168,7 +171,7 @@ class ClubController extends Controller
     public function updateFromFormData(Request $request): JsonResponse
     {
         $id = $request->input('id');
-        $club = $id ? Club::find($id) : $request->user()?->managedClub;
+        $club = $id ? Club::find($id) : $this->clubs->managedClub($request->user());
 
         if (! $club) {
             return $this->errorResponse('Club not found', 404);
@@ -221,11 +224,24 @@ class ClubController extends Controller
             return $this->errorResponse('Unauthorized', 403);
         }
 
-        $clubId = $request->input('clubId');
-        $managerId = $request->input('managerId');
+        $data = $request->validate([
+            'clubId' => ['required', 'integer', 'exists:clubs,id'],
+            'managerId' => ['required', 'integer', 'exists:users,id'],
+        ]);
+        $club = DB::transaction(function () use ($data) {
+            $club = Club::whereKey($data['clubId'])->lockForUpdate()->firstOrFail();
+            $manager = User::whereKey($data['managerId'])->lockForUpdate()->firstOrFail();
+            abort_unless($manager->normalizedRole() === User::ROLE_MANAGER, 422, 'Le compte sélectionné n’est pas un responsable de club.');
+            abort_if(Club::where('owner_id', $manager->id)->where('id', '!=', $club->id)->exists(), 409, 'Ce responsable est déjà affecté à un autre club.');
+            $previousOwner = $club->owner_id;
+            $club->update(['owner_id' => $manager->id]);
+            AuditEvent::record(request()->user(), 'club.manager.reassign', $club, [
+                'beforeManagerId' => $previousOwner ? (string) $previousOwner : null,
+                'afterManagerId' => (string) $manager->id,
+            ]);
 
-        $club = Club::findOrFail($clubId);
-        $club->update(['owner_id' => $managerId]);
+            return $club;
+        }, 3);
 
         return $this->successResponse($club->load('owner')->toClubDto(), 'Manager reassigned successfully');
     }
@@ -260,6 +276,21 @@ class ClubController extends Controller
             return false;
         }
 
-        return $this->isAdmin($user) || (int) $club->owner_id === (int) $user->id;
+        if ($this->clubs->isAdmin($user)) {
+            return true;
+        }
+
+        $managed = $this->clubs->managedClub($user);
+
+        return $managed !== null && (int) $managed->id === (int) $club->id;
+    }
+
+    private function assertResponsibleAssignment(?int $userId): void
+    {
+        if (! $userId) return;
+
+        $manager = User::findOrFail($userId);
+        abort_unless($manager->normalizedRole() === User::ROLE_MANAGER, 422, 'Le responsable du club doit posséder un compte CLUB_MANAGER.');
+        abort_if(Club::where('owner_id', $manager->id)->exists(), 409, 'Ce responsable est déjà affecté à un club.');
     }
 }

@@ -4,20 +4,28 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubMember;
+use App\Models\ClubSubscription;
+use App\Models\ClubSubscriptionPayment;
+use App\Models\AuditEvent;
 use App\Models\MembershipRequest;
 use App\Models\ProductOrder;
 use App\Models\Reservation;
 use App\Models\TimeSlot;
 use App\Models\Tournament;
 use App\Models\User;
+use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     use ApiResponseTrait;
+
+    public function __construct(private readonly ClubScopeService $clubs) {}
 
     private const ACTIVE_RESERVATION_STATUSES = ['PENDING', 'CONFIRMED', 'ACCEPTED'];
 
@@ -209,20 +217,59 @@ class DashboardController extends Controller
             return $this->errorResponse('Forbidden', 403);
         }
 
-        $club = $user->managedClub;
+        // Admins keep the historical global dashboard path: without an assigned
+        // club they receive the empty workspace rather than an error. Managers
+        // are always pinned to their own club by the shared scope service.
+        $club = $this->clubs->isAdmin($user)
+            ? $user->managedClub
+            : $this->clubs->requireManagerOrAdmin($user);
         $courseIds = $club ? $club->golfCourses()->pluck('id') : collect();
+
+        $clubIdentity = $club ? [
+            'id' => (string) $club->id,
+            'name' => $club->localizedName(),
+            'logoURL' => $club->logo_url ?? '/teepal-logo.png',
+            'city' => $club->city ?? '',
+        ] : null;
+
+        $todayDate = today()->toDateString();
+        $memberCount = $club ? ClubMember::where('club_id', $club->id)->count() : 0;
+        $activeSubscriptions = $club ? ClubSubscription::where('club_id', $club->id)
+            ->whereDate('start_date', '<=', $todayDate)->whereDate('end_date', '>=', $todayDate)->count() : 0;
+        $expiredSubscriptions = $club ? ClubSubscription::where('club_id', $club->id)->whereDate('end_date', '<', $todayDate)->count() : 0;
+        $paidTotal = $club ? (float) ClubSubscriptionPayment::where('club_id', $club->id)->where('status', 'PAID')->sum('amount') : 0.0;
+        $pendingPayments = $club ? ClubSubscriptionPayment::where('club_id', $club->id)->where('status', 'PENDING')->count() : 0;
+        $pendingTotal = $club ? (float) ClubSubscriptionPayment::where('club_id', $club->id)->where('status', 'PENDING')->sum('amount') : 0.0;
+        $clubTournamentCount = $club ? Tournament::legacy()->where('club_id', $club->id)->count() : 0;
+        $recentActivity = $club ? AuditEvent::query()
+            ->where(function ($query) use ($club) {
+                $query->where(fn ($q) => $q->where('subject_type', 'club_members')->whereIn('subject_id', DB::table('club_members')->selectRaw('CAST(id AS CHAR)')->where('club_id', $club->id)))
+                    ->orWhere(fn ($q) => $q->where('subject_type', 'club_subscriptions')->whereIn('subject_id', DB::table('club_subscriptions')->selectRaw('CAST(id AS CHAR)')->where('club_id', $club->id)))
+                    ->orWhere(fn ($q) => $q->where('subject_type', 'club_subscription_payments')->whereIn('subject_id', DB::table('club_subscription_payments')->selectRaw('CAST(id AS CHAR)')->where('club_id', $club->id)))
+                    ->orWhere(fn ($q) => $q->where('subject_type', 'tournaments')->whereIn('subject_id', Tournament::legacy()->selectRaw('CAST(id AS CHAR)')->where('club_id', $club->id)));
+            })->latest()->limit(8)->get(['id', 'action', 'created_at'])
+            ->map(fn (AuditEvent $event) => ['id' => (string) $event->id, 'action' => $event->action, 'createdAt' => $event->created_at?->toISOString()])->values()->all() : [];
 
         if (! $club || $courseIds->isEmpty()) {
             return $this->successResponse([
+                'club' => $clubIdentity,
                 'kpis' => [
                     'todayReservations' => 0,
                     'pendingRequests' => 0,
                     'members' => 0,
                     'todayRevenue' => 0,
+                    'totalMembers' => $memberCount,
+                    'activeSubscriptions' => $activeSubscriptions,
+                    'expiredSubscriptions' => $expiredSubscriptions,
+                    'paidTotal' => $paidTotal,
+                    'pendingPayments' => $pendingPayments,
+                    'pendingPaymentTotal' => $pendingTotal,
+                    'tournaments' => $clubTournamentCount,
                 ],
                 'utilization' => [],
                 'reservationsByStatus' => [],
                 'revenue' => [],
+                'recentActivity' => $recentActivity,
             ]);
         }
 
@@ -285,15 +332,24 @@ class DashboardController extends Controller
             ->all();
 
         return $this->successResponse([
+            'club' => $clubIdentity,
             'kpis' => [
                 'todayReservations' => $todayReservations,
                 'pendingRequests' => (int) ($membershipCounts['PENDING'] ?? 0),
                 'members' => (int) ($membershipCounts['ACCEPTED'] ?? 0),
                 'todayRevenue' => round($revenue[6]['revenue'], 2),
+                'totalMembers' => $memberCount,
+                'activeSubscriptions' => $activeSubscriptions,
+                'expiredSubscriptions' => $expiredSubscriptions,
+                'paidTotal' => $paidTotal,
+                'pendingPayments' => $pendingPayments,
+                'pendingPaymentTotal' => $pendingTotal,
+                'tournaments' => $clubTournamentCount,
             ],
             'utilization' => $utilization,
             'reservationsByStatus' => $reservationsByStatus,
             'revenue' => $revenue,
+            'recentActivity' => $recentActivity,
         ]);
     }
 
@@ -320,7 +376,7 @@ class DashboardController extends Controller
             $nextReservationData = [
                 'reservationId' => (string) $next->id,
                 'clubName' => $club ? $club->localizedName() : '',
-                'clubLogoURL' => $club?->logo_url ?? '/teetime-logo.png',
+                'clubLogoURL' => $club?->logo_url ?? '/teepal-logo.png',
                 'courseName' => $course?->name ?? '',
                 'courseImage' => $course?->image,
                 'holeCount' => (int) ($course?->number_of_holes ?? 0),
@@ -357,7 +413,7 @@ class DashboardController extends Controller
                     'clubId' => (string) $club->id,
                     'clubName' => $club->localizedName(),
                     'clubCity' => $club->city ?? '',
-                    'clubLogoURL' => $club->logo_url ?? '/teetime-logo.png',
+                    'clubLogoURL' => $club->logo_url ?? '/teepal-logo.png',
                     'membershipTitle' => $membership->localizedTitle(),
                 ];
             })

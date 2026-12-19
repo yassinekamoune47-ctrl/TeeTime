@@ -31,7 +31,7 @@ export default function GolfCoursesSection() {
     <section id="golf-courses" className="relative overflow-hidden bg-secondary py-20 md:py-28">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(201,168,76,0.2),transparent_40%),radial-gradient(circle_at_5%_100%,rgba(255,255,255,0.08),transparent_45%)]" />
 
-      <div className="relative mx-auto w-full max-w-7xl px-6 md:px-25">
+      <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
         <SectionHeading
           tone="dark"
           eyebrow={t('sections.courses.eyebrow')}
@@ -40,7 +40,7 @@ export default function GolfCoursesSection() {
           action={
             <Link
               to="/search"
-              className="inline-flex items-center gap-2 rounded-md border border-white/25 px-5 py-2.5 text-sm font-medium text-white/90 transition-colors hover:border-primary hover:text-primary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gold-highlight/30 bg-white/5 px-5 py-2.5 text-sm font-medium text-on-forest transition-colors hover:border-gold-highlight hover:text-gold-highlight"
             >
               {t('sections.courses.viewAll')}
               <ArrowUpRight size={16} />

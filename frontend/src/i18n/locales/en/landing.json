@@ -15,12 +15,13 @@
     "logout": "Logout"
   },
   "hero": {
-    "eyebrow": "TeeTime Executive · Morocco",
+    "eyebrow": "TeeTime · Morocco",
     "title": "Book your tee time in just a few clicks",
     "tagline": "Reserve the most beautiful courses in Morocco, manage your memberships and equip yourself with our partner clubs — all in one place built for discerning golfers.",
     "tournamentsTagline": "Discover upcoming golf tournaments and find your registrations in your player account.",
     "cta": "Book Now",
     "secondaryCta": "Explore memberships",
+    "shopCta": "Discover the shop",
     "scroll": "Scroll to explore"
   },
   "features": {
@@ -48,8 +49,8 @@
   "sections": {
     "products": {
       "eyebrow": "The Shop",
-      "title": "Featured golf products",
-      "subtitle": "A curated selection of equipment from our partner clubs, delivered straight to your door.",
+      "title": "Our featured products",
+      "subtitle": "Discover our selection of products from every category in our shop.",
       "viewAll": "Shop all products",
       "view": "View product",
       "error": "Unable to load products right now."
@@ -93,7 +94,7 @@
   },
   "footer": {
     "description": "Golf excellence, without compromise. The standard for discerning players.",
-    "rights": "© {{year}} TeeTime Executive. All Rights Reserved.",
+    "rights": "© {{year}} TeeTime. All Rights Reserved.",
     "links": {
       "policy": "À propos",
       "terms_of_service": "Contact",

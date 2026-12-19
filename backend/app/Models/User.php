@@ -25,6 +25,9 @@ class User extends Authenticatable
 
     public const ROLE_MANAGER = 'MANAGER';
 
+    /** Stored role for newly provisioned single-club managers. */
+    public const ROLE_CLUB_MANAGER = 'CLUB_MANAGER';
+
     public const ROLE_SCOREKEEPER = 'SCOREKEEPER';
 
     public const ROLE_ADMIN = 'ADMIN';
@@ -105,6 +108,11 @@ class User extends Authenticatable
         return $this->hasMany(MembershipRequest::class);
     }
 
+    public function clubMembers(): HasMany
+    {
+        return $this->hasMany(ClubMember::class);
+    }
+
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class);
@@ -131,6 +139,12 @@ class User extends Authenticatable
         $role = trim((string) $this->role);
         $role = preg_replace('/^ROLE_/i', '', $role);
         $role = strtoupper(str_replace([' ', '-'], '_', (string) $role));
+
+        // CLUB_MANAGER is the explicit name used for provisioned club leads;
+        // keep its permissions compatible with the legacy MANAGER role.
+        if ($role === self::ROLE_CLUB_MANAGER) {
+            return self::ROLE_MANAGER;
+        }
 
         return in_array($role, ['ADMIN_APEX', 'APEX_ADMIN'], true) ? self::ROLE_ADMIN : $role;
     }

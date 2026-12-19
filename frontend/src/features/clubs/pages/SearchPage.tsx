@@ -22,8 +22,9 @@ export default function SearchPage() {
     <div className="min-h-screen bg-background">
 
       <main>
-        <section className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-7xl px-6">
+        <section className="relative overflow-hidden bg-linear-to-br from-forest via-forest-elevated to-secondary text-on-forest">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(201,168,76,0.25),transparent_42%)]" />
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SearchBar
               onSearch={(next) => setCriteria(next)}
               onReset={() => setCriteria(EMPTY_CRITERIA)}
@@ -31,8 +32,8 @@ export default function SearchPage() {
           </div>
         </section>
 
-        <section className="py-8">
-          <div className="mx-auto max-w-7xl px-6">
+        <section className="py-10">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {isLoading ? (
               <p className="py-8 text-center">
                 Chargement des clubs...

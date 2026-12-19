@@ -37,11 +37,11 @@ export default function SearchBar({ onSearch, onReset }: SearchBarProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="p-4 w-full border-b-[] md:p-6">
-      <div className="flex flex-row justify-between">
+    <form onSubmit={handleSubmit} className="w-full py-5 md:py-6">
+      <div className="page-panel flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
         {/* City + Club name */}
-        <div className="flex flex-row gap-1 md:gap-4">
-            <div className="relative flex-1 w-5 md:w-full">
+        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="relative min-w-0">
                 <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green" />
                 <Input
                     type="text"
@@ -49,11 +49,11 @@ export default function SearchBar({ onSearch, onReset }: SearchBarProps) {
                     onChange={(e) => setCity(e.target.value)}
                     placeholder={t('search.cityPlaceholder')}
                     aria-label={t('search.city')}
-                    className="pl-10 border border-primary placeholder:text-secondary"
+                    className="pl-10"
                 />
             </div>
 
-            <div className="relative flex-1">
+            <div className="relative min-w-0">
                 <UsersRound size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-green"/>
                 <Input
                     type="text"
@@ -61,38 +61,38 @@ export default function SearchBar({ onSearch, onReset }: SearchBarProps) {
                     onChange={(e) => setClubName(e.target.value)}
                     placeholder={t('search.clubNamePlaceholder')}
                     aria-label={t('search.clubName')}
-                    className="pl-10 border border-primary placeholder:text-secondary"
+                    className="pl-10"
                 />
             </div>
         </div>
 
         {/* Filter + Reset + Search buttons */}
-        <div className="flex flex-row gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="gap-2 border-primary text-brand-green"
+            className="gap-2"
             onClick={() => setFilterOpen(true)}
           >
             <SlidersHorizontal size={18} />
-            <span className="hidden md:inline">{t('search.filter')}</span>
+            <span className="hidden sm:inline">{t('search.filter')}</span>
           </Button>
 
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="gap-2 border-primary text-brand-green"
+            className="gap-2"
             onClick={handleReset}
           >
             <RotateCcw size={18} />
-            <span className="hidden md:inline">{t('search.reset')}</span>
+            <span className="hidden sm:inline">{t('search.reset')}</span>
           </Button>
 
           <Button type="submit" size="lg" className="gap-2">
             <Search size={18} />
-            <span className="hidden md:inline">{t('search.button')}</span>
+            <span>{t('search.button')}</span>
           </Button>
         </div>
       </div>

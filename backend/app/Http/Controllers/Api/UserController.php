@@ -51,6 +51,7 @@ class UserController extends Controller
         }
         if ($request->filled('role')) {
             $role = str_replace('ROLE_', '', $request->input('role'));
+            if ($role === User::ROLE_CLUB_MANAGER) $role = User::ROLE_MANAGER;
             if ($role === User::ROLE_ADMIN) {
                 $query->whereIn(DB::raw(self::NORMALIZED_STORED_ROLE), User::ADMIN_ROLE_ALIASES);
             } elseif (in_array($role, [User::ROLE_MANAGER, User::ROLE_PLAYER, User::ROLE_SCOREKEEPER], true)) {
@@ -105,8 +106,9 @@ class UserController extends Controller
             return $this->errorResponse('Accès réservé aux administrateurs.', 403);
         }
 
-        $managers = User::where('role', 'MANAGER')
-            ->orWhere('role', 'ROLE_MANAGER')
+        $managers = User::with('managedClub')->whereIn(DB::raw("REPLACE(REPLACE(UPPER(TRIM(role)), ' ', '_'), '-', '_')"), [
+            User::ROLE_MANAGER, 'ROLE_'.User::ROLE_MANAGER, User::ROLE_CLUB_MANAGER, 'ROLE_'.User::ROLE_CLUB_MANAGER,
+        ])
             ->get();
 
         $dtos = $managers->map(function ($m) {
@@ -114,6 +116,10 @@ class UserController extends Controller
                 'id' => (string) $m->id,
                 'firstName' => $m->first_name ?? explode(' ', $m->name)[0],
                 'lastName' => $m->last_name ?? (count(explode(' ', $m->name)) > 1 ? implode(' ', array_slice(explode(' ', $m->name), 1)) : ''),
+                'email' => $m->email,
+                'phoneNumber' => $m->phone_number,
+                'status' => $m->status,
+                'clubId' => $m->managedClub?->id ? (string) $m->managedClub->id : null,
             ];
         })->values()->all();
 

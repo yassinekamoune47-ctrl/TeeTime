@@ -13,6 +13,9 @@ export interface Club {
   status: ECStatus;
   ownerId: string | null;
   ownerName: string | null;
+  ownerEmail?: string | null;
+  ownerPhone?: string | null;
+  ownerStatus?: 'ACTIVE' | 'SUSPENDED' | null;
   memberCount: number;
   courseCount: number;
   createdAt: string;

@@ -23,14 +23,14 @@ export default function KpiCard({ label, value, icon: Icon, trend, premium = fal
     </Card>
   );
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-medium tracking-widest text-muted-foreground">{label}</span>
-          <span className="font-serif text-2xl font-bold text-brand-green">{value}</span>
-          {trend && <span className="text-xs text-action-ink">{trend}</span>}
+    <Card className="relative overflow-hidden p-5 motion-safe:transition-all motion-safe:duration-200 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{label}</span>
+          <span className="font-serif text-2xl font-semibold tracking-tight text-brand-green tabular-nums sm:text-3xl">{value}</span>
+          {trend && <span className="w-fit rounded-full bg-success-surface px-2 py-0.5 text-xs font-semibold text-success">{trend}</span>}
         </div>
-        <div className="flex h-10 w-10 items-center justify-center shrink-0 rounded-xl bg-action-muted">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-action-muted ring-1 ring-action/15">
           <Icon size={20} className="text-action-ink" />
         </div>
       </div>

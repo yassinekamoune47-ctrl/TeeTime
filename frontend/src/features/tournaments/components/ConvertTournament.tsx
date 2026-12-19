@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/api/apiConfig';
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@ export function ConvertTournament({ id }: { id: string }) {
       if (!convert.isPending && preview.isSuccess && !info?.issues.length) convert.mutate(new FormData(event.currentTarget));
     }}>
     <h3 className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-      LEGACY <ArrowRight aria-hidden className="size-4" /> COMPÉTITION APEX
+      Conversion en compétition TeeTime
     </h3>
     <RequestState loading={preview.isPending} error={preview.error} retry={preview.refetch} />
     {preview.isSuccess && info && <>
@@ -65,7 +65,7 @@ export function ConvertTournament({ id }: { id: string }) {
         </div>
         <p className="text-muted-foreground">Deux séries de handicap (0 à 9 et 9,1 à 18), sans approbation ni liste d’attente. La conversion ne crée aucune carte de score.</p>
         <label className="flex items-start gap-2"><input className="mt-0.5 size-4 shrink-0" type="checkbox" required />
-          Je confirme le passage définitif en compétition APEX.</label>
+          Je confirme le passage définitif en compétition TeeTime.</label>
       </fieldset>}
     </>}
     <RequestState error={convert.error} />

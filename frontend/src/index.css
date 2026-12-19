@@ -78,8 +78,9 @@
   --color-error: #ad3030;
   --color-info: #245ea3;
 
-  --shadow-panel: 0 1px 2px rgb(16 46 39 / 5%), 0 5px 20px rgb(16 46 39 / 6%);
-  --shadow-overlay: 0 16px 48px rgb(6 24 19 / 24%);
+  --shadow-panel: 0 1px 2px rgb(16 46 39 / 4%), 0 8px 24px -4px rgb(16 46 39 / 7%);
+  --shadow-card-hover: 0 12px 32px -8px rgb(16 46 39 / 14%), 0 2px 6px rgb(201 168 76 / 10%);
+  --shadow-overlay: 0 20px 52px rgb(6 24 19 / 26%);
 
   /* Fonts */
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -143,7 +144,8 @@
   --color-warning: #efca82;
   --color-error: #ffaaa5;
   --color-info: #9ac7ff;
-  --shadow-panel: 0 1px 2px rgb(0 0 0 / 14%), 0 6px 20px rgb(0 0 0 / 14%);
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 18%), 0 8px 24px -4px rgb(0 0 0 / 24%);
+  --shadow-card-hover: 0 14px 34px -8px rgb(0 0 0 / 38%), 0 1px 0 rgb(201 168 76 / 14%);
 }
 
 @utility page-title {
@@ -179,7 +181,15 @@
 }
 
 @utility page-panel {
-  @apply min-w-0 rounded-xl border border-border bg-card text-card-foreground shadow-panel;
+  @apply min-w-0 rounded-2xl border border-border/90 bg-card text-card-foreground shadow-panel;
+}
+
+@utility hero-banner {
+  @apply relative overflow-hidden rounded-3xl border border-gold-highlight/20 bg-linear-to-br from-forest via-forest-elevated to-secondary text-on-forest shadow-panel;
+}
+
+@utility golf-card {
+  @apply min-w-0 rounded-2xl border border-border/90 bg-card text-card-foreground shadow-panel motion-safe:transition-all motion-safe:duration-300 hover:border-primary/45 hover:shadow-[var(--shadow-card-hover)] motion-safe:hover:-translate-y-0.5;
 }
 
 @utility page-description {
@@ -190,19 +200,26 @@
   @apply w-full border-collapse text-left text-sm;
 
   & :where(th, td) {
-    padding-inline: --spacing(3);
+    padding-inline: --spacing(3.5);
     vertical-align: middle;
     overflow-wrap: anywhere;
   }
 
   & :where(thead) {
-    background-color: var(--color-muted);
+    background-color: color-mix(in srgb, var(--color-muted) 75%, transparent);
     color: var(--color-muted-foreground);
   }
 
   & :where(th) {
     padding-block: --spacing(3);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     font-weight: 600;
+  }
+
+  & :where(tbody tr) {
+    transition: background-color 150ms ease;
   }
 }
 
@@ -211,6 +228,8 @@
     font-family: var(--font-sans);
     color: var(--color-foreground);
     background: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   :where(h1, h2, h3) {

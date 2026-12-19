@@ -12,10 +12,10 @@ export interface NavItem {
 interface SidebarProps {
   items: NavItem[];
   premium?: boolean;
-  apex?: boolean;
+  club?: { name: string; logoURL: string } | null;
 }
 
-export default function Sidebar({ items, premium = false, apex = false }: SidebarProps) {
+export default function Sidebar({ items, premium = false, club }: SidebarProps) {
   const { t } = useTranslation('app');
 
   const logoutMutation = useLogout();
@@ -29,15 +29,15 @@ export default function Sidebar({ items, premium = false, apex = false }: Sideba
       ? 'fixed inset-y-0 left-0 z-40 hidden w-20 flex-col overflow-hidden border-r border-white/10 bg-forest text-on-forest shadow-panel transition-[width] duration-300 md:flex xl:w-72'
       : 'group fixed inset-y-0 left-0 z-40 hidden w-16 flex-col border-r border-border bg-secondary transition-all duration-300 hover:w-64 md:flex'}>
       {/* Logo */}
-      <div className={premium ? 'flex h-20 items-center border-b border-white/10 px-5 xl:px-6' : 'flex h-16 items-center justify-center overflow-hidden border-b border-secondary-hover'}>
-        <Link to="/" aria-label="TeeTime Executive — Accueil">
-          <img src="/teetime-logo.png" alt="TeeTime Executive" className={premium ? 'h-10 w-auto rounded-xl shadow-lg shadow-black/20' : 'h-8 w-auto rounded-sm transition-all duration-300 group-hover:h-10'} />
+      <div className={premium ? 'flex h-20 items-center border-b border-gold-highlight/15 px-5 xl:px-6' : 'flex h-16 items-center justify-center overflow-hidden border-b border-secondary-hover'}>
+        <Link to="/" aria-label="TeeTime — Accueil" className="shrink-0">
+          <img src={club?.logoURL || '/teepal-icon.png'} alt={club?.name || 'TEEPAL'} className={premium ? 'h-10 w-10 rounded-lg object-cover ring-1 ring-white/15' : 'h-8 w-auto object-contain transition-all duration-300 group-hover:h-10'} />
         </Link>
-        {premium && <div className="ml-3 hidden min-w-0 xl:block"><p className="title-hover truncate font-serif text-lg font-semibold">{apex ? 'APEX' : 'TeeTime'}</p><p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-gold-highlight">{apex ? 'Network' : 'Executive'}</p></div>}
+        {premium && <div className="ml-3.5 hidden min-w-0 xl:block"><p className="title-hover truncate font-serif text-lg font-semibold tracking-tight text-on-forest">{club?.name || 'TeeTime'}</p><p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-gold-highlight">{club ? 'Espace responsable' : 'International'}</p></div>}
       </div>
 
       {/* Nav items */}
-      <nav aria-label={t('nav.primary', 'Navigation principale')} className={premium ? 'flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-6 xl:px-4' : 'flex flex-1 flex-col gap-1 overflow-y-auto p-2'}>
+      <nav aria-label={t('nav.primary', 'Navigation principale')} className={premium ? 'flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-5 xl:px-4' : 'flex flex-1 flex-col gap-1 overflow-y-auto p-2'}>
         {items.map((item) => (
           <NavLink
             key={item.key}
@@ -45,7 +45,7 @@ export default function Sidebar({ items, premium = false, apex = false }: Sideba
             title={t(item.key)}
             aria-label={t(item.key)}
             className={({ isActive }) => premium
-              ? `group/nav relative flex min-h-12 items-center justify-center rounded-xl px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:outline-2 focus-visible:outline-primary xl:justify-start xl:gap-3 ${isActive ? 'bg-action-muted text-action-ink shadow-panel' : 'text-on-forest-muted hover:bg-white/10 hover:text-on-forest'}`
+              ? `group/nav relative flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-medium motion-safe:transition-all motion-safe:duration-200 focus-visible:outline-2 focus-visible:outline-primary xl:justify-start xl:gap-3 ${isActive ? 'bg-forest-elevated text-gold-highlight ring-1 ring-gold-highlight/35 shadow-sm' : 'text-on-forest-muted hover:bg-white/8 hover:text-on-forest'}`
               : `flex items-center justify-center gap-0 rounded-md px-3 py-2.5 text-sm font-medium transition-all duration-300 group-hover:justify-start group-hover:gap-3 ${
                 isActive
                   ? 'bg-primary text-primary-foreground'
@@ -53,7 +53,7 @@ export default function Sidebar({ items, premium = false, apex = false }: Sideba
               }`
             }
           >
-            <item.icon size={premium ? 20 : 18} className="shrink-0" />
+            <item.icon size={premium ? 19 : 18} className="shrink-0" />
             <span className={premium ? 'hidden min-w-0 break-words xl:block' : 'max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 group-hover:max-w-50 group-hover:opacity-100'}>
               {t(item.key)}
             </span>
@@ -62,7 +62,7 @@ export default function Sidebar({ items, premium = false, apex = false }: Sideba
       </nav>
 
       {/* Logout */}
-      <div className={premium ? 'border-t border-white/10 p-3 xl:p-4' : 'border-t border-secondary-hover p-2 group-hover:p-4'}>
+      <div className={premium ? 'border-t border-gold-highlight/15 p-3 xl:p-4' : 'border-t border-secondary-hover p-2 group-hover:p-4'}>
         <button
           onClick={handleLogout}
           disabled={logoutMutation.isPending}

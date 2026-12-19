@@ -163,13 +163,13 @@ export default function CourseBookingRow({ course, date, clubBlocked = false, on
                   onClick={available ? () => handleClick(cell) : undefined}
                   disabled={!available}
                   className={cn(
-                    'flex w-[150px] shrink-0 flex-col gap-2 rounded-xl border p-3 text-left transition-all lg:w-auto',
+                    'flex w-[150px] shrink-0 flex-col gap-2.5 rounded-xl border p-3.5 text-left transition-all lg:w-auto',
                     clubBlocked
                       ? 'border-secondary/40 bg-secondary/10 cursor-not-allowed opacity-50'
                       : cell.isClosed
                         ? 'border-border bg-muted/70 cursor-not-allowed opacity-50'
                         : available
-                          ? 'border-primary bg-primary/5 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-sm cursor-pointer'
+                          ? 'border-primary/45 bg-card shadow-xs hover:-translate-y-0.5 hover:border-primary hover:bg-primary/5 hover:shadow-md cursor-pointer'
                           : 'border-border bg-muted/50 cursor-not-allowed opacity-60',
                   )}
                 >

@@ -1,90 +1,41 @@
-import { lazy, Suspense } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Users, Building, CalendarCheck, AlertCircle, Trophy, Activity, Sparkles } from 'lucide-react';
+import { Activity, Banknote, Building2, CalendarCheck, Crown, Trophy, Users, UserPlus } from 'lucide-react';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, Bar } from 'recharts';
 import KpiCard from '@/components/shared/KpiCard';
-import AdminReservationsTable from './AdminReservationsTable';
-import AdminDashboardDetails, { type DashboardDetail } from './AdminDashboardDetails';
-import AdminPendingReservations from './AdminPendingReservations';
+import { WorkspacePageHeader } from '@/components/shared/WorkspacePageHeader';
+import { Card } from '@/components/ui/card';
 import { useAdminDashboard } from '../hooks/useAdminDashboard';
 
-const AdminCharts = lazy(() => import('./AdminCharts'));
-const metricLink = 'grid cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring';
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat('fr-MA').format(Math.round(value));
-}
-
-function trendLabel(pct: number) {
-  if (pct > 0) return `+${pct}%`;
-  if (pct < 0) return `${pct}%`;
-  return undefined;
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-[92px] animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-      <div className="h-[232px] animate-pulse rounded-xl bg-muted" />
-      <div className="h-[232px] animate-pulse rounded-xl bg-muted" />
-    </div>
-  );
-}
+const number = (value: number) => new Intl.NumberFormat('fr-MA').format(value);
+const month = (value: string) => {
+  const date = new Date(`${value}-01T12:00:00`);
+  return new Intl.DateTimeFormat('fr-MA', { month: 'short' }).format(date);
+};
 
 export default function AdminDashboard() {
-  const [params] = useSearchParams();
-  const detail = params.get('detail');
-  const activeDetail: DashboardDetail | null = detail === 'reservations' || detail === 'approvals' || detail === 'tournaments' ? detail : null;
-  return activeDetail ? <AdminDashboardDetails key={activeDetail} detail={activeDetail} /> : <PlatformOverview />;
-}
-
-function PlatformOverview() {
   const { t } = useTranslation('app');
-  const { data, isLoading, isError } = useAdminDashboard();
+  const { data, isLoading, isError, refetch } = useAdminDashboard();
 
-  if (isLoading) return <DashboardSkeleton />;
-  if (isError || !data) {
-    return (
-      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-        {t('dashboard.admin.error')}
-      </div>
-    );
-  }
+  if (isLoading) return <div className="space-y-6" aria-busy="true" aria-label="Chargement du tableau de bord"><div className="h-36 animate-pulse rounded-2xl bg-muted"/><div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-muted" />)}</div><div className="h-72 animate-pulse rounded-2xl bg-muted"/></div>;
+  if (isError || !data) return <Card className="p-8 text-center"><p className="text-muted-foreground">Impossible de charger les statistiques de la plateforme.</p><button className="mt-3 text-sm font-semibold text-brand-green underline" onClick={() => void refetch()}>Réessayer</button></Card>;
 
   const k = data.kpis;
-  const pendingApprovals = k.pendingReservations + k.pendingMembershipRequests;
-
-  return (
-    <div className="flex flex-col gap-7">
-      <section className="relative overflow-hidden rounded-xl bg-linear-to-br from-forest via-forest-elevated to-secondary p-5 text-on-forest shadow-panel sm:p-8">
-        <div className="absolute -right-16 -top-24 size-72 rounded-full border border-white/10 bg-white/5" />
-        <div className="absolute bottom-0 right-24 size-36 translate-y-1/2 rounded-full bg-primary/20 blur-2xl" />
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl"><span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary"><Sparkles size={13} /> APEX Intelligence</span><h2 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">{t('dashboard.admin.title')}</h2><p className="mt-3 max-w-xl text-sm leading-relaxed text-white/65">{t('dashboard.admin.subtitle')}</p></div>
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/10 px-4 py-3 backdrop-blur"><span className="flex size-10 items-center justify-center rounded-xl bg-primary text-[#173e2d]"><Activity size={19} /></span><div><p className="text-[10px] uppercase tracking-widest text-white/45">Live overview</p><p className="text-sm font-semibold">{formatNumber(pendingApprovals)} {t('dashboard.admin.kpis.pendingApprovals')}</p></div></div>
-        </div>
-      </section>
-      {/* Platform statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-        <Link to="/users" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.totalUsers')} value={formatNumber(k.totalUsers)} icon={Users} /></Link>
-        <Link to="/clubs" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.totalClubs')} value={formatNumber(k.totalClubs)} icon={Building} /></Link>
-        <Link to="?detail=reservations" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.totalReservations')} value={formatNumber(k.reservationsLast30Days)} icon={CalendarCheck} trend={trendLabel(k.reservationsTrendPct)} /></Link>
-        <Link to="?detail=approvals" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.pendingApprovals')} value={formatNumber(pendingApprovals)} icon={AlertCircle} /></Link>
-        <Link to="?detail=tournaments" className={metricLink}><KpiCard premium label={t('dashboard.admin.kpis.activeTournaments')} value={formatNumber(k.activeTournaments)} icon={Trophy} /></Link>
-      </div>
-
-      <Suspense fallback={<div className="h-[520px] animate-pulse rounded-xl bg-muted" />}>
-        <AdminCharts data={data} />
-      </Suspense>
-
-      <AdminPendingReservations requests={data.pendingReservationRequests} />
-
-      {/* Recent reservations — includes the reservation date saved at booking time */}
-      <AdminReservationsTable reservations={data.recentReservations} />
-    </div>
-  );
+  return <div className="flex flex-col gap-6">
+    <WorkspacePageHeader title="Dashboard administrateur" description="Vue globale de l’activité de la plateforme TeeTime." />
+    <section aria-label="Indicateurs globaux" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <KpiCard premium label="Utilisateurs" value={number(k.totalUsers)} icon={Users}/>
+      <KpiCard premium label="Nouveaux utilisateurs ce mois" value={number(k.newUsersThisMonth)} icon={UserPlus}/>
+      <KpiCard premium label="Clubs actifs / total" value={`${number(k.activeClubs)} / ${number(k.totalClubs)}`} icon={Building2}/>
+      <KpiCard premium label="Tournois actifs" value={number(k.activeTournaments)} icon={Trophy}/>
+      <KpiCard premium label="Réservations (30 jours)" value={number(k.reservationsLast30Days)} icon={CalendarCheck} trend={`${k.reservationsTrendPct >= 0 ? '+' : ''}${k.reservationsTrendPct}%`}/>
+      <KpiCard premium label="Réservations en attente" value={number(k.pendingReservations)} icon={Activity}/>
+      <KpiCard premium label="Demandes d’adhésion en attente" value={number(k.pendingMembershipRequests)} icon={Crown}/>
+      <KpiCard premium label="Revenus (30 jours)" value={`${number(k.revenueLast30Days)} MAD`} icon={Banknote} trend={`${k.revenueTrendPct >= 0 ? '+' : ''}${k.revenueTrendPct}%`}/>
+    </section>
+    <section className="grid grid-cols-1 gap-5 xl:grid-cols-2" aria-label="Graphiques d’activité">
+      <Card className="min-w-0 p-4 sm:p-5"><h2 className="mb-4 font-serif text-lg font-semibold text-brand-green">Évolution des utilisateurs</h2><div className="h-64" role="img" aria-label="Évolution cumulée des utilisateurs sur six mois"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data.usersGrowth}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/><XAxis dataKey="month" tickFormatter={month}/><YAxis/><Tooltip labelFormatter={value => month(String(value))}/><Area type="monotone" dataKey="players" name="Joueurs" stackId="1" stroke="#2D6A4F" fill="#2D6A4F" fillOpacity={0.25}/><Area type="monotone" dataKey="managers" name="Responsables" stackId="1" stroke="#C9A84C" fill="#C9A84C" fillOpacity={0.3}/><Area type="monotone" dataKey="influencers" name="Influenceurs" stackId="1" stroke="#52677A" fill="#52677A" fillOpacity={0.2}/></AreaChart></ResponsiveContainer></div></Card>
+      <Card className="min-w-0 p-4 sm:p-5"><h2 className="mb-4 font-serif text-lg font-semibold text-brand-green">Réservations des 7 derniers jours</h2><div className="h-64" role="img" aria-label="Nombre de réservations par jour"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.reservationsTrend}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/><XAxis dataKey="date" tickFormatter={v => new Date(`${v}T12:00:00`).toLocaleDateString('fr-MA',{weekday:'short'})}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" name="Réservations" fill="#2D6A4F" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div></Card>
+      <Card className="min-w-0 p-4 sm:p-5 xl:col-span-2"><h2 className="mb-4 font-serif text-lg font-semibold text-brand-green">Clubs les plus actifs</h2>{data.topClubs.length ? <ul className="divide-y divide-border">{data.topClubs.map((club, index) => <li key={`${club.name}-${index}`} className="flex items-center justify-between gap-4 py-3"><span className="truncate font-medium">{club.name}</span><span className="shrink-0 text-sm tabular-nums text-muted-foreground">{number(club.count)} réservations</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Aucune donnée de réservation disponible.</p>}</Card>
+    </section>
+  </div>;
 }

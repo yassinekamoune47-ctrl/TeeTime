@@ -1,0 +1,139 @@
+import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { CalendarDays, ChevronLeft, ChevronRight, Eye, LoaderCircle, Pencil, Plus, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useAuthStore } from '@/features/auth/store';
+import { getApiErrorMessage } from '@/lib/apiError';
+import { clubSubscriptionsApi, type ClubSubscription, type SubscriptionInput, type SubscriptionStatus } from '../api/clubSubscriptions.api';
+
+type Mode = 'create' | 'edit' | 'detail' | null;
+const statusLabels: Record<SubscriptionStatus, string> = {
+  UPCOMING: 'À venir', ACTIVE: 'En cours', EXPIRING_SOON: 'Bientôt expiré', EXPIRED: 'Expiré',
+};
+const statusTones: Record<SubscriptionStatus, string> = {
+  UPCOMING: 'border-border bg-muted text-muted-foreground',
+  ACTIVE: 'border-success/30 bg-success-surface text-success',
+  EXPIRING_SOON: 'border-warning/30 bg-warning-surface text-warning',
+  EXPIRED: 'border-border bg-muted text-muted-foreground',
+};
+const emptyInput: SubscriptionInput = {
+  periodicity: 'YEARLY', totalPrice: '', startDate: '', endDate: '', dueDates: [{ dueDate: '', amount: '' }],
+};
+const money = (amount: number | string) => `${Number(amount).toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD`;
+const dateLabel = (value: string | null) => value ? new Date(`${value}T00:00:00`).toLocaleDateString('fr-MA', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+function SubscriptionForm({ value, busy, isAdmin, clubs, onCancel, onSave }: {
+  value: ClubSubscription | null; busy: boolean; isAdmin: boolean; clubs: { id: string; name: string }[];
+  onCancel: () => void; onSave: (input: SubscriptionInput) => void;
+}) {
+  const [form, setForm] = useState<SubscriptionInput>(value ? {
+    clubMemberId: value.clubMemberId, periodicity: value.periodicity, totalPrice: String(value.totalPrice),
+    startDate: value.startDate, endDate: value.endDate,
+    dueDates: value.dueDates.map(({ dueDate, amount }) => ({ dueDate, amount: String(amount) })),
+  } : emptyInput);
+  const [memberSearch, setMemberSearch] = useState(value?.memberName ?? '');
+  const [selectedClub, setSelectedClub] = useState(value?.clubId ?? '');
+  const [error, setError] = useState('');
+  const memberQuery = useQuery({
+    queryKey: ['club-subscription-members', isAdmin, selectedClub, memberSearch],
+    queryFn: () => clubSubscriptionsApi.members({ search: memberSearch, ...(isAdmin && selectedClub ? { clubId: selectedClub } : {}), page: 1, perPage: 30 }),
+    enabled: !value && (!isAdmin || Boolean(selectedClub)),
+  });
+  const scheduledTotal = useMemo(() => form.dueDates.reduce((sum, due) => sum + (Number(due.amount) || 0), 0), [form.dueDates]);
+  const changeDue = (index: number, key: 'dueDate' | 'amount', text: string) => setForm((current) => ({
+    ...current, dueDates: current.dueDates.map((due, i) => i === index ? { ...due, [key]: text } : due),
+  }));
+
+  return <form onSubmit={(event) => {
+    event.preventDefault(); setError('');
+    if (!value && !form.clubMemberId) { setError('Sélectionnez un adhérent.'); return; }
+    if (!form.startDate || !form.endDate || form.endDate <= form.startDate) { setError('La date de fin doit être postérieure à la date de début.'); return; }
+    if (!(Number(form.totalPrice) > 0)) { setError('Le prix total doit être supérieur à zéro.'); return; }
+    if (!form.dueDates.length || form.dueDates.some((due) => !due.dueDate || !(Number(due.amount) > 0))) { setError('Chaque échéance prévue doit avoir une date et un montant positif.'); return; }
+    onSave({ ...form, totalPrice: Number(form.totalPrice).toFixed(2), dueDates: form.dueDates.map((due) => ({ ...due, amount: Number(due.amount).toFixed(2) })) });
+  }} className="space-y-5">
+    {!value && <section className="space-y-3 rounded-xl border border-border p-4">
+      {isAdmin && <div className="space-y-2"><Label htmlFor="subscription-club">Club *</Label><Select value={selectedClub} onValueChange={(id) => { if (id) { setSelectedClub(id); setForm((current) => ({ ...current, clubMemberId: undefined })); setMemberSearch(''); } }}><SelectTrigger id="subscription-club" className="w-full"><SelectValue placeholder="Choisir un club" /></SelectTrigger><SelectContent>{clubs.map((club) => <SelectItem key={club.id} value={club.id}>{club.name}</SelectItem>)}</SelectContent></Select></div>}
+      <div className="space-y-2"><Label htmlFor="subscription-member-search">Adhérent *</Label><Input id="subscription-member-search" value={memberSearch} onChange={(event) => { setMemberSearch(event.target.value); setForm((current) => ({ ...current, clubMemberId: undefined })); }} placeholder="Rechercher un adhérent" />
+        <Select value={form.clubMemberId ?? ''} onValueChange={(id) => { if (id) setForm((current) => ({ ...current, clubMemberId: id })); }} disabled={memberQuery.isLoading || (isAdmin && !selectedClub)}><SelectTrigger className="w-full"><SelectValue placeholder={memberQuery.isLoading ? 'Chargement…' : 'Sélectionner un adhérent'} /></SelectTrigger><SelectContent>{(memberQuery.data?.items ?? []).map((member) => <SelectItem key={member.id} value={member.id}>{member.fullName}{isAdmin ? ` · ${member.clubName}` : ''}</SelectItem>)}</SelectContent></Select>
+        {memberQuery.isError && <p role="alert" className="text-sm text-destructive">Impossible de charger les adhérents.</p>}
+      </div>
+    </section>}
+    {value && <p className="rounded-xl border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">{value.memberName}</span>{isAdmin && ` · ${value.clubName ?? ''}`}</p>}
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-2"><Label htmlFor="subscription-periodicity">Périodicité *</Label><Select value={form.periodicity} onValueChange={(periodicity) => { if (periodicity === 'MONTHLY' || periodicity === 'YEARLY') setForm((current) => ({ ...current, periodicity })); }}><SelectTrigger id="subscription-periodicity" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MONTHLY">Mensuelle</SelectItem><SelectItem value="YEARLY">Annuelle</SelectItem></SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="subscription-price">Prix total (MAD) *</Label><Input id="subscription-price" type="number" min="0.01" step="0.01" required value={form.totalPrice} onChange={(event) => setForm((current) => ({ ...current, totalPrice: event.target.value }))} /></div>
+      <div className="space-y-2"><Label htmlFor="subscription-start">Date de début *</Label><Input id="subscription-start" type="date" required value={form.startDate} onChange={(event) => setForm((current) => ({ ...current, startDate: event.target.value }))} /></div>
+      <div className="space-y-2"><Label htmlFor="subscription-end">Date de fin *</Label><Input id="subscription-end" type="date" required min={form.startDate || undefined} value={form.endDate} onChange={(event) => setForm((current) => ({ ...current, endDate: event.target.value }))} /></div>
+    </div>
+    <section className="space-y-3 rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-medium">Échéances prévues</h3><p className="text-xs text-muted-foreground">Ces montants sont prévisionnels et ne représentent pas des paiements encaissés.</p></div><Button type="button" size="sm" variant="outline" onClick={() => setForm((current) => ({ ...current, dueDates: [...current.dueDates, { dueDate: '', amount: '' }] }))}>Ajouter une échéance</Button></div>
+      {form.dueDates.map((due, index) => <div key={index} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><div className="space-y-2"><Label htmlFor={`due-date-${index}`}>Date prévue</Label><Input id={`due-date-${index}`} type="date" required value={due.dueDate} onChange={(event) => changeDue(index, 'dueDate', event.target.value)} /></div><div className="space-y-2"><Label htmlFor={`due-amount-${index}`}>Montant prévu (MAD)</Label><Input id={`due-amount-${index}`} type="number" min="0.01" step="0.01" required value={due.amount} onChange={(event) => changeDue(index, 'amount', event.target.value)} /></div><Button type="button" variant="ghost" disabled={form.dueDates.length === 1} aria-label={`Retirer l’échéance ${index + 1}`} onClick={() => setForm((current) => ({ ...current, dueDates: current.dueDates.filter((_, i) => i !== index) }))}>Retirer</Button></div>)}
+      <p className="text-right text-sm text-muted-foreground">Total des échéances prévues : <span className="font-medium text-foreground">{money(scheduledTotal)}</span></p>
+      {form.totalPrice && Math.abs(scheduledTotal - Number(form.totalPrice)) >= 0.01 && <p className="text-xs text-warning">Le total des échéances prévues diffère du prix total. Vérifiez la répartition.</p>}
+    </section>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <DialogFooter><Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Annuler</Button><Button type="submit" disabled={busy}>{busy && <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />}{value ? 'Enregistrer les modifications' : 'Créer l’abonnement'}</Button></DialogFooter>
+  </form>;
+}
+
+export default function ClubSubscriptionsPage() {
+  const role = useAuthStore((state) => state.user?.role);
+  const isAdmin = role === 'ADMIN';
+  const [search, setSearch] = useState('');
+  const [clubId, setClubId] = useState('ALL');
+  const [periodicity, setPeriodicity] = useState('ALL');
+  const [status, setStatus] = useState('ALL');
+  const [expiresFrom, setExpiresFrom] = useState('');
+  const [expiresTo, setExpiresTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [mode, setMode] = useState<Mode>(null);
+  const [selected, setSelected] = useState<ClubSubscription | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState(false);
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ['club-subscriptions', isAdmin, search, clubId, periodicity, status, expiresFrom, expiresTo, page],
+    queryFn: () => clubSubscriptionsApi.list({ search, ...(isAdmin && clubId !== 'ALL' ? { clubId } : {}), periodicity: periodicity === 'ALL' ? '' : periodicity, status: status === 'ALL' ? '' : status, expiresFrom, expiresTo, page, perPage: 10 }),
+  });
+  const pageData = query.data ?? { items: [], currentPage: 1, perPage: 10, total: 0, lastPage: 1, clubs: [] };
+  const mutation = useMutation({
+    mutationFn: (input: SubscriptionInput) => mode === 'edit' && selected ? clubSubscriptionsApi.update(selected.id, input) : clubSubscriptionsApi.create(input),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['club-subscriptions'] }); toast.success(mode === 'edit' ? 'Abonnement mis à jour.' : 'Abonnement créé.'); setMode(null); setSelected(null); },
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+  const openDetail = async (item: ClubSubscription, nextMode: 'detail' | 'edit') => {
+    setSelected(item); setMode(nextMode); setDetailLoading(true); setDetailError(false);
+    try { setSelected(await clubSubscriptionsApi.get(item.id)); } catch { setDetailError(true); } finally { setDetailLoading(false); }
+  };
+  const resetFilters = () => { setSearch(''); setClubId('ALL'); setPeriodicity('ALL'); setStatus('ALL'); setExpiresFrom(''); setExpiresTo(''); setPage(1); };
+  const hasFilters = Boolean(search || (isAdmin && clubId !== 'ALL') || periodicity !== 'ALL' || status !== 'ALL' || expiresFrom || expiresTo);
+
+  return <main className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <header className="relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-panel sm:flex-row sm:items-end sm:justify-between sm:p-7"><div className="absolute -right-12 -top-16 size-48 rounded-full bg-primary/5"/><div className="relative"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand-green">{isAdmin ? 'Administration TeeTime' : 'Espace club'}</p><h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Gestion des abonnements</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{isAdmin ? 'Gérez les abonnements des adhérents de tous les clubs.' : 'Gérez les abonnements des adhérents de votre club.'}</p></div><Button className="relative w-full shadow-sm sm:w-auto" onClick={() => { setSelected(null); setMode('create'); }}><Plus aria-hidden="true" /> Ajouter un abonnement</Button></header>
+    <Card className="overflow-hidden rounded-2xl border-border bg-card shadow-panel">
+      <div className="flex flex-col gap-3 border-b border-border bg-muted/20 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:p-5">
+        <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input aria-label="Rechercher par nom d’adhérent" placeholder="Rechercher un adhérent…" className="pl-9" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div>
+        {isAdmin && <Select value={clubId} onValueChange={(value) => { setClubId(value ?? 'ALL'); setPage(1); }}><SelectTrigger aria-label="Filtrer par club" className="w-full sm:w-52"><SelectValue placeholder="Tous les clubs" /></SelectTrigger><SelectContent><SelectItem value="ALL">Tous les clubs</SelectItem>{pageData.clubs.map((club) => <SelectItem key={club.id} value={club.id}>{club.name}</SelectItem>)}</SelectContent></Select>}
+        <Select value={periodicity} onValueChange={(value) => { setPeriodicity(value ?? 'ALL'); setPage(1); }}><SelectTrigger aria-label="Filtrer par périodicité" className="w-full sm:w-44"><SelectValue placeholder="Toutes les périodicités" /></SelectTrigger><SelectContent><SelectItem value="ALL">Toutes les périodicités</SelectItem><SelectItem value="MONTHLY">Mensuelle</SelectItem><SelectItem value="YEARLY">Annuelle</SelectItem></SelectContent></Select>
+        <Select value={status} onValueChange={(value) => { setStatus(value ?? 'ALL'); setPage(1); }}><SelectTrigger aria-label="Filtrer par statut" className="w-full sm:w-48"><SelectValue placeholder="Tous les statuts" /></SelectTrigger><SelectContent><SelectItem value="ALL">Tous les statuts</SelectItem>{Object.entries(statusLabels).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select>
+        <div className="grid grid-cols-2 gap-2 sm:w-auto"><Input aria-label="Expiration à partir du" type="date" value={expiresFrom} onChange={(event) => { setExpiresFrom(event.target.value); setPage(1); }} /><Input aria-label="Expiration jusqu’au" type="date" value={expiresTo} onChange={(event) => { setExpiresTo(event.target.value); setPage(1); }} /></div>
+        {hasFilters && <Button variant="ghost" onClick={resetFilters}>Effacer les filtres</Button>}
+      </div>
+      {query.isLoading ? <div role="status" className="flex min-h-56 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" /> Chargement des abonnements…</div> : query.isError ? <div className="p-10 text-center"><p role="alert" className="text-sm text-destructive">Impossible de charger les abonnements.</p><Button className="mt-4" variant="outline" onClick={() => void query.refetch()}>Réessayer</Button></div> : pageData.items.length === 0 ? <div className="flex min-h-64 flex-col items-center justify-center p-8 text-center"><CalendarDays className="mb-3 size-9 text-muted-foreground" aria-hidden="true" /><h2 className="font-medium text-foreground">{hasFilters ? 'Aucun résultat' : 'Aucun abonnement pour le moment'}</h2><p className="mt-1 max-w-sm text-sm text-muted-foreground">{hasFilters ? 'Modifiez vos critères ou effacez les filtres.' : 'Créez un abonnement pour commencer le suivi des adhérents.'}</p>{hasFilters && <Button className="mt-4" variant="outline" onClick={resetFilters}>Effacer les filtres</Button>}</div> : <>
+        <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-muted/40 text-xs uppercase text-muted-foreground"><tr>{['Adhérent', ...(isAdmin ? ['Club'] : []), 'Périodicité', 'Prix', 'Début', 'Expiration', 'Statut', 'Actions'].map((heading) => <th key={heading} className="px-4 py-3 font-medium">{heading}</th>)}</tr></thead><tbody>{pageData.items.map((item) => <tr key={item.id} className="border-t border-border"><td className="px-4 py-3 font-medium">{item.memberName}</td>{isAdmin && <td className="px-4 py-3">{item.clubName ?? '—'}</td>}<td className="px-4 py-3">{item.periodicity === 'MONTHLY' ? 'Mensuelle' : 'Annuelle'}</td><td className="px-4 py-3">{money(item.totalPrice)}</td><td className="px-4 py-3">{dateLabel(item.startDate)}</td><td className="px-4 py-3">{dateLabel(item.endDate)}</td><td className="px-4 py-3"><Badge className={statusTones[item.status]}>{statusLabels[item.status]}</Badge></td><td className="px-4 py-3"><div className="flex gap-1"><Button size="icon" variant="ghost" aria-label={`Consulter ${item.memberName}`} onClick={() => void openDetail(item, 'detail')}><Eye className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Modifier ${item.memberName}`} onClick={() => void openDetail(item, 'edit')}><Pencil className="size-4" /></Button></div></td></tr>)}</tbody></table></div>
+        <div className="grid gap-3 p-3 md:hidden">{pageData.items.map((item) => <article key={item.id} className="rounded-xl border border-border p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate font-medium">{item.memberName}</h2>{isAdmin && <p className="truncate text-sm text-muted-foreground">{item.clubName}</p>}</div><Badge className={statusTones[item.status]}>{statusLabels[item.status]}</Badge></div><dl className="mt-3 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-muted-foreground">Périodicité</dt><dd>{item.periodicity === 'MONTHLY' ? 'Mensuelle' : 'Annuelle'}</dd></div><div><dt className="text-xs text-muted-foreground">Prix</dt><dd>{money(item.totalPrice)}</dd></div><div><dt className="text-xs text-muted-foreground">Début</dt><dd>{dateLabel(item.startDate)}</dd></div><div><dt className="text-xs text-muted-foreground">Expiration</dt><dd>{dateLabel(item.endDate)}</dd></div></dl><div className="mt-3 flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => void openDetail(item, 'detail')}><Eye className="size-4" /> Consulter</Button><Button size="sm" variant="outline" onClick={() => void openDetail(item, 'edit')}><Pencil className="size-4" /> Modifier</Button></div></article>)}</div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4"><p className="text-sm text-muted-foreground">{pageData.total} abonnement{pageData.total > 1 ? 's' : ''}</p><div className="flex gap-2"><Button variant="outline" size="sm" aria-label="Page précédente" disabled={page <= 1 || query.isFetching} onClick={() => setPage((current) => current - 1)}><ChevronLeft className="size-4" /> Précédent</Button><span className="flex items-center px-2 text-sm text-muted-foreground">{pageData.currentPage} / {pageData.lastPage}</span><Button variant="outline" size="sm" aria-label="Page suivante" disabled={page >= pageData.lastPage || query.isFetching} onClick={() => setPage((current) => current + 1)}>Suivant <ChevronRight className="size-4" /></Button></div></div>
+      </>}
+    </Card>
+    <Dialog open={mode !== null} onOpenChange={(open) => { if (!open && !mutation.isPending) { setMode(null); setSelected(null); } }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{mode === 'detail' ? 'Fiche abonnement' : mode === 'edit' ? 'Modifier un abonnement' : 'Ajouter un abonnement'}</DialogTitle><DialogDescription>{mode === 'detail' ? 'Détails du contrat et des échéances prévues.' : 'Les échéances saisies sont prévisionnelles; aucun paiement n’est enregistré ici.'}</DialogDescription></DialogHeader>
+      {mode === 'detail' ? detailLoading ? <p role="status" className="py-8 text-center text-sm text-muted-foreground">Chargement de la fiche…</p> : detailError || !selected ? <div className="space-y-3"><p role="alert" className="text-sm text-destructive">Impossible de charger la fiche abonnement.</p><Button variant="outline" onClick={() => selected && void openDetail(selected, 'detail')}>Réessayer</Button></div> : <div className="space-y-5"><dl className="grid gap-4 sm:grid-cols-2">{[['Adhérent', selected.memberName], ['Club', selected.clubName], ['Périodicité', selected.periodicity === 'MONTHLY' ? 'Mensuelle' : 'Annuelle'], ['Prix total', money(selected.totalPrice)], ['Date de début', dateLabel(selected.startDate)], ['Date de fin', dateLabel(selected.endDate)]].map(([label, value]) => <div key={label}><dt className="text-xs font-medium text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm">{value ?? '—'}</dd></div>)}</dl><div><p className="mb-2 text-sm font-medium">Statut actuel</p><Badge className={statusTones[selected.status]}>{statusLabels[selected.status]}</Badge></div><section className="space-y-2"><h3 className="font-medium">Échéances prévues</h3>{selected.dueDates.length ? selected.dueDates.map((due) => <div key={due.id ?? due.dueDate} className="flex justify-between gap-4 rounded-lg border border-border p-3 text-sm"><span>{dateLabel(due.dueDate)}</span><span>{money(due.amount)}</span></div>) : <p className="text-sm text-muted-foreground">Aucune échéance prévue.</p>}<p className="text-xs text-muted-foreground">Les échéances affichées ne sont pas des paiements encaissés.</p></section><section className="space-y-2"><h3 className="font-medium">Historique des modifications</h3>{(selected.history ?? []).length ? (selected.history ?? []).map((revision) => <article key={revision.id} className="rounded-lg border border-border p-3 text-sm"><p className="font-medium">Version précédente · {dateLabel(revision.changedAt?.slice(0, 10) ?? null)}{revision.changedBy ? ` · ${revision.changedBy}` : ''}</p><p className="mt-1 text-muted-foreground">{revision.snapshot.periodicity === 'MONTHLY' ? 'Mensuelle' : 'Annuelle'} · {money(revision.snapshot.totalPrice)} · {dateLabel(revision.snapshot.startDate)} — {dateLabel(revision.snapshot.endDate)}</p><p className="text-xs text-muted-foreground">Échéancier antérieur :</p><ul className="mt-1 space-y-1">{revision.snapshot.schedule.map((due, index) => <li key={index} className="flex justify-between gap-3 text-xs text-muted-foreground"><span>{dateLabel(due.dueDate)}</span><span>{money(due.amount)}</span></li>)}</ul></article>) : <p className="text-sm text-muted-foreground">Aucune modification enregistrée.</p>}</section><DialogFooter><Button variant="outline" onClick={() => setMode(null)}>Fermer</Button><Button onClick={() => setMode('edit')}><Pencil className="size-4" /> Modifier</Button></DialogFooter></div> : mode ? <SubscriptionForm key={`${mode}-${selected?.id ?? 'new'}`} value={mode === 'edit' ? selected : null} busy={mutation.isPending} isAdmin={isAdmin} clubs={query.data?.clubs ?? []} onCancel={() => setMode(null)} onSave={(input) => mutation.mutate(input)} /> : null}</DialogContent></Dialog>
+  </main>;
+}

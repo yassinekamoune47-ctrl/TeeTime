@@ -205,7 +205,7 @@ export default function RegisterForm() {
               onChange={(e) => setValue('countryCallingCode', e.target.value)}
               placeholder={t('register.countryCallingCodePlaceholder')}
               maxLength={8}
-              className="w-[76px] border-primary placeholder:text-secondary"
+              className="w-[76px]"
               aria-invalid={!!errors.countryCallingCode}
             />
             <div className="relative flex-1">
@@ -254,7 +254,6 @@ export default function RegisterForm() {
               value={user.currentHandicap}
               onChange={(e) => setValue('currentHandicap', e.target.value)}
               placeholder={t('register.handicapPlaceholder')}
-              className="border-primary placeholder:text-secondary"
               aria-invalid={!!errors.currentHandicap}
             />
             {errors.currentHandicap && <p className="text-xs text-destructive">{errors.currentHandicap}</p>}

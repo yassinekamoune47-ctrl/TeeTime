@@ -55,17 +55,17 @@ export function CompetitionRegistration({ event, code, refreshing = false }: { e
     </section>}
     {event.results.length > 0 && <section>
       <h3 className="font-semibold text-brand-green">Classement final validé par le comité</h3>
-      <ul className="mt-2 grid gap-2">{event.results.map(result => <li key={result.entryIds.join('-')} className="rounded-lg border p-2">{result.category} · Rang {result.rank} · {result.players.join(', ')} · {result.score}</li>)}</ul>
+      <ul className="mt-2 grid gap-2">{event.results.map(result => <li key={result.entryIds.join('-')} className="rounded-xl border border-border bg-background/60 p-3">{result.category} · Rang {result.rank} · {result.players.join(', ')} · {result.score}</li>)}</ul>
     </section>}
     {message && <p className="font-medium text-destructive">{message}</p>}
-    {entry ? <div className="rounded-xl border bg-muted/40 p-3" role="status">
+    {entry ? <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4" role="status">
       <div className="flex flex-wrap gap-2"><RegistrationBadge status={entry.status} /><PaymentBadge status={entry.paymentStatus} /></div>
       {mutation.isSuccess && entry.status === 'CONFIRMED' && <p>{t('registration.registrationConfirmed')}</p>}
       <p className="break-all">N° {entry.reference} · {entry.category}</p>
       <Link to="/my-registrations" className="text-brand-green underline">Mes inscriptions</Link>
     </div> : !profile && !message ? <Link className="text-brand-green underline" to="/login">Connectez-vous pour vous inscrire</Link>
       : canRegister && !review ? <Button disabled={refreshing} onClick={() => setReview(true)}>{t(wait ? 'registration.joinWaitlist' : 'card.register')}</Button>
-      : canRegister && review ? <form className="space-y-3 rounded-xl border p-3" onSubmit={handleSubmit(data => {
+      : canRegister && review ? <form className="space-y-3 rounded-xl border border-border bg-background/60 p-4" onSubmit={handleSubmit(data => {
         if (!refreshing && !mutation.isPending) mutation.mutate(data);
       })}>
         <label className="grid gap-1">Index de handicap<Input type="number" required step="0.1" min={-54} max={54}

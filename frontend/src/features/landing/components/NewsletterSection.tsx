@@ -47,8 +47,8 @@ export default function NewsletterSection() {
 
   return (
     <section id="newsletter" className="bg-background py-20 md:py-28">
-      <div className="mx-auto w-full max-w-7xl px-6 md:px-25">
-        <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-secondary px-6 py-12 md:px-16 md:py-16">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="hero-banner px-6 py-12 md:px-16 md:py-16">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(201,168,76,0.25),transparent_45%),radial-gradient(circle_at_5%_95%,rgba(255,255,255,0.08),transparent_40%)]" />
 
           <div className="relative grid gap-10 md:grid-cols-[1.15fr_1fr] md:items-center">
