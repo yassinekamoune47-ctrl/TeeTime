@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\Membership;
 use App\Models\MembershipRequest;
+use App\Models\User;
 use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class MembershipController extends Controller
 {
@@ -26,12 +28,16 @@ class MembershipController extends Controller
 
     public function show(Membership $membership): JsonResponse
     {
+        abort_unless($membership->status === 'ACTIVE', 404);
         return $this->successResponse($membership->load('club')->toMembershipDto());
     }
 
     public function searchAll(Request $request): JsonResponse
     {
         $query = Membership::with('club')->where('status', 'ACTIVE');
+        if ($request->boolean('formulasOnly')) {
+            $query->whereIn('duration_months', [1, 3, 6, 12, 24]);
+        }
 
         if ($request->filled('title')) {
             $title = $request->input('title');
@@ -145,15 +151,10 @@ class MembershipController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
-        $club = $this->clubs->managedClub($user);
-
-        if (! $club && $this->clubs->isAdmin($user) && $request->filled('clubId')) {
-            $club = Club::find($request->input('clubId'));
-        }
-
-        if (! $club) {
-            return $this->errorResponse('No club assigned to this account', 403);
-        }
+        $managedClub = $this->clubs->managedClub($user);
+        abort_unless($managedClub !== null, 403);
+        if ($request->exists('clubId')) return $this->errorResponse('Access denied.', 403);
+        $clubId = (int) $managedClub->id;
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -161,17 +162,19 @@ class MembershipController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'nullable|string',
             'price' => 'required|numeric|min:0',
+            'durationMonths' => ['required', 'integer', 'in:1,3,6,12,24', Rule::unique('memberships', 'duration_months')->where('club_id', $clubId)],
             'benefits' => 'nullable|array',
             'benefits_en' => 'nullable|array',
         ]);
 
         $membership = Membership::create([
-            'club_id' => $club->id,
+            'club_id' => $clubId,
             'title' => $validated['title'],
             'title_en' => $validated['title_en'] ?? null,
             'description' => $validated['description'] ?? '',
             'description_en' => $validated['description_en'] ?? null,
             'price' => $validated['price'],
+            'duration_months' => $validated['durationMonths'],
             'status' => 'ACTIVE',
             'benefits' => $validated['benefits'] ?? [],
             'benefits_en' => $validated['benefits_en'] ?? [],
@@ -183,10 +186,11 @@ class MembershipController extends Controller
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
+        if ($request->exists('clubId')) return $this->errorResponse('Access denied.', 403);
         $id = $request->input('id');
         $membership = Membership::findOrFail($id);
 
-        if (! $user || ! $this->canManageClub($user, $membership->club_id)) {
+        if (! $this->canManageCatalogClub($user, (int) $membership->club_id)) {
             return $this->errorResponse('Unauthorized', 403);
         }
 
@@ -196,11 +200,13 @@ class MembershipController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'sometimes|nullable|string',
             'price' => 'sometimes|required|numeric|min:0',
-            'status' => 'sometimes|nullable|string',
+            'durationMonths' => ['sometimes', 'required', 'integer', 'in:1,3,6,12,24', Rule::unique('memberships', 'duration_months')->where('club_id', $membership->club_id)->ignore($membership->id)],
+            'status' => ['sometimes', 'required', 'in:ACTIVE,SUSPENDED'],
             'benefits' => 'nullable|array',
             'benefits_en' => 'sometimes|nullable|array',
         ]);
-
+        if (array_key_exists('durationMonths', $validated)) $validated['duration_months'] = $validated['durationMonths'];
+        unset($validated['durationMonths']);
         $membership->update($validated);
 
         return $this->successResponse($membership->toMembershipDto(), 'Membership plan updated');
@@ -213,13 +219,36 @@ class MembershipController extends Controller
         abort_unless($this->isAdmin($request->user()) && $request->user()->status === 'ACTIVE', 403);
         $request->validate(['page' => 'sometimes|integer|min:1|max:10000']);
 
-        return $this->successResponse(Membership::with('club')->orderBy('id')->paginate(20)
-            ->through(fn (Membership $membership) => $membership->toMembershipDto()));
+        return $this->successResponse(Membership::with('club')->orderBy('club_id')->orderBy('duration_months')->orderBy('id')->paginate(100)
+            ->through(fn (Membership $membership) => $membership->toMembershipDto()), extra: [
+                'clubs' => Club::orderBy('name')->get()->map(fn (Club $club) => ['id' => (string) $club->id, 'name' => $club->localizedName()])->values()->all(),
+            ]);
+    }
+
+    public function catalog(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $isAdmin = $this->clubs->isAdmin($user);
+        $managedClub = $isAdmin ? null : $this->clubs->managedClub($user);
+        abort_unless($isAdmin || $managedClub, 403);
+
+        $offers = Membership::with('club')
+            ->when($managedClub, fn ($query) => $query->where('club_id', $managedClub->id))
+            ->orderBy('club_id')->orderBy('duration_months')->get()
+            ->map(fn (Membership $membership) => $membership->toMembershipDto())->values();
+
+        return $this->successResponse($offers->all(), extra: [
+            'clubs' => $isAdmin
+                ? Club::orderBy('name')->get()->map(fn (Club $club) => ['id' => (string) $club->id, 'name' => $club->localizedName()])->values()->all()
+                : [['id' => (string) $managedClub->id, 'name' => $managedClub->localizedName()]],
+        ]);
     }
 
     public function destroy(Request $request, string $id): JsonResponse
     {
-        abort_unless($this->isAdmin($request->user()) && $request->user()->status === 'ACTIVE', 403);
+        $user = $request->user();
+        $membership = Membership::findOrFail($id);
+        abort_unless($this->canManageCatalogClub($user, (int) $membership->club_id), 403);
 
         DB::transaction(function () use ($id) {
             $membership = Membership::whereKey($id)->lockForUpdate()->firstOrFail();
@@ -304,32 +333,44 @@ class MembershipController extends Controller
             return $this->errorResponse('Unauthenticated', 401);
         }
 
-        $validated = $request->validate([
-            'membershipId' => 'required|exists:memberships,id',
-        ]);
+        $validated = $request->validate(['membershipId' => ['required', 'integer', 'exists:memberships,id']]);
+        $req = DB::transaction(function () use ($user, $validated) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $membership = Membership::whereKey($validated['membershipId'])->lockForUpdate()->firstOrFail();
+            abort_unless($membership->status === 'ACTIVE' && in_array((int) $membership->duration_months, [1, 3, 6, 12, 24], true), 422, 'Cette formule n’est pas disponible.');
 
-        $membership = Membership::findOrFail($validated['membershipId']);
+            $duplicate = MembershipRequest::where('user_id', $user->id)
+                ->where('membership_id', $membership->id)
+                ->where(fn ($query) => $query->where('status', 'PENDING')
+                    ->orWhere(fn ($active) => $active->where('status', 'ACCEPTED')->whereDate('end_date', '>=', today())))
+                ->exists();
+            abort_if($duplicate, 409, 'Une demande ou un abonnement actif existe déjà pour ce club.');
 
-        $alreadyPending = MembershipRequest::where('user_id', $user->id)
-            ->where('membership_id', $membership->id)
-            ->where('status', 'PENDING')
-            ->exists();
+            return MembershipRequest::create([
+                'user_id' => $user->id,
+                'membership_id' => $membership->id,
+                'price_snapshot' => $membership->price,
+                'duration_months' => $membership->duration_months,
+                'status' => 'PENDING',
+                'payment_status' => 'UNPAID',
+            ]);
+        }, 3);
 
-        if ($alreadyPending) {
-            return $this->errorResponse('You already have a pending request for this membership', 422);
-        }
+        return $this->successResponse($req->load('membership.club')->toRequestDto(), 'Demande d’abonnement enregistrée. Le paiement et la validation restent en attente.', 201);
+    }
 
-        $req = MembershipRequest::create([
-            'user_id' => $user->id,
-            'membership_id' => $membership->id,
-            'status' => 'PENDING',
-            'payment_status' => 'PAID',
-            'paid_at' => now(),
-            'start_date' => now()->toDateString(),
-            'end_date' => now()->addYearNoOverflow()->toDateString(),
-        ]);
+    public function markRequestPaid(Request $request): JsonResponse
+    {
+        abort_unless($this->isAdmin($request->user()) && $request->user()->status === 'ACTIVE', 403);
+        $data = $request->validate(['requestId' => ['required', 'integer', 'exists:membership_requests,id']]);
+        $req = DB::transaction(function () use ($data) {
+            $request = MembershipRequest::whereKey($data['requestId'])->lockForUpdate()->firstOrFail();
+            abort_if($request->status !== 'PENDING', 409, 'Seules les demandes en attente peuvent être payées.');
+            $request->update(['payment_status' => 'PAID', 'paid_at' => now()]);
+            return $request;
+        }, 3);
 
-        return $this->successResponse($req->load('membership.club')->toRequestDto(), 'Membership request submitted and paid', 201);
+        return $this->successResponse($req->load(['user', 'membership.club'])->toRequestDto(), 'Paiement confirmé.');
     }
 
     public function acceptRequest(Request $request): JsonResponse
@@ -356,17 +397,20 @@ class MembershipController extends Controller
             return $this->errorResponse('The requestId field is required', 422);
         }
 
-        $req = MembershipRequest::with('membership.club')->find($requestId);
-
-        if (! $req) {
-            return $this->errorResponse('Membership request not found', 404);
-        }
-
-        if (! $this->canManageClub($user, $req->membership?->club_id)) {
-            return $this->errorResponse('Unauthorized', 403);
-        }
-
-        $req->update(['status' => $status]);
+        $req = DB::transaction(function () use ($requestId, $user, $status) {
+            $req = MembershipRequest::with('membership.club')->whereKey($requestId)->lockForUpdate()->firstOrFail();
+            if (! $this->canManageClub($user, $req->membership?->club_id)) abort(403);
+            abort_if($req->status !== 'PENDING', 409, 'Cette demande a déjà été traitée.');
+            if ($status === 'ACCEPTED') {
+                abort_unless($req->payment_status === 'PAID', 422, 'Le paiement doit être confirmé par un administrateur avant validation.');
+                $months = (int) ($req->duration_months ?? $req->membership?->duration_months ?? 0);
+                abort_unless(in_array($months, [1, 3, 6, 12, 24], true), 422, 'La durée de cette formule est invalide.');
+                $start = today();
+                $req->update(['start_date' => $start, 'end_date' => $start->copy()->addMonthsNoOverflow($months)]);
+            }
+            $req->update(['status' => $status]);
+            return $req;
+        }, 3);
 
         return $this->successResponse($req->load(['user', 'membership.club'])->toRequestDto(), 'Membership request updated');
     }
@@ -385,5 +429,12 @@ class MembershipController extends Controller
         $club = $this->clubs->managedClub($user);
 
         return $club !== null && $clubId !== null && (int) $club->id === (int) $clubId;
+    }
+
+    private function canManageCatalogClub(?User $user, int $clubId): bool
+    {
+        $club = $this->clubs->managedClub($user);
+
+        return $club !== null && (int) $club->id === $clubId;
     }
 }

@@ -15,6 +15,7 @@ class Membership extends Model
         'description',
         'description_en',
         'price',
+        'duration_months',
         'status',
         'benefits',
         'benefits_en',
@@ -24,6 +25,7 @@ class Membership extends Model
     {
         return [
             'price' => 'decimal:2',
+            'duration_months' => 'integer',
             'benefits' => 'array',
             'benefits_en' => 'array',
         ];
@@ -62,6 +64,7 @@ class Membership extends Model
                 ? $this->description_en
                 : ($this->description ?? ''),
             'price' => (float) $this->price,
+            'durationMonths' => $this->duration_months,
             'status' => $this->status ?? 'ACTIVE',
             'benefits' => is_array($benefits) ? $benefits : [],
             'club' => $club ? [

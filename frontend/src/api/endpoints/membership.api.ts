@@ -14,6 +14,9 @@ export const membershipApi = {
     searchAllMemberships: (searchAllMemberships: SearchAllMemberships) =>
         api.post('/memberships/all', searchAllMemberships),
 
+    searchAvailableFormulas: (searchAllMemberships: SearchAllMemberships) =>
+        api.post('/memberships/all', { ...searchAllMemberships, formulasOnly: true }),
+
     searchMyMemberships: (searchMyMemberships: SearchMyMemberships) =>
         api.post('/memberships/getMyMemberships', searchMyMemberships),
 

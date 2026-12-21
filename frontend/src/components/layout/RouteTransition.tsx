@@ -56,7 +56,7 @@ export function AnimatedOutlet({ publicLayout = false, routeOrder }: { publicLay
   </div>;
 }
 
-export default function RouteTransition() {
+export default function PublicLayout() {
   return <>
     <Header />
     <ScrollToTop />

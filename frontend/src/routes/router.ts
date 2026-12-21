@@ -6,8 +6,9 @@ import { featureFlags, type Feature } from '@/routes/feature-flags';
 import PageUnavailable from '@/routes/PageUnavailable';
 import * as L from './lazy';
 import AppLayout from '@/components/layout/AppLayout';
+import ManagerLayout, { ProfileRoleLayout } from '@/components/layout/ManagerLayout';
 import ProtectedRoute from '@/routes/ProtectedRoute.tsx';
-import RouteTransition from '@/components/layout/RouteTransition';
+import PublicLayout from '@/components/layout/RouteTransition';
 import { WorkspaceLoading } from '@/components/shared/WorkspaceLoading';
 import { WorkspaceError } from '@/components/shared/WorkspaceError';
 
@@ -39,7 +40,7 @@ const retiredClubRoutes: RouteObject[] = ['my-club', 'planning', 'requests', 'pa
 const configuredRoutes: RouteObject[] = [
   {
     path: '/',
-    Component: RouteTransition,
+    Component: PublicLayout,
     HydrateFallback: WorkspaceLoading,
     ErrorBoundary: WorkspaceError,
     children: [
@@ -69,20 +70,37 @@ const configuredRoutes: RouteObject[] = [
     ErrorBoundary: WorkspaceError,
     children: [
       {
+        Component: guardPage('managerDashboard'),
+        children: [
+          {
+            Component: ManagerLayout,
+            children: [
+              { Component: guardPage('managerDashboard'), children: [{ path: 'manager/dashboard', ...L.managerDashboard }] },
+              { Component: guardPage('managerTournaments'), children: [{ path: 'manager/tournaments', ...L.managerTournaments }] },
+              { Component: guardPage('members'), children: [{ path: 'manager/members', ...L.clubMembers }] },
+              { Component: guardPage('managerPayments'), children: [{ path: 'manager/payments', ...L.clubPayments }] },
+              { Component: guardPage('clubSubscriptions'), children: [{ path: 'manager/club-subscriptions', ...L.clubSubscriptions }] },
+              { Component: guardPage('membershipCatalog'), children: [{ path: 'manager/membership-catalog', ...L.membershipCatalog }] },
+            ],
+          },
+        ],
+      },
+      {
+        Component: ProfileRoleLayout,
+        children: [{ Component: guardPage('profile'), children: [{ path: 'profile', ...L.profile }] }],
+      },
+      {
         Component: AppLayout,
         children: [
           ...featureRoute('notifications', { path: 'notifications', ...L.notifications }),
-          { Component: guardPage('profile'), children: [{ path: 'profile', ...L.profile }] },
-          { Component: guardPage('members'), children: [{ path: 'manager/members', ...L.clubMembers }] },
-          { Component: guardPage('managerDashboard'), children: [{ path: 'manager/dashboard', ...L.managerDashboard }] },
           { Component: guardPage('adminDashboard'), children: [{ path: 'admin/dashboard', ...L.adminDashboard }] },
-          { Component: guardPage('managerPayments'), children: [{ path: 'manager/payments', ...L.clubPayments }] },
-          { Component: guardPage('managerTournaments'), children: [{ path: 'manager/tournaments', ...L.managerTournaments }] },
           { Component: guardPage('responsibles'), children: [{ path: 'admin/responsibles', ...L.responsibles }] },
           { Component: guardPage('adminMembers'), children: [{ path: 'admin/club-members', ...L.clubMembers }] },
           { Component: guardPage('clubSubscriptions'), children: [
             { path: 'admin/club-subscriptions', ...L.clubSubscriptions },
-            { path: 'manager/club-subscriptions', ...L.clubSubscriptions },
+          ] },
+          { Component: guardPage('membershipCatalog'), children: [
+            { path: 'admin/membership-catalog', ...L.membershipCatalog },
           ] },
           { Component: guardPage('scoring'), children: [{ path: 'scoring', ...L.scorekeeper }] },
           ...featureRoute('reservations', { path: 'my-reservations', ...L.myReservations }),

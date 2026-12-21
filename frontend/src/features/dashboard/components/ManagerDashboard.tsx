@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, AlertCircle, Users, Banknote, Crown, CircleDollarSign, Trophy, Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarCheck, AlertCircle, Users, Banknote, Crown, CircleDollarSign, Trophy, Building2, ArrowUpRight, ShoppingBag } from 'lucide-react';
 import KpiCard from '@/components/shared/KpiCard';
 import { WorkspacePageHeader } from '@/components/shared/WorkspacePageHeader';
 import { Card } from '@/components/ui/card';
@@ -51,8 +52,8 @@ export default function ManagerDashboard() {
       <WorkspacePageHeader
         title={t('nav.dashboard')}
         description={club
-          ? <span className="flex flex-wrap items-center gap-2">Espace responsable du club <strong className="text-on-forest">{club.name}</strong>{club.city ? <span className="text-on-forest-muted">· {club.city}</span> : null}</span>
-          : t('dashboard.manager.kpis.todayReservations')}
+          ? <span className="flex flex-wrap items-center gap-2"><span>Bienvenue dans votre espace responsable ·</span><strong className="text-on-forest">{club.name}</strong>{club.city ? <span className="text-on-forest-muted">· {club.city}</span> : null}</span>
+          : 'Bienvenue dans votre espace responsable'}
         actions={club ? (
           <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-3 py-2 backdrop-blur-sm">
             <Avatar className="size-11 border border-white/20 bg-white/10">
@@ -99,6 +100,20 @@ export default function ManagerDashboard() {
         <KpiCard premium label={t('dashboard.manager.kpis.todayRevenue')} value={`${formatNumber(k.todayRevenue)} MAD`} icon={Banknote} />
       </div>
 
+      <section aria-labelledby="manager-club-management-title" className="space-y-4">
+        <div>
+          <h2 id="manager-club-management-title" className="font-serif text-xl font-semibold text-brand-green">Gestion de mon club</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Accédez aux principaux outils de gestion de {club?.name ?? 'votre club'}.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <ManagerModuleCard title="Gestion des adhérents" description="Consulter et gérer les adhérents du club." to="/manager/members" icon={Users} />
+          <ManagerModuleCard title="Gestion des abonnements" description="Suivre les contrats individuels et leurs statuts." to="/manager/club-subscriptions" icon={Crown} />
+          <ManagerModuleCard title="Catalogue des abonnements" description="Gérer les formules et tarifs du club." to="/manager/membership-catalog" icon={CircleDollarSign} />
+          <ManagerModuleCard title="Paiements" description="Consulter les règlements et échéances." to="/manager/payments" icon={Banknote} />
+          <ManagerModuleCard title="Boutique" description="La gestion de la boutique est réservée aux rôles autorisés." icon={ShoppingBag} />
+        </div>
+      </section>
+
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-serif text-lg font-semibold text-brand-green">Activités récentes</h2>
         {data.recentActivity.length ? <ul className="mt-4 divide-y divide-border">{data.recentActivity.map((activity) => <li key={activity.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><span className="font-medium text-foreground">{activityLabel(activity.action)}</span><time className="text-xs text-muted-foreground">{activity.createdAt ? new Date(activity.createdAt).toLocaleString('fr-MA') : '—'}</time></li>)}</ul> : <p className="mt-3 text-sm text-muted-foreground">Aucune activité enregistrée pour le moment.</p>}
@@ -113,6 +128,23 @@ export default function ManagerDashboard() {
         </div>
       </div>
     </div>
+  );
+}
+
+function ManagerModuleCard({ title, description, to, icon: Icon }: { title: string; description: string; to?: string; icon: typeof Users }) {
+  return (
+    <Card className="flex min-h-[190px] flex-col border-border p-4 transition-colors hover:border-primary/35">
+      <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon size={19} aria-hidden="true" /></div>
+      <h3 className="mt-4 font-semibold text-foreground">{title}</h3>
+      <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
+      {to ? (
+        <Link to={to} className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg gold-action px-3.5 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+          Accéder <ArrowUpRight size={15} aria-hidden="true" />
+        </Link>
+      ) : (
+        <span className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-border bg-muted/50 px-3.5 py-2 text-sm font-medium text-muted-foreground" aria-label={`${title} : accès indisponible`}>Accès indisponible</span>
+      )}
+    </Card>
   );
 }
 

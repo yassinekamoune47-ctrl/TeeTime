@@ -61,7 +61,7 @@ export default function MembershipDialog({ membership, open, onOpenChange }: Mem
         <Calendar size={16} className="text-primary" />
         <span className="text-xs text-muted-foreground">{t('dialog.duration')}</span>
         <span className="text-sm font-semibold text-foreground">
-          {t('item.perYear')}
+          {membership.durationMonths === 12 ? '1 an (12 mois)' : membership.durationMonths === 24 ? '2 ans (24 mois)' : `${membership.durationMonths} mois`}
         </span>
       </div>
     </div>
@@ -84,7 +84,7 @@ export default function MembershipDialog({ membership, open, onOpenChange }: Mem
             {membership.price} MAD
           </span>
           <p className="text-xs text-muted-foreground">
-            {t('item.perYear')}
+            {membership.durationMonths === 12 ? '1 an' : membership.durationMonths === 24 ? '2 ans' : `${membership.durationMonths} mois`}
           </p>
         </div>
       </div>

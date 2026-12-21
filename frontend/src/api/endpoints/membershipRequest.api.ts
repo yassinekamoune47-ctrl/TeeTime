@@ -17,4 +17,7 @@ export const membershipRequestApi = {
 
   reject: (requestId: string) =>
     api.post(`/memberships-requests/reject?requestId=${requestId}`),
+
+  markPaid: (requestId: string) =>
+    api.patch('/memberships-requests/mark-paid', { requestId }),
 };

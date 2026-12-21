@@ -317,20 +317,22 @@ class ApiIntegrationTest extends TestCase
             ->assertJsonPath('data.club.name', 'Royal Golf Anfa Mohammedia');
     }
 
-    public function test_membership_subscription_is_paid_on_request(): void
+    public function test_membership_subscription_captures_catalog_price_and_duration_without_claiming_payment(): void
     {
         $player = User::where('email', 'player@teetime.com')->firstOrFail();
         $membership = Membership::where('title', 'Cotisation Individuelle')->firstOrFail();
+        $membership->update(['duration_months' => 12]);
 
         $response = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
             'membershipId' => (string) $membership->id,
         ])->assertStatus(201)
-            ->assertJsonPath('data.paymentStatus', 'PAID')
+            ->assertJsonPath('data.paymentStatus', 'UNPAID')
             ->assertJsonPath('data.userFullName', 'Youssef Bennani')
             ->assertJsonPath('data.userEmail', 'player@teetime.com')
             ->assertJsonPath('data.userPhone', '+212662000003')
-            ->assertJsonPath('data.startDate', now()->toDateString())
-            ->assertJsonPath('data.endDate', now()->addYearNoOverflow()->toDateString())
+            ->assertJsonPath('data.durationMonths', 12)
+            ->assertJsonPath('data.startDate', null)
+            ->assertJsonPath('data.endDate', null)
             ->assertJsonPath('data.status', 'PENDING')
             ->assertJsonMissingPath('data.paymentMethod');
 
@@ -341,8 +343,10 @@ class ApiIntegrationTest extends TestCase
             ->where('status', 'PENDING')
             ->firstOrFail();
 
-        $this->assertSame(now()->toDateString(), $request->start_date->toDateString());
-        $this->assertSame(now()->addYearNoOverflow()->toDateString(), $request->end_date->toDateString());
+        $this->assertSame('UNPAID', $request->payment_status);
+        $this->assertSame(12, $request->duration_months);
+        $this->assertNull($request->start_date);
+        $this->assertNull($request->end_date);
     }
 
     public function test_admin_sees_membership_requests_for_every_plan(): void
@@ -352,6 +356,8 @@ class ApiIntegrationTest extends TestCase
         $plans = Membership::query()->orderBy('id')->take(2)->get();
 
         $this->assertCount(2, $plans);
+        $plans[0]->update(['duration_months' => 1]);
+        $plans[1]->update(['duration_months' => 3]);
 
         foreach ($plans as $plan) {
             $this->actingAs($player)->postJson('/api/memberships-requests/request', [
@@ -373,8 +379,9 @@ class ApiIntegrationTest extends TestCase
             $this->assertNotNull($entry);
             $this->assertNotNull($entry['userFullName']);
             $this->assertSame('player@teetime.com', $entry['userEmail']);
-            $this->assertSame(now()->toDateString(), $entry['startDate']);
-            $this->assertSame(now()->addYearNoOverflow()->toDateString(), $entry['endDate']);
+            $this->assertNull($entry['startDate']);
+            $this->assertNull($entry['endDate']);
+            $this->assertSame((int) $plan->duration_months, $entry['durationMonths']);
             $this->assertArrayHasKey('clubName', $entry);
             $this->assertArrayHasKey('price', $entry);
         }
@@ -385,6 +392,8 @@ class ApiIntegrationTest extends TestCase
         $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
         $player = User::where('email', 'player@teetime.com')->firstOrFail();
         $plans = Membership::query()->orderBy('id')->take(2)->get();
+        $plans[0]->update(['duration_months' => 1]);
+        $plans[1]->update(['duration_months' => 3]);
 
         $first = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
             'membershipId' => (string) $plans[0]->id,
@@ -394,6 +403,7 @@ class ApiIntegrationTest extends TestCase
             'membershipId' => (string) $plans[1]->id,
         ])->assertStatus(201)->json('data.id');
 
+        $this->actingAs($admin)->patchJson('/api/memberships-requests/mark-paid', ['requestId' => $first])->assertOk();
         $this->actingAs($admin)
             ->postJson('/api/memberships-requests/accept?requestId=' . $first)
             ->assertStatus(200)
@@ -445,9 +455,11 @@ class ApiIntegrationTest extends TestCase
             'club_id' => $clubId,
             'title' => 'Test Own Club Plan',
             'price' => 1000,
+            'duration_months' => 1,
             'status' => 'ACTIVE',
         ]);
         $otherPlan = Membership::where('club_id', '!=', $clubId)->firstOrFail();
+        $otherPlan->update(['duration_months' => 3]);
 
         $ownRequest = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
             'membershipId' => (string) $ownPlan->id,
@@ -457,6 +469,8 @@ class ApiIntegrationTest extends TestCase
             'membershipId' => (string) $otherPlan->id,
         ])->assertStatus(201)->json('data.id');
 
+        $this->actingAs(User::where('email', 'admin@teetime.com')->firstOrFail())
+            ->patchJson('/api/memberships-requests/mark-paid', ['requestId' => $ownRequest])->assertOk();
         $this->actingAs($manager)
             ->postJson('/api/memberships-requests/accept?requestId=' . $ownRequest)
             ->assertStatus(200)
@@ -483,15 +497,73 @@ class ApiIntegrationTest extends TestCase
     {
         $player = User::where('email', 'player@teetime.com')->firstOrFail();
         $membership = Membership::where('title', 'Cotisation Individuelle')->firstOrFail();
+        $membership->update(['duration_months' => 12]);
         $payload = ['membershipId' => (string) $membership->id];
 
         $this->actingAs($player)->postJson('/api/memberships-requests/request', $payload)->assertStatus(201);
-        $this->actingAs($player)->postJson('/api/memberships-requests/request', $payload)->assertStatus(422);
+        $this->actingAs($player)->postJson('/api/memberships-requests/request', $payload)->assertStatus(409);
 
         $this->assertSame(1, MembershipRequest::where('user_id', $player->id)
             ->where('membership_id', $membership->id)
             ->where('status', 'PENDING')
             ->count());
+    }
+
+    public function test_admin_manages_five_formula_durations_and_paid_request_activation_uses_snapshots(): void
+    {
+        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $club = Club::create([
+            'name' => 'Formula Test Club', 'city' => 'Rabat', 'address' => 'Rabat',
+            'owner_id' => $admin->id, 'status' => 'ACTIVE',
+        ]);
+        $durations = [1, 3, 6, 12, 24];
+        $prices = [101, 303, 606, 1212, 2424];
+        $plans = [];
+
+        foreach ($durations as $index => $months) {
+            $plans[] = $this->actingAs($admin)->postJson('/api/memberships/add', [
+                'clubId' => $club->id,
+                'title' => "Formule {$months} mois",
+                'description' => 'Tarif configuré dans le catalogue.',
+                'durationMonths' => $months,
+                'price' => $prices[$index],
+            ])->assertCreated()->assertJsonPath('data.durationMonths', $months)->json('data.id');
+        }
+
+        $this->actingAs(User::where('email', 'manager@teetime.com')->firstOrFail())
+            ->postJson('/api/memberships/add', ['clubId' => $club->id, 'title' => 'Non autorisé', 'price' => 1, 'durationMonths' => 1])
+            ->assertForbidden();
+
+        $inactive = Membership::findOrFail($plans[0]);
+        $this->actingAs($admin)->patchJson('/api/memberships/update', [
+            'id' => $inactive->id, 'status' => 'SUSPENDED',
+        ])->assertOk();
+        $available = $this->actingAs($player)->postJson('/api/memberships/all', [
+            'formulasOnly' => true, 'page' => 0, 'size' => 100,
+        ])->assertOk()->json('data');
+        $this->assertCount(4, $available);
+
+        $selected = Membership::findOrFail($plans[4]);
+        $requestId = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
+            'membershipId' => $selected->id,
+        ])->assertCreated()->assertJsonPath('data.durationMonths', 24)
+            ->assertJsonPath('data.price', $prices[4])
+            ->assertJsonPath('data.paymentStatus', 'UNPAID')
+            ->assertJsonPath('data.startDate', null)
+            ->json('data.id');
+        $this->assertDatabaseHas('membership_requests', [
+            'id' => $requestId, 'user_id' => $player->id, 'membership_id' => $selected->id,
+            'price_snapshot' => $prices[4], 'duration_months' => 24,
+        ]);
+
+        $this->actingAs($admin)->postJson('/api/memberships-requests/accept?requestId='.$requestId)->assertUnprocessable();
+        $this->actingAs($admin)->patchJson('/api/memberships-requests/mark-paid', ['requestId' => $requestId])->assertOk();
+        $accepted = $this->actingAs($admin)->postJson('/api/memberships-requests/accept?requestId='.$requestId)
+            ->assertOk()->assertJsonPath('data.status', 'ACCEPTED')->json('data');
+        $this->assertSame(now()->toDateString(), $accepted['startDate']);
+        $this->assertSame(now()->addMonthsNoOverflow(24)->toDateString(), $accepted['endDate']);
+        $this->actingAs($player)->postJson('/api/memberships-requests/request', ['membershipId' => $selected->id])->assertStatus(409);
     }
 
     public function test_dashboard_admin(): void

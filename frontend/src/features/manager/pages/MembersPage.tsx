@@ -6,21 +6,18 @@ import type { Membership, EMRStatus } from '@/features/memberships/types';
 import type { MembershipRequest as ApiMembershipRequest } from '@/features/memberships/types';
 import { useAcceptMembershipRequest } from '../hooks/useAcceptMembershipRequest';
 import { useRejectMembershipRequest } from '../hooks/useRejectMembershipRequest';
-import { useUpdateMembership } from '../hooks/useUpdateMembership';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Users, UserPlus, Crown, Search, Check, X, Plus } from 'lucide-react';
+import { Users, UserPlus, Crown, Search, Check, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from '@/components/ui/drawer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import OfferFormDialog from '../components/OfferFormDialog';
 
 type TabId = 'members' | 'requests' | 'offers';
 type MemberStatus = 'active' | 'suspended' | 'expired';
@@ -207,14 +204,6 @@ export default function MembersPage() {
   const rejectRequest = useRejectMembershipRequest();
   const [selectedOffer, setSelectedOffer] = useState<Membership | null>(null);
   const [open, setOpen] = useState(false);
-  const [offerFormOpen, setOfferFormOpen] = useState(false);
-
-  const updateMembership = useUpdateMembership();
-  const [editTitle, setEditTitle] = useState('');
-  const [editDescription, setEditDescription] = useState('');
-  const [editPrice, setEditPrice] = useState('');
-  const [editStatus, setEditStatus] = useState<'ACTIVE' | 'SUSPENDED'>('ACTIVE');
-  const [editBenefits, setEditBenefits] = useState<string[]>(['']);
 
   const filteredMembers = useMemo(() => {
     if (!searchMembers) return members;
@@ -230,11 +219,6 @@ export default function MembersPage() {
     setSelectedMember(null);
     setSelectedRequest(null);
     setSelectedOffer(o);
-    setEditTitle(o.title ?? '');
-    setEditDescription(o.description ?? '');
-    setEditPrice(String(o.price ?? ''));
-    setEditStatus(o.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE');
-    setEditBenefits(o.benefits && o.benefits.length > 0 ? o.benefits : ['']);
     setOpen(true);
   };
 
@@ -306,6 +290,10 @@ export default function MembersPage() {
               <span className="text-xs text-muted-foreground">{t('members.request.contact')}</span>
               <span className="text-sm font-semibold text-brand-green">{selectedRequest.userFullName}</span>
             </div>
+            <div className="flex flex-col gap-1 rounded-lg border border-border p-3">
+              <span className="text-xs text-muted-foreground">Durée · montant · paiement</span>
+              <span className="text-sm font-semibold text-brand-green">{selectedRequest.durationMonths === 12 ? '1 an' : selectedRequest.durationMonths === 24 ? '2 ans' : selectedRequest.durationMonths ? `${selectedRequest.durationMonths} mois` : 'Durée non définie'} · {selectedRequest.price} MAD · {selectedRequest.paymentStatus === 'PAID' ? 'Paiement confirmé' : 'Paiement en attente'}</span>
+            </div>
           </div>
           <span className="text-xs text-muted-foreground">{t('members.request.requested')} {selectedRequest.createdAt ? new Date(selectedRequest.createdAt).toLocaleString() : ''}</span>
         </div>
@@ -313,52 +301,11 @@ export default function MembersPage() {
 
       {selectedOffer && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-sm text-brand-green">{t('members.offer.form.name')}</Label>
-            <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="border-border" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-sm text-brand-green">{t('members.offer.form.description')}</Label>
-            <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm outline-none focus:border-primary" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-sm text-brand-green">{t('members.offer.form.price')}</Label>
-              <Input type="number" min="0" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} className="border-border" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-sm text-brand-green">Statut</Label>
-              <Select value={editStatus} onValueChange={(v) => setEditStatus(v === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE')}>
-                <SelectTrigger className="w-full border-border">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVE">Actif</SelectItem>
-                  <SelectItem value="SUSPENDED">Suspendu</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-sm text-brand-green">{t('members.offer.form.benefits')}</Label>
-            <div className="flex flex-row gap-2">
-              <Input value={editBenefits[0] ?? ''} onChange={(e) => { const next=[...editBenefits]; next[0]=e.target.value; setEditBenefits(next); }} className="border-border" placeholder={t('members.offer.form.benefitsPlaceholder')} />
-              <Button type="button" variant="secondary" className="w-8 shrink-0" onClick={() => setEditBenefits([...editBenefits, ''])}>
-                +
-              </Button>
-            </div>
-          </div>
-          {editBenefits.slice(1).map((b, idx) => {
-            const realIdx = idx + 1;
-            return (
-              <div key={realIdx} className="flex flex-row gap-2">
-                <Input value={b} onChange={(e) => { const next=[...editBenefits]; next[realIdx]=e.target.value; setEditBenefits(next); }} className="border-border" placeholder={t('members.offer.form.benefitsPlaceholder')} />
-                <Button type="button" className="bg-red-500 w-8 shrink-0 hover:bg-red-600" onClick={() => setEditBenefits(editBenefits.filter((_, i) => i !== realIdx))}>
-                  -
-                </Button>
-              </div>
-            );
-          })}
+          <p className="font-serif text-lg font-semibold text-brand-green">{selectedOffer.title}</p>
+          <p className="text-sm text-muted-foreground">{selectedOffer.description || 'Aucune description.'}</p>
+          <p className="text-sm font-medium text-brand-green">{selectedOffer.durationMonths === 12 ? '1 an' : selectedOffer.durationMonths === 24 ? '2 ans' : selectedOffer.durationMonths ? `${selectedOffer.durationMonths} mois` : 'Durée non définie'} · {selectedOffer.price} MAD</p>
+          {selectedOffer.benefits.length > 0 && <ul className="list-inside list-disc text-sm text-muted-foreground">{selectedOffer.benefits.map((benefit, index) => <li key={`${benefit}-${index}`}>{benefit}</li>)}</ul>}
+          <p className="text-xs text-muted-foreground">La gestion des tarifs et des formules est réservée à l’administration.</p>
         </div>
       )}
     </>
@@ -392,7 +339,8 @@ export default function MembersPage() {
             </Button>
             <Button
               className="flex-1 gap-2"
-              disabled={acceptRequest.isPending}
+              disabled={acceptRequest.isPending || selectedRequest.paymentStatus !== 'PAID'}
+              title={selectedRequest.paymentStatus !== 'PAID' ? 'Le paiement doit être confirmé avant validation.' : undefined}
               onClick={() => acceptRequest.mutate(selectedRequest.id, { onSuccess: () => setOpen(false) })}
             >
               <Check size={16} /> {t('members.request.approve')}
@@ -405,29 +353,6 @@ export default function MembersPage() {
             </Button>
           </div>
         )
-      )}
-      {selectedOffer && (
-        <div className="flex gap-2">
-          <Button
-            className="flex-1 gap-2"
-            disabled={updateMembership.isPending}
-            onClick={() => {
-              updateMembership.mutate(
-                {
-                  id: selectedOffer.id,
-                  title: editTitle,
-                  description: editDescription,
-                  price: Number(editPrice) || 0,
-                  status: editStatus,
-                  benefits: editBenefits.map((b) => b.trim()).filter(Boolean),
-                },
-                { onSuccess: () => setOpen(false) },
-              );
-            }}
-          >
-            {updateMembership.isPending ? '...' : t('members.offer.form.save')}
-          </Button>
-        </div>
       )}
     </>
   );
@@ -557,10 +482,6 @@ export default function MembersPage() {
                 <SelectItem value="SUSPENDED">Suspendu</SelectItem>
               </SelectContent>
             </Select>
-            <Button className="gap-2 shrink-0" onClick={() => setOfferFormOpen(true)}>
-              <Plus size={16} />
-              <span className="hidden sm:inline">{t('members.offer.create')}</span>
-            </Button>
           </div>
           <div className="flex flex-col gap-2">
             {isOffersLoading ? (
@@ -630,7 +551,6 @@ export default function MembersPage() {
       )}
 
       {/* Offer form dialog */}
-      <OfferFormDialog open={offerFormOpen} onOpenChange={setOfferFormOpen} />
     </div>
   );
 }

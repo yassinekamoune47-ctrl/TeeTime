@@ -5,6 +5,7 @@ export interface Membership {
   title: string;
   description: string;
   price: number;
+  durationMonths: number | null;
   status: EMStatus;
   benefits: string[];
   club?: {
@@ -84,6 +85,7 @@ export interface MembershipRequest {
   planName: string;
   clubName: string | null;
   price: number;
+  durationMonths: number | null;
   startDate: string | null;
   endDate: string | null;
   status: EMRStatus;

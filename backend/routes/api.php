@@ -222,6 +222,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     // ─── Memberships & requests ───
     Route::apiResource('club-members', ClubMemberController::class)->only(['index', 'store', 'show', 'update']);
     Route::get('/club-subscriptions/members', [ClubSubscriptionController::class, 'members']);
+    Route::get('/club-subscriptions/formulas', [ClubSubscriptionController::class, 'formulas']);
     Route::get('/club-subscriptions', [ClubSubscriptionController::class, 'index']);
     Route::post('/club-subscriptions', [ClubSubscriptionController::class, 'store']);
     Route::get('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'show'])->whereNumber('clubSubscription');
@@ -233,6 +234,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::post('/memberships/player/clubs', [MembershipController::class, 'searchPlayerClubs']);
     Route::post('/memberships/add', [MembershipController::class, 'store']);
     Route::patch('/memberships/update', [MembershipController::class, 'update']);
+    Route::get('/membership-catalog', [MembershipController::class, 'catalog']);
     Route::delete('/memberships/{id}', [MembershipController::class, 'destroy'])->whereNumber('id');
     Route::get('/admin/membership-offers', [MembershipController::class, 'adminOffers']);
 
@@ -241,6 +243,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::post('/memberships-requests/request', [MembershipController::class, 'requestMembership']);
     Route::post('/memberships-requests/accept', [MembershipController::class, 'acceptRequest']);
     Route::post('/memberships-requests/reject', [MembershipController::class, 'rejectRequest']);
+    Route::patch('/memberships-requests/mark-paid', [MembershipController::class, 'markRequestPaid']);
 
     // ─── Tournaments management (APEX Admin only) ───
     Route::get('/tournaments/time-zone', [TournamentController::class, 'timeZone']);

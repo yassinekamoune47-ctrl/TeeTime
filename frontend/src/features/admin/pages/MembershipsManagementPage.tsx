@@ -5,9 +5,6 @@ import { CalendarDays, Check, CreditCard, Mail, Phone, UserRound, X } from 'luci
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DeleteRecordButton } from '@/components/shared/DeleteRecordButton';
-import { api } from '@/api/apiConfig';
-import { RequestState } from '@/features/tournaments/components/RegistrationTools';
 import { membershipRequestApi } from '@/api/endpoints/membershipRequest.api';
 import { getApiErrorMessage } from '@/lib/apiError';
 import type { EMRStatus, MembershipRequest } from '@/features/memberships/types';
@@ -33,30 +30,6 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .join('')
     .toUpperCase();
-
-function MembershipOffers() {
-  const { t } = useTranslation('app');
-  const [page, setPage] = useState(1);
-  const query = useQuery({
-    queryKey: ['admin-membership-offers', page],
-    queryFn: () => api.get<{ data: { data: { id: string; title: string }[]; last_page: number } }>(
-      '/admin/membership-offers', { params: { page } },
-    ).then(response => response.data.data),
-  });
-  return <Card className="space-y-3 p-4">
-    <h2 className="font-serif text-lg font-semibold text-brand-green">{t('deletion.membershipOffers')}</h2>
-    <RequestState loading={query.isPending} error={query.error} retry={query.refetch} empty={query.data?.data.length === 0} />
-    {query.data?.data.map(offer => <div key={offer.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-      <span>{offer.title}</span>
-      <DeleteRecordButton name={offer.title} endpoint={`/memberships/${offer.id}`}
-        refresh={[[ 'admin-membership-offers' ], [ 'memberships' ]]} />
-    </div>)}
-    {(page > 1 || (query.data?.last_page ?? 1) > 1) && <div className="flex flex-wrap gap-2">
-      <Button variant="outline" disabled={page === 1 || query.isFetching} onClick={() => setPage(page - 1)}>{t('deletion.previous')}</Button>
-      <Button variant="outline" disabled={page >= (query.data?.last_page ?? 1) || query.isFetching} onClick={() => setPage(page + 1)}>{t('deletion.next')}</Button>
-    </div>}
-  </Card>;
-}
 
 export default function MembershipsManagementPage() {
   const { t, i18n } = useTranslation('memberships');
@@ -107,6 +80,14 @@ export default function MembershipsManagementPage() {
       toast.error(getApiErrorMessage(err));
     },
   });
+  const paymentMutation = useMutation({
+    mutationFn: (requestId: string) => membershipRequestApi.markPaid(requestId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['membershipRequests'] });
+      toast.success('Paiement confirmé. La demande peut maintenant être validée.');
+    },
+    onError: error => toast.error(getApiErrorMessage(error, 'Impossible de confirmer le paiement.')),
+  });
 
   const formatDate = (value: string | null) => {
     if (!value) return '—';
@@ -130,7 +111,6 @@ export default function MembershipsManagementPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <MembershipOffers />
       <div className="flex flex-col gap-1">
         <h1 className="page-title text-brand-green">{t('admin.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('admin.subtitle')}</p>
@@ -213,7 +193,11 @@ export default function MembershipsManagementPage() {
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Durée</dt>
+                  <dd className="text-brand-green">{membership.durationMonths === 12 ? '1 an' : membership.durationMonths === 24 ? '2 ans' : membership.durationMonths ? `${membership.durationMonths} mois` : '—'}</dd>
+                </div>
                 <div className="flex flex-col gap-0.5">
                   <dt className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                     {t('admin.type')}
@@ -265,6 +249,7 @@ export default function MembershipsManagementPage() {
                 </div>
                 {membership.status === 'PENDING' && (
                   <div className="flex items-center gap-2">
+                    {membership.paymentStatus !== 'PAID' && <Button size="sm" variant="outline" className="gap-1" disabled={paymentMutation.isPending} onClick={() => paymentMutation.mutate(membership.id)}><CreditCard size={14} /> Confirmer le paiement</Button>}
                     <Button
                       size="sm"
                       variant="outline"
@@ -278,7 +263,8 @@ export default function MembershipsManagementPage() {
                     <Button
                       size="sm"
                       className="gap-1"
-                      disabled={statusMutation.isPending && statusMutation.variables?.id === membership.id}
+                      disabled={membership.paymentStatus !== 'PAID' || (statusMutation.isPending && statusMutation.variables?.id === membership.id)}
+                      title={membership.paymentStatus !== 'PAID' ? 'Confirmez le paiement avant de valider la demande.' : undefined}
                       onClick={() => statusMutation.mutate({ id: membership.id, action: 'accept' })}
                     >
                       <Check size={14} />

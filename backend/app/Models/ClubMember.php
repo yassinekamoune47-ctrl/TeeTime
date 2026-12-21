@@ -11,7 +11,8 @@ class ClubMember extends Model
     public const STATUSES = ['ACTIF', 'EN_ATTENTE_PAIEMENT', 'EXPIRE', 'SUSPENDU'];
 
     protected $fillable = [
-        'club_id', 'user_id', 'membership_id', 'last_name', 'first_name', 'phone', 'email', 'address', 'status',
+        'club_id', 'user_id', 'membership_id', 'membership_price_snapshot', 'membership_duration_months_snapshot',
+        'last_name', 'first_name', 'gender', 'phone', 'email', 'address', 'status',
     ];
 
     public function club(): BelongsTo
@@ -36,10 +37,11 @@ class ClubMember extends Model
 
     public function toMemberDto(bool $includeHistory = true): array
     {
-        return [
+        $dto = [
             'id' => (string) $this->id,
             'lastName' => $this->last_name,
             'firstName' => $this->first_name,
+            'gender' => $this->gender,
             'fullName' => trim($this->first_name.' '.$this->last_name),
             'phone' => $this->phone,
             'email' => $this->email,
@@ -47,11 +49,22 @@ class ClubMember extends Model
             'status' => $this->status,
             'membershipId' => $this->membership_id ? (string) $this->membership_id : null,
             'membershipType' => $this->membership?->localizedTitle(),
+            'membershipPrice' => $this->membership_price_snapshot !== null ? (float) $this->membership_price_snapshot : ($this->membership ? (float) $this->membership->price : null),
+            'membershipDurationMonths' => $this->membership_duration_months_snapshot ?? $this->membership?->duration_months,
             'createdAt' => $this->created_at?->toISOString(),
             'clubId' => (string) $this->club_id,
             'clubName' => $this->club?->localizedName(),
             'history' => $includeHistory ? $this->historyDto() : [],
         ];
+
+        if ($this->relationLoaded('clubSubscriptions')) {
+            $dto['subscriptions'] = $this->clubSubscriptions
+                ->sortByDesc('start_date')
+                ->map(fn (ClubSubscription $subscription) => $subscription->toClubSubscriptionDto(false))
+                ->values()->all();
+        }
+
+        return $dto;
     }
 
     private function historyDto(): array

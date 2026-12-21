@@ -60,17 +60,17 @@
     "successDesc": "Votre demande a été envoyée. Veuillez attendre la confirmation du club."
   },
   "checkout": {
-    "title": "Paiement de l'abonnement",
-    "subtitle": "Vérifiez votre abonnement et confirmez le paiement.",
+    "title": "Choisir mon abonnement",
+    "subtitle": "Vérifiez la formule choisie puis envoyez votre demande. Le paiement sera confirmé séparément.",
     "back": "Retour aux abonnements",
     "summary": "Récapitulatif",
     "subscriptionPrice": "Prix de l'abonnement",
-    "total": "Total à payer",
-    "paying": "Paiement en cours...",
-    "confirm": "Confirmer le paiement",
-    "success": "Abonnement payé",
-    "successDescription": "Votre demande d'abonnement a été envoyée au club et votre paiement enregistré.",
-    "error": "Impossible d'effectuer le paiement",
+    "total": "Montant de la formule",
+    "paying": "Envoi en cours...",
+    "confirm": "Envoyer ma demande",
+    "success": "Demande envoyée",
+    "successDescription": "Votre demande attend la confirmation du paiement et la validation du club.",
+    "error": "Impossible d'envoyer la demande",
     "notFound": "Abonnement introuvable."
   },
   "admin": {

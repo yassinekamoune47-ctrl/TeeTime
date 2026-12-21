@@ -120,7 +120,7 @@ export default function ClubMembershipCard({
                           {membership.price} MAD
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {t('item.perYear')}
+                          {membership.durationMonths === 12 ? '1 an' : membership.durationMonths === 24 ? '2 ans' : `${membership.durationMonths} mois`}
                         </span>
                       </div>
                       <Button size="sm" onClick={() => onSelect(membership)}>

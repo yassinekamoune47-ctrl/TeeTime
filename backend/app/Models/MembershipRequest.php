@@ -10,6 +10,8 @@ class MembershipRequest extends Model
     protected $fillable = [
         'user_id',
         'membership_id',
+        'price_snapshot',
+        'duration_months',
         'status',
         'payment_status',
         'paid_at',
@@ -21,6 +23,8 @@ class MembershipRequest extends Model
     {
         return [
             'paid_at' => 'datetime',
+            'price_snapshot' => 'decimal:2',
+            'duration_months' => 'integer',
             'start_date' => 'date:Y-m-d',
             'end_date' => 'date:Y-m-d',
         ];
@@ -50,7 +54,8 @@ class MembershipRequest extends Model
             'membershipId' => (string) $this->membership_id,
             'planName' => $membership ? $membership->localizedTitle() : 'Standard Membership',
             'clubName' => $membership?->club?->localizedName(),
-            'price' => (float) ($membership?->price ?? 0),
+            'price' => (float) ($this->price_snapshot ?? $membership?->price ?? 0),
+            'durationMonths' => $this->duration_months ?? $membership?->duration_months,
             'startDate' => $this->start_date?->toDateString(),
             'endDate' => $this->end_date?->toDateString(),
             'status' => $this->status,

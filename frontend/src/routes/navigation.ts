@@ -30,6 +30,7 @@ const workspaceItems: NavigationItem[] = [
   { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
   { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
   { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions', roles: ['ADMIN'] },
+  { key: 'nav.membershipCatalog', to: '/manager/membership-catalog', icon: Crown, page: 'membershipCatalog', roles: ['MANAGER'] },
   { key: 'nav.shopManagement', to: '/manage-shop', icon: ShoppingCart, feature: 'shop', page: 'users' },
   { key: 'nav.audit', to: '/audit', icon: ScrollText, page: 'audit' },
   { key: 'nav.settings', to: '/admin/settings', icon: Settings, page: 'users' },
@@ -57,13 +58,14 @@ function isEnabled(item: NavigationItem) {
 
 export const publicNavigation = publicItems.filter(isEnabled);
 
-export function navigationForRole(role?: string) {
+export function navigationForRole(role?: string): NavigationItem[] {
   if (role === 'ADMIN') return ([
     { key: 'nav.tournaments', to: '/manage-tournaments', icon: Trophy, page: 'tournamentsAdmin' },
     { key: 'nav.shopManagement', to: '/manage-shop', icon: ShoppingCart, feature: 'shop', page: 'users' },
     { key: 'nav.administration', to: '/admin/dashboard', icon: Building, children: [
       { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
       { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
+      { key: 'nav.membershipCatalog', to: '/admin/membership-catalog', icon: Crown, page: 'membershipCatalog' },
       { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
     ] },
     { key: 'nav.settings', to: '/admin/settings', icon: Settings, children: [
@@ -71,8 +73,16 @@ export function navigationForRole(role?: string) {
       { key: 'nav.audit', to: '/audit', icon: ScrollText, page: 'audit' },
     ] },
   ] satisfies NavigationItem[]).filter(item => isEnabled(item) && (!item.page || canAccessPage(item.page, role)));
+  if (role === 'MANAGER') {
+    const managerItems: NavigationItem[] = [
+    { key: 'nav.dashboard', to: '/manager/dashboard', icon: LayoutDashboard, page: 'managerDashboard' },
+    { key: 'nav.managerTournaments', to: '/manager/tournaments', icon: Trophy, page: 'managerTournaments' },
+    { key: 'nav.profile', to: '/profile', icon: User, page: 'profile' },
+    ];
+    return managerItems.filter(item => !item.page || canAccessPage(item.page, role));
+  }
   const workspace = workspaceItems.filter(item => isEnabled(item) && (!item.roles || item.roles.includes(role ?? '')) && (!item.page || canAccessPage(item.page, role)));
-  return role === 'ADMIN' || role === 'SCOREKEEPER' ? workspace : [...publicNavigation, ...workspace];
+  return [...publicNavigation, ...workspace];
 }
 
 export function homeForRole(role?: string) {

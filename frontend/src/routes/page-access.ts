@@ -9,6 +9,7 @@ export const pageRoles = {
   managerTournaments: ['MANAGER'],
   adminMembers: ['ADMIN'],
   clubSubscriptions: ['ADMIN', 'MANAGER'],
+  membershipCatalog: ['ADMIN', 'MANAGER'],
   profile: ['PLAYER', 'MANAGER'],
   tournamentsAdmin: ['ADMIN'],
   players: ['ADMIN'],

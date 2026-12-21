@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store';
-import { navigationForRole } from '@/routes/navigation';
+import { publicNavigation } from '@/routes/navigation';
 import { canAccessPage } from '@/routes/page-access';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useLogout } from '@/features/auth/hooks/useLogout';
@@ -18,7 +18,7 @@ export default function Header() {
 
   useAuth();
   const role = useAuthStore(state => state.user?.role);
-  const navItems = navigationForRole(role);
+  const navItems = publicNavigation;
 
   const scrollHomeToTop = () => {
     if (pathname !== '/') return;

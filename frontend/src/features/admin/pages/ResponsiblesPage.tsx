@@ -115,7 +115,7 @@ export default function ResponsiblesPage() {
         <div className="space-y-1.5">
           <Label htmlFor="responsible-club-filter">Club</Label>
           <Select value={clubId} onValueChange={(value) => { setClubId(value ?? ''); setPage(1); }}>
-            <SelectTrigger id="responsible-club-filter" className="w-full border-border"><SelectValue placeholder="Tous les clubs" /></SelectTrigger>
+            <SelectTrigger id="responsible-club-filter" className="w-full border-border"><SelectValue>{(id) => !id ? 'Tous les clubs' : clubs.find((club) => String(club.id) === String(id))?.name ?? 'Club indisponible'}</SelectValue></SelectTrigger>
             <SelectContent>
               <SelectItem value="">Tous les clubs</SelectItem>
               {clubs.map((club) => <SelectItem key={club.id} value={club.id}>{club.name}</SelectItem>)}

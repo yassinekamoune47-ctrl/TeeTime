@@ -107,7 +107,7 @@ export default function MembershipPaymentPage() {
             <div className="flex items-center justify-between text-muted-foreground">
               <span>{t('checkout.subscriptionPrice')}</span>
               <span>
-                {money(membership.price)} MAD {t('item.perYear')}
+                {money(membership.price)} MAD · {membership.durationMonths === 12 ? '1 an (12 mois)' : membership.durationMonths === 24 ? '2 ans (24 mois)' : `${membership.durationMonths} mois`}
               </span>
             </div>
             <div className="mt-1 flex items-center justify-between border-t border-border pt-2 text-base font-semibold text-brand-green">

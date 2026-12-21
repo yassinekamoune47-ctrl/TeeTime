@@ -9,7 +9,7 @@ export function useSearchAllMemberships(filters: Omit<SearchAllMemberships, 'pag
     return useInfiniteQuery<Membership[]>({
         queryKey: ['memberships', 'searchAll', filters, i18n.language],
         queryFn: async ({ pageParam = 0 }) => {
-            const res = await membershipApi.searchAllMemberships({
+            const res = await membershipApi.searchAvailableFormulas({
                 ...filters,
                 page: pageParam as number,
                 size: 10,

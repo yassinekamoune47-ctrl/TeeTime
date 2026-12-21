@@ -7,6 +7,7 @@ use App\Models\AuditEvent;
 use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\ClubSubscription;
+use App\Models\Membership;
 use App\Models\User;
 use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
@@ -69,6 +70,15 @@ class ClubSubscriptionController extends Controller
         }
 
         $paginator = $query->orderByDesc('end_date')->orderByDesc('id')->paginate($filters['perPage'] ?? 10);
+        $summaryQuery = ClubSubscription::query();
+        if (! $this->clubs->isAdmin($user)) $summaryQuery->where('club_id', $club->id);
+        elseif ($selectedClub = $filters['clubId'] ?? null) $summaryQuery->where('club_id', $selectedClub);
+        $summary = ['total' => (clone $summaryQuery)->count()];
+        foreach (['ACTIVE', 'UPCOMING', 'EXPIRED'] as $summaryStatus) {
+            $statusQuery = clone $summaryQuery;
+            $this->applyStatusFilter($statusQuery, $summaryStatus);
+            $summary[strtolower($summaryStatus)] = $statusQuery->count();
+        }
 
         return $this->successResponse($paginator->getCollection()
             ->map(fn (ClubSubscription $subscription) => $subscription->toClubSubscriptionDto(false))->all(), extra: [
@@ -78,6 +88,7 @@ class ClubSubscriptionController extends Controller
                     'total' => $paginator->total(),
                     'lastPage' => $paginator->lastPage(),
                 ],
+                'summary' => $summary,
                 'clubs' => $this->clubs->isAdmin($user)
                     ? Club::orderBy('name')->get()->map(fn (Club $item) => ['id' => (string) $item->id, 'name' => $item->localizedName()])->values()->all()
                     : [],
@@ -124,6 +135,25 @@ class ClubSubscriptionController extends Controller
         ]]);
     }
 
+    public function formulas(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $managerClub = $this->managerClub($user);
+        if (! $this->authorized($user) || (! $this->clubs->isAdmin($user) && ! $managerClub)) {
+            return $this->errorResponse('Access denied.', 403);
+        }
+        $filters = $request->validate([
+            'clubId' => $this->clubs->isAdmin($user) ? ['required', 'integer', 'exists:clubs,id'] : [Rule::prohibitedIf(true)],
+        ]);
+        $clubId = $this->clubs->isAdmin($user) ? $filters['clubId'] : $managerClub->id;
+
+        $items = Membership::query()->where('club_id', $clubId)->where('status', 'ACTIVE')
+            ->whereIn('duration_months', [1, 3, 6, 12, 24])->orderBy('duration_months')->get()
+            ->map(fn (Membership $membership) => $membership->toMembershipDto())->values();
+
+        return $this->successResponse($items->all());
+    }
+
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -132,21 +162,48 @@ class ClubSubscriptionController extends Controller
             return $this->errorResponse('Access denied.', 403);
         }
 
-        $data = $this->validated($request);
+        $data = $request->validate([
+            'clubMemberId' => ['required', 'integer', 'exists:club_members,id'],
+            'membershipId' => ['required', 'integer', 'exists:memberships,id'],
+            'startDate' => ['required', 'date_format:Y-m-d'],
+            'dueDates' => ['required', 'array', 'min:1', 'max:60'],
+            'dueDates.*.dueDate' => ['required', 'date'],
+            'dueDates.*.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+        ]);
         $member = ClubMember::with('club')->findOrFail($data['clubMemberId']);
         if (! $this->clubs->isAdmin($user) && (int) $member->club_id !== (int) $managerClub->id) {
             return $this->errorResponse('Member not found.', 404);
         }
 
-        $subscription = DB::transaction(function () use ($data, $member, $user) {
+        $membership = Membership::query()->whereKey($data['membershipId'])->where('club_id', $member->club_id)
+            ->where('status', 'ACTIVE')->whereIn('duration_months', [1, 3, 6, 12, 24])->first();
+        if (! $membership) {
+            return $this->errorResponse('The selected formula is not active for this club.', 422);
+        }
+        $dueTotal = array_sum(array_map(fn (array $due) => (int) round(((float) $due['amount']) * 100), $data['dueDates']));
+        if ($dueTotal !== (int) round(((float) $membership->price) * 100)) {
+            return $this->errorResponse('Planned due dates must equal the selected formula price.', 422);
+        }
+        $startDate = CarbonImmutable::parse($data['startDate'])->startOfDay();
+        $endDate = $startDate->addMonthsNoOverflow((int) $membership->duration_months);
+
+        $subscription = DB::transaction(function () use ($data, $member, $membership, $startDate, $endDate, $user) {
             $subscription = ClubSubscription::create([
                 'club_member_id' => $member->id,
                 'club_id' => $member->club_id,
-                'periodicity' => $data['periodicity'],
-                'total_price' => $data['totalPrice'],
-                'start_date' => $data['startDate'],
-                'end_date' => $data['endDate'],
+                'membership_id' => $membership->id,
+                'membership_title_snapshot' => $membership->localizedTitle(),
+                'duration_months_snapshot' => $membership->duration_months,
+                'periodicity' => $membership->duration_months < 12 ? 'MONTHLY' : 'YEARLY',
+                'total_price' => $membership->price,
+                'start_date' => $startDate->toDateString(),
+                'end_date' => $endDate->toDateString(),
                 'schedule_version' => 1,
+            ]);
+            $member->update([
+                'membership_id' => $membership->id,
+                'membership_price_snapshot' => $membership->price,
+                'membership_duration_months_snapshot' => $membership->duration_months,
             ]);
             $subscription->dueDates()->createMany($this->dueRows($data['dueDates'], 1));
             AuditEvent::record($user, 'club_subscription.create', $subscription, ['clubId' => (string) $subscription->club_id]);
@@ -177,9 +234,15 @@ class ClubSubscriptionController extends Controller
         }
 
         $data = $this->validated($request, true);
+        if ($subscription->duration_months_snapshot) {
+            $data['endDate'] = CarbonImmutable::parse($data['startDate'])
+                ->addMonthsNoOverflow((int) $subscription->duration_months_snapshot)->toDateString();
+        }
         DB::transaction(function () use ($subscription, $data, $user) {
             $snapshot = [
                 'periodicity' => $subscription->periodicity,
+                'durationMonths' => $subscription->duration_months_snapshot,
+                'membershipTitle' => $subscription->membership_title_snapshot ?: $subscription->membership?->localizedTitle(),
                 'totalPrice' => (float) $subscription->total_price,
                 'startDate' => $subscription->start_date->toDateString(),
                 'endDate' => $subscription->end_date->toDateString(),

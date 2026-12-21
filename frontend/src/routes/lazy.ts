@@ -73,6 +73,9 @@ const lazyClubMembers = () =>
 const lazyClubSubscriptions = () =>
   import('@/features/manager/pages/ClubSubscriptionsPage').then((m) => ({ Component: m.default }));
 
+const lazyMembershipCatalog = () =>
+  import('@/features/admin/pages/MembershipCatalogPage').then((m) => ({ Component: m.default }));
+
 const lazyManagerDashboard = () =>
   import('@/features/dashboard/components/ManagerDashboard').then((m) => ({ Component: m.default }));
 
@@ -132,6 +135,7 @@ export const orderPayment = { lazy: lazyOrderPayment };
 export const manageTournaments = { lazy: lazyManageTournaments };
 export const clubMembers = { lazy: lazyClubMembers };
 export const clubSubscriptions = { lazy: lazyClubSubscriptions };
+export const membershipCatalog = { lazy: lazyMembershipCatalog };
 export const managerDashboard = { lazy: lazyManagerDashboard };
 export const adminDashboard = { lazy: lazyAdminDashboard };
 export const clubPayments = { lazy: lazyClubPayments };

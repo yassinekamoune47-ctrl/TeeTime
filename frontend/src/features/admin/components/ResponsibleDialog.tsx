@@ -124,7 +124,7 @@ export default function ResponsibleDialog({ open, onOpenChange, mode, responsibl
           <Label htmlFor="responsible-club">Club affecté</Label>
           <Select value={selectedClubId} onValueChange={(value) => { if (!value) return; setValue('clubId', value, { shouldValidate: true }); clearErrors('clubId'); }}>
             <SelectTrigger id="responsible-club" className="w-full border-border" aria-invalid={Boolean(errors.clubId)}>
-              <SelectValue placeholder="Choisir un club" />
+              <SelectValue>{(id) => id ? clubs.find((club) => String(club.id) === String(id))?.name ?? 'Club indisponible' : 'Choisir un club'}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {clubs.map((club) => (

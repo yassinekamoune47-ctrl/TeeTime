@@ -13,13 +13,14 @@ class ClubSubscription extends Model
     public const PERIODICITIES = ['MONTHLY', 'YEARLY'];
 
     protected $fillable = [
-        'club_member_id', 'club_id', 'periodicity', 'total_price', 'start_date', 'end_date', 'schedule_version',
+        'club_member_id', 'club_id', 'membership_id', 'membership_title_snapshot', 'duration_months_snapshot', 'periodicity', 'total_price', 'start_date', 'end_date', 'schedule_version',
     ];
 
     protected function casts(): array
     {
         return [
             'total_price' => 'decimal:2',
+            'duration_months_snapshot' => 'integer',
             'start_date' => 'date:Y-m-d',
             'end_date' => 'date:Y-m-d',
         ];
@@ -33,6 +34,11 @@ class ClubSubscription extends Model
     public function club(): BelongsTo
     {
         return $this->belongsTo(Club::class);
+    }
+
+    public function membership(): BelongsTo
+    {
+        return $this->belongsTo(Membership::class);
     }
 
     public function dueDates(): HasMany
@@ -79,6 +85,9 @@ class ClubSubscription extends Model
             'clubId' => (string) $this->club_id,
             'clubName' => $this->club?->localizedName(),
             'periodicity' => $this->periodicity,
+            'membershipId' => $this->membership_id ? (string) $this->membership_id : null,
+            'membershipTitle' => $this->membership_title_snapshot ?: $this->membership?->localizedTitle(),
+            'durationMonths' => $this->duration_months_snapshot,
             'totalPrice' => (float) $this->total_price,
             'startDate' => $this->start_date->toDateString(),
             'endDate' => $this->end_date->toDateString(),
@@ -91,6 +100,11 @@ class ClubSubscription extends Model
                 'status' => 'PLANNED',
             ])->values()->all(),
         ];
+
+        if ($this->relationLoaded('payments')) {
+            $dto['paidAmount'] = (float) $this->payments->where('status', 'PAID')->sum(fn (ClubSubscriptionPayment $payment) => (float) $payment->amount);
+            $dto['pendingAmount'] = (float) $this->payments->where('status', 'PENDING')->sum(fn (ClubSubscriptionPayment $payment) => (float) $payment->amount);
+        }
 
         if ($includeHistory) {
             $dto['history'] = $this->revisions->map(fn (ClubSubscriptionRevision $revision) => [
