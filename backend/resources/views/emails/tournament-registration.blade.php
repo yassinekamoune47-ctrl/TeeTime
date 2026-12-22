@@ -8,4 +8,4 @@ Date du tournoi : {{ $tournamentDate }} (heure de Casablanca)
 @endif
 Statut de l’inscription : {{ $status }}
 
-L’équipe TeeTime
+L’équipe Teepal

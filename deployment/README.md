@@ -1,4 +1,4 @@
-# Déploiement HTTPS TeeTime
+# Déploiement HTTPS Teepal
 
 Le projet est en attente d’une cible d’hébergement autorisée, d’un domaine et des accès de déploiement. Le modèle Nginx/PHP-FPM propose une origine unique pour React et Laravel. Adapter ce routage au service d’hébergement choisi si celui-ci termine TLS sur son propre proxy.
 

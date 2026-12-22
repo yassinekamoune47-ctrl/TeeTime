@@ -35,8 +35,8 @@ export default function AppLayout() {
         {/* Top bar */}
         <header className="fixed inset-x-0 top-0 z-50 flex h-20 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 shadow-panel backdrop-blur-xl sm:px-6 md:left-20 lg:px-8 xl:left-72">
           <div className="min-w-0">
-            {isAdminWorkspace && <p className="mb-0.5 hidden items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-ink sm:flex">TeeTime <ChevronRight size={11} /> Administration</p>}
-            {managedClub && <p className="mb-0.5 hidden items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-ink sm:flex">TeeTime <ChevronRight size={11} /> {managedClub.name}</p>}
+            {isAdminWorkspace && <p className="mb-0.5 hidden items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-ink sm:flex">Teepal <ChevronRight size={11} /> Administration</p>}
+            {managedClub && <p className="mb-0.5 hidden items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-ink sm:flex">Teepal <ChevronRight size={11} /> {managedClub.name}</p>}
             <h1 className="truncate font-serif text-xl font-semibold tracking-tight text-brand-green sm:text-2xl">
               {t('nav.' + getCurrentPageKey(pathname, items))}
             </h1>

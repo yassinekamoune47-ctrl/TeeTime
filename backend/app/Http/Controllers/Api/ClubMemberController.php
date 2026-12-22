@@ -71,7 +71,7 @@ class ClubMemberController extends Controller
             'membershipTypes' => Membership::with('club')
                 ->when(! $isAdmin, fn ($plans) => $plans->where('club_id', $club->id))
                 ->where('status', 'ACTIVE')
-                ->whereIn('duration_months', [1, 3, 6, 12, 24])
+                ->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])
                 ->orderBy('title')->get()->map(fn (Membership $membership) => [
                     'id' => (string) $membership->id,
                     'name' => $membership->localizedTitle(),
@@ -99,7 +99,7 @@ class ClubMemberController extends Controller
         $member = DB::transaction(function () use ($user, $data) {
             if ($data['membership_id']) {
                 $plan = Membership::whereKey($data['membership_id'])->where('club_id', $data['club_id'])
-                    ->where('status', 'ACTIVE')->whereIn('duration_months', [1, 3, 6, 12, 24])->lockForUpdate()->firstOrFail();
+                    ->where('status', 'ACTIVE')->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->lockForUpdate()->firstOrFail();
                 $data['membership_price_snapshot'] = $plan->price;
                 $data['membership_duration_months_snapshot'] = $plan->duration_months;
             }
@@ -134,7 +134,7 @@ class ClubMemberController extends Controller
             if ((string) ($data['membership_id'] ?? '') !== (string) ($clubMember->membership_id ?? '')) {
                 if ($data['membership_id']) {
                     $plan = Membership::whereKey($data['membership_id'])->where('club_id', $data['club_id'])
-                        ->where('status', 'ACTIVE')->whereIn('duration_months', [1, 3, 6, 12, 24])->lockForUpdate()->firstOrFail();
+                        ->where('status', 'ACTIVE')->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->lockForUpdate()->firstOrFail();
                     $data['membership_price_snapshot'] = $plan->price;
                     $data['membership_duration_months_snapshot'] = $plan->duration_months;
                 } else {
@@ -158,7 +158,9 @@ class ClubMemberController extends Controller
         if ($member) $cinUnique->ignore($member->id);
         $membershipRule = Rule::exists('memberships', 'id')->where('club_id', $club->id);
         if (! $member || (string) $request->input('membershipId') !== (string) $member->membership_id) {
-            $membershipRule->where('status', 'ACTIVE')->whereIn('duration_months', [1, 3, 6, 12, 24]);
+            $membershipRule->where('status', 'ACTIVE')
+                // Rule::exists has no whereBetween: express the range through the query builder.
+                ->where(fn ($query) => $query->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX]));
         }
         $validated = $request->validate([
             'clubId' => $isAdmin ? ['required', 'integer', 'exists:clubs,id'] : [Rule::prohibitedIf(true)],

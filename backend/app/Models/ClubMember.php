@@ -77,13 +77,45 @@ class ClubMember extends Model
         ];
 
         if ($this->relationLoaded('clubSubscriptions')) {
-            $dto['subscriptions'] = $this->clubSubscriptions
+            $subscriptions = $this->clubSubscriptions
                 ->sortByDesc('start_date')
                 ->map(fn (ClubSubscription $subscription) => $subscription->toClubSubscriptionDto(false))
                 ->values()->all();
+            $dto['subscriptions'] = $subscriptions;
+            $dto['settlement'] = self::settlementTotals($subscriptions);
         }
 
         return $dto;
+    }
+
+    /**
+     * Rolls every subscription of the member into one balance for the fiche adhérent.
+     * A member counts as PARTIAL as soon as one subscription is, so a half-settled year
+     * is never shown as fully paid.
+     *
+     * @param  array<int, array<string, mixed>>  $subscriptions  DTOs carrying a settlement block.
+     */
+    private static function settlementTotals(array $subscriptions): array
+    {
+        $priced = array_values(array_filter($subscriptions, fn (array $item) => array_key_exists('paymentStatus', $item)));
+        $sum = fn (string $key) => round(array_sum(array_map(fn (array $item) => (float) ($item[$key] ?? 0), $priced)), 2);
+        $total = $sum('totalPrice');
+        $paid = $sum('paidAmount');
+        $statuses = array_column($priced, 'paymentStatus');
+
+        return [
+            'totalPrice' => $total,
+            'paidAmount' => $paid,
+            'pendingAmount' => $sum('pendingAmount'),
+            'remainingAmount' => $sum('remainingAmount'),
+            'subscriptionCount' => count($priced),
+            'paymentStatus' => match (true) {
+                $priced === [] => 'NONE',
+                in_array('PARTIAL', $statuses, true) => 'PARTIAL',
+                in_array('UNPAID', $statuses, true) => in_array('PAID', $statuses, true) ? 'PARTIAL' : 'UNPAID',
+                default => 'PAID',
+            },
+        ];
     }
 
     /** Points to the authenticated download route, never to a public storage URL. */

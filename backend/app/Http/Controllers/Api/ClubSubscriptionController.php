@@ -148,7 +148,7 @@ class ClubSubscriptionController extends Controller
         $clubId = $this->clubs->isAdmin($user) ? $filters['clubId'] : $managerClub->id;
 
         $items = Membership::query()->where('club_id', $clubId)->where('status', 'ACTIVE')
-            ->whereIn('duration_months', [1, 3, 6, 12, 24])->orderBy('duration_months')->get()
+            ->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->orderBy('duration_months')->get()
             ->map(fn (Membership $membership) => $membership->toMembershipDto())->values();
 
         return $this->successResponse($items->all());
@@ -176,7 +176,7 @@ class ClubSubscriptionController extends Controller
         }
 
         $membership = Membership::query()->whereKey($data['membershipId'])->where('club_id', $member->club_id)
-            ->where('status', 'ACTIVE')->whereIn('duration_months', [1, 3, 6, 12, 24])->first();
+            ->where('status', 'ACTIVE')->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->first();
         if (! $membership) {
             return $this->errorResponse('The selected formula is not active for this club.', 422);
         }

@@ -46,7 +46,7 @@ export function ConvertTournament({ id }: { id: string }) {
       if (!convert.isPending && preview.isSuccess && !info?.issues.length) convert.mutate(new FormData(event.currentTarget));
     }}>
     <h3 className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-      Conversion en compétition TeeTime
+      Conversion en compétition Teepal
     </h3>
     <RequestState loading={preview.isPending} error={preview.error} retry={preview.refetch} />
     {preview.isSuccess && info && <>
@@ -65,7 +65,7 @@ export function ConvertTournament({ id }: { id: string }) {
         </div>
         <p className="text-muted-foreground">Deux séries de handicap (0 à 9 et 9,1 à 18), sans approbation ni liste d’attente. La conversion ne crée aucune carte de score.</p>
         <label className="flex items-start gap-2"><input className="mt-0.5 size-4 shrink-0" type="checkbox" required />
-          Je confirme le passage définitif en compétition TeeTime.</label>
+          Je confirme le passage définitif en compétition Teepal.</label>
       </fieldset>}
     </>}
     <RequestState error={convert.error} />

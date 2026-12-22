@@ -8,7 +8,7 @@ export function WorkspacePageHeader({ title, description, actions }: { title: st
     <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-end">
       <div className="min-w-0 space-y-2">
         <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-highlight">
-          <Sparkles size={13} aria-hidden /> TeeTime
+          <Sparkles size={13} aria-hidden /> Teepal
         </p>
         <h1 className="page-title text-on-forest">{title}</h1>
         {description && <div className="max-w-2xl text-sm leading-relaxed text-on-forest-muted [&_a]:text-gold-highlight [&_a]:decoration-gold-highlight/60 [&_a:hover]:text-white">{description}</div>}

@@ -18,7 +18,7 @@ class TournamentRegistrationEmail extends Mailable
             RegistrationEmailEvent::Cancelled => 'Votre inscription au tournoi a été annulée',
         };
 
-        return new Envelope(subject: 'TeeTime — '.$subject);
+        return new Envelope(subject: 'Teepal — '.$subject);
     }
 
     public function content(): Content

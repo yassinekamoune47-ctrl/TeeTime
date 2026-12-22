@@ -22,8 +22,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Users
-        $admin = User::firstOrCreate(['email' => 'admin@teetime.com'], [
-            'name' => 'Admin TeeTime',
+        $admin = User::firstOrCreate(['email' => 'admin@teepal.com'], [
+            'name' => 'Admin Teepal',
             'first_name' => 'Admin',
             'last_name' => 'Executive',
             'password' => Hash::make('password123'),
@@ -35,7 +35,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Preserve the separate demo account with the same administrator permissions.
-        User::firstOrCreate(['email' => 'apexadmin@teetime.com'], [
+        User::firstOrCreate(['email' => 'apexadmin@teepal.com'], [
             'name' => 'Admin APEX',
             'first_name' => 'APEX',
             'last_name' => 'Network',
@@ -50,7 +50,7 @@ class DatabaseSeeder extends Seeder
         // Keep a legacy club owner fixture for access regression tests.
         $clubOwner = $admin;
         if (app()->environment('testing')) {
-            $clubOwner = User::firstOrCreate(['email' => 'manager@teetime.com'], [
+            $clubOwner = User::firstOrCreate(['email' => 'manager@teepal.com'], [
                 'name' => 'Karim Alami',
                 'first_name' => 'Karim',
                 'last_name' => 'Alami',
@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        $player = User::firstOrCreate(['email' => 'player@teetime.com'], [
+        $player = User::firstOrCreate(['email' => 'player@teepal.com'], [
             'name' => 'Youssef Bennani',
             'first_name' => 'Youssef',
             'last_name' => 'Bennani',
@@ -84,7 +84,7 @@ class DatabaseSeeder extends Seeder
             'description_en' => 'A legendary club in the heart of the palm grove, founded in 1920. Enjoy two exceptional courses in a lush setting.',
             'phone' => '+212 524 40 98 28',
             'email' => 'contact@royalgolfmarrakech.com',
-            'logo_url' => '/teetime-logo.png',
+            'logo_url' => '/teepal-logo.png',
             'cover_url' => '/club 1.png',
             'owner_id' => $clubOwner->id,
             'status' => 'ACTIVE',
@@ -98,7 +98,7 @@ class DatabaseSeeder extends Seeder
             'description_en' => 'A historic city club with stunning views over the Atlantic Ocean and a technical course.',
             'phone' => '+212 5 22 36 10 26',
             'email' => 'royal.golf.am@gmail.com',
-            'logo_url' => '/teetime-logo.png',
+            'logo_url' => '/teepal-logo.png',
             'cover_url' => '/club2.png',
             'owner_id' => null,
             'status' => 'ACTIVE',
@@ -568,7 +568,7 @@ class DatabaseSeeder extends Seeder
             'Gant de golf Cuir Blanc', 'Gant de golf Synthétique Noir', 'Gant de golf Cuir Rouge',
             'Gant de golf Cuir Marine', 'Sac de golf Trépied Léger', 'Sac de golf Chariot Pro',
             'Sac de voyage de golf à roulettes', 'Sac à chaussures ventilé', 'Protège-têtes de clubs (Pack de 4)',
-            'Outil de réparation de pitch', 'Ceinture de golf cuir', 'Bouteille isotherme Teetime',
+            'Outil de réparation de pitch', 'Ceinture de golf cuir', 'Bouteille isotherme Teepal',
             'Polo Golf Blanc Classique', 'Polo Golf Rayé Marine', 'Veste Coupe-vent Golf Olive',
         ];
 

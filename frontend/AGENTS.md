@@ -1,4 +1,4 @@
-# TeeTime Executive — Frontend Project Context
+# Teepal Executive — Frontend Project Context
 
 ## APEX UI/UX acceptance
 

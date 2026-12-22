@@ -10,7 +10,7 @@ function protectDevDependencyCache(): Plugin {
   let server: ResolvedConfig['server']
 
   return {
-    name: 'teetime:protect-dev-dependency-cache',
+    name: 'teepal:protect-dev-dependency-cache',
     apply: 'serve',
     configResolved(config) {
       server = config.server

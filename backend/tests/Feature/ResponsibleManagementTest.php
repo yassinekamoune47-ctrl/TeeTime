@@ -37,7 +37,7 @@ class ResponsibleManagementTest extends TestCase
             'lastName' => 'El Amrani',
             'email' => 'sara.responsible@example.com',
             'phone' => '+212 600 123 456',
-            'temporaryPassword' => 'TeeTime-2026-Temp!',
+            'temporaryPassword' => 'Teepal-2026-Temp!',
         ], $overrides);
     }
 
@@ -89,7 +89,7 @@ class ResponsibleManagementTest extends TestCase
 
         $this->assertSame(User::ROLE_CLUB_MANAGER, $responsible->role);
         $this->assertSame($responsible->id, $firstClub->fresh()->owner_id);
-        $this->assertTrue(password_verify('TeeTime-2026-Temp!', $responsible->password));
+        $this->assertTrue(password_verify('Teepal-2026-Temp!', $responsible->password));
 
         $this->postJson('/api/admin/responsibles', $this->managerPayload($firstClub->id, [
             'email' => 'other@example.com',

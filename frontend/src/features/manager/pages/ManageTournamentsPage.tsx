@@ -276,7 +276,7 @@ export default function ManageTournamentsPage() {
         <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={13} /> TEETIME</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={13} /> TEEPAL</div>
             <h1 className="hero-title">{t('manageTournaments.title')}</h1>
             <p className="max-w-2xl text-sm text-on-forest-muted">{tt('registration.participants')}</p>
           </div>

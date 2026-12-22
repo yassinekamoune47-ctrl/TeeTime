@@ -18,7 +18,7 @@ export default function RegisterPage() {
               </Link>
             </div>
             <div className="mb-6 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-brand-ink">TeeTime Club</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-brand-ink">Teepal Club</p>
               <h1 className="page-title mt-1 text-brand-green">
                 {t('register.title')}
               </h1>

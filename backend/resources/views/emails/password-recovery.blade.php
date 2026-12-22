@@ -1,4 +1,4 @@
-{{ __('Voici votre code pour réinitialiser votre mot de passe TeeTime :') }}
+{{ __('Voici votre code pour réinitialiser votre mot de passe Teepal :') }}
 
 {{ $code }}
 

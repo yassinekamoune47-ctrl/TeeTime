@@ -63,4 +63,32 @@ class MembershipCatalogManagementTest extends TestCase
         $this->assertDatabaseHas('memberships', ['id' => $createdA, 'club_id' => $clubA->id, 'price' => '225.00', 'duration_months' => 3, 'status' => 'SUSPENDED']);
         $this->assertDatabaseHas('memberships', ['id' => $createdB, 'club_id' => $clubB->id, 'price' => '300.00', 'duration_months' => 1, 'status' => 'ACTIVE']);
     }
+
+    public function test_a_club_may_use_any_duration_in_range_not_only_the_default_ones(): void
+    {
+        $manager = User::factory()->create(['role' => User::ROLE_MANAGER]);
+        $club = $this->clubOwnedBy($manager, 'Golf de Marrakech');
+        $this->actingAs($manager);
+
+        // A custom duration outside the 1/3/6/12/24 defaults is accepted.
+        $id = $this->postJson('/api/memberships/add', ['title' => 'Saison 9 mois', 'price' => 4500, 'durationMonths' => 9])
+            ->assertCreated()->assertJsonPath('data.durationMonths', 9)->json('data.id');
+        $this->postJson('/api/memberships/add', ['title' => 'Formule 2 mois', 'price' => 900, 'durationMonths' => 2])->assertCreated();
+
+        // Out of range and duplicates per club stay rejected.
+        $this->postJson('/api/memberships/add', ['title' => 'Zéro', 'price' => 10, 'durationMonths' => 0])->assertUnprocessable()->assertJsonValidationErrors('durationMonths');
+        $this->postJson('/api/memberships/add', ['title' => 'Trop long', 'price' => 10, 'durationMonths' => Membership::DURATION_MAX + 1])->assertUnprocessable()->assertJsonValidationErrors('durationMonths');
+        $this->postJson('/api/memberships/add', ['title' => 'Doublon', 'price' => 10, 'durationMonths' => 9])->assertUnprocessable()->assertJsonValidationErrors('durationMonths');
+
+        // A custom duration is selectable for members and subscriptions.
+        $this->getJson('/api/club-subscriptions/formulas')->assertOk()->assertJsonFragment(['durationMonths' => 9]);
+        $member = $this->postJson('/api/club-members', ['lastName' => 'Idrissi', 'firstName' => 'Nabil', 'gender' => 'MALE', 'phone' => '0611223344', 'status' => 'ACTIF', 'membershipId' => $id])
+            ->assertCreated()->assertJsonPath('data.membershipDurationMonths', 9)->json('data.id');
+        $this->assertNotNull($member);
+
+        // Deactivating hides it from the member picker without deleting it.
+        $this->patchJson('/api/memberships/update', ['id' => $id, 'status' => 'SUSPENDED'])->assertOk();
+        $picker = $this->getJson('/api/club-members')->assertOk()->json('membershipTypes');
+        $this->assertNotContains(9, array_column($picker, 'durationMonths'));
+    }
 }

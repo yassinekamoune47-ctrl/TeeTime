@@ -36,25 +36,25 @@ export default function Header() {
   }, []);
 
   return (
-    <header className="teetime-navbar fixed top-0 right-0 left-0 z-50 h-20 w-full border-b border-[#101C2C]/10 bg-white shadow-[0_4px_18px_rgb(16_28_44_/_0.08)]">
+    <header className="teepal-navbar fixed top-0 right-0 left-0 z-50 h-20 w-full border-b border-[#101C2C]/10 bg-white shadow-[0_4px_18px_rgb(16_28_44_/_0.08)]">
       <style>{`
         @supports (animation-timeline: scroll()) {
           @media (prefers-reduced-motion: no-preference) {
-            .teetime-navbar {
-              animation: teetime-navbar-scroll linear both;
+            .teepal-navbar {
+              animation: teepal-navbar-scroll linear both;
               animation-timeline: scroll(root);
               animation-range: 0px 120px;
             }
           }
         }
-        @keyframes teetime-navbar-scroll {
+        @keyframes teepal-navbar-scroll {
           to { box-shadow: 0 8px 24px rgb(7 26 19 / 0.32); }
         }
       `}</style>
       <nav className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label={t('nav.primary')}>
         {/* Logo */}
-        <Link to="/" onClick={scrollHomeToTop} aria-label="TeeTime — Accueil" className="flex shrink-0 items-center self-center">
-          <img src="/teepal-logo.png" alt="TeeTime" className="h-12 w-auto max-w-[56vw] shrink-0 object-contain transition-transform duration-300 ease-in-out hover:scale-105 motion-reduce:transition-none sm:h-14" />
+        <Link to="/" onClick={scrollHomeToTop} aria-label="Teepal — Accueil" className="flex shrink-0 items-center self-center">
+          <img src="/teepal-logo.png" alt="Teepal" className="h-12 w-auto max-w-[56vw] shrink-0 object-contain transition-transform duration-300 ease-in-out hover:scale-105 motion-reduce:transition-none sm:h-14" />
         </Link>
 
         {/* Desktop nav links */}
@@ -147,7 +147,7 @@ export default function Header() {
         }`}
       >
         <div className="flex items-center justify-between px-6 py-5">
-          <Link to="/" aria-label="TeeTime — Accueil" onClick={() => { scrollHomeToTop(); setMenuOpen(false); }}>
+          <Link to="/" aria-label="Teepal — Accueil" onClick={() => { scrollHomeToTop(); setMenuOpen(false); }}>
             <img src="/teepal-logo.png" alt="TEEPAL" className="h-12 w-auto max-w-[62vw] object-contain" />
           </Link>
           <button onClick={() => setMenuOpen(false)} className="rounded-lg border border-[#006B50]/30 p-2.5 text-[#006B50] transition-colors duration-300 hover:bg-[#008F6B]/8 motion-reduce:transition-none" aria-label={t('menuClose')}>

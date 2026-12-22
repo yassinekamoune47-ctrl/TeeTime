@@ -1,6 +1,6 @@
-﻿#  TeeTime Frontend Documentation
+﻿#  Teepal Frontend Documentation
 
-> Part of the TeeTime Golf Club Management System. See the [Main README](../README.md) for project overview and [Backend Documentation](../backend/README.md) for the API reference.
+> Part of the Teepal Golf Club Management System. See the [Main README](../README.md) for project overview and [Backend Documentation](../backend/README.md) for the API reference.
 
 <div align="center">
   
@@ -9,7 +9,7 @@
   ![Vite](https://img.shields.io/badge/Vite-8.1.1-purple.svg)
   ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3.2-38B2AC.svg)
   
-  **React + TypeScript frontend for TeeTime Golf Club Management System**
+  **React + TypeScript frontend for Teepal Golf Club Management System**
 
 </div>
 
@@ -34,7 +34,7 @@
 
 ##  Overview
 
-The TeeTime frontend is a modern, responsive web application built with React and TypeScript. It provides intuitive interfaces for three different user roles: Admin, Manager, and Player.
+The Teepal frontend is a modern, responsive web application built with React and TypeScript. It provides intuitive interfaces for three different user roles: Admin, Manager, and Player.
 
 ### Key Features
 
@@ -631,8 +631,8 @@ Output in `dist/` directory.
 ### Docker
 
 ```bash
-docker build -t teetime-frontend .
-docker run -p 5173:5173 teetime-frontend
+docker build -t teepal-frontend .
+docker run -p 5173:5173 teepal-frontend
 ```
 
 ### Environment Variables

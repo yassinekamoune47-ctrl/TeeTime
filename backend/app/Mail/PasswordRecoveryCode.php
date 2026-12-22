@@ -12,7 +12,7 @@ class PasswordRecoveryCode extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('Votre code de réinitialisation TeeTime'));
+        return new Envelope(subject: __('Votre code de réinitialisation Teepal'));
     }
 
     public function content(): Content

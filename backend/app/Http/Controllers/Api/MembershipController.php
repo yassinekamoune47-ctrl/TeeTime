@@ -36,7 +36,7 @@ class MembershipController extends Controller
     {
         $query = Membership::with('club')->where('status', 'ACTIVE');
         if ($request->boolean('formulasOnly')) {
-            $query->whereIn('duration_months', [1, 3, 6, 12, 24]);
+            $query->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX]);
         }
 
         if ($request->filled('title')) {
@@ -162,7 +162,7 @@ class MembershipController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'durationMonths' => ['required', 'integer', 'in:1,3,6,12,24', Rule::unique('memberships', 'duration_months')->where('club_id', $clubId)],
+            'durationMonths' => ['required', 'integer', 'min:'.Membership::DURATION_MIN, 'max:'.Membership::DURATION_MAX, Rule::unique('memberships', 'duration_months')->where('club_id', $clubId)],
             'benefits' => 'nullable|array',
             'benefits_en' => 'nullable|array',
         ]);
@@ -200,7 +200,7 @@ class MembershipController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'sometimes|nullable|string',
             'price' => 'sometimes|required|numeric|min:0',
-            'durationMonths' => ['sometimes', 'required', 'integer', 'in:1,3,6,12,24', Rule::unique('memberships', 'duration_months')->where('club_id', $membership->club_id)->ignore($membership->id)],
+            'durationMonths' => ['sometimes', 'required', 'integer', 'min:'.Membership::DURATION_MIN, 'max:'.Membership::DURATION_MAX, Rule::unique('memberships', 'duration_months')->where('club_id', $membership->club_id)->ignore($membership->id)],
             'status' => ['sometimes', 'required', 'in:ACTIVE,SUSPENDED'],
             'benefits' => 'nullable|array',
             'benefits_en' => 'sometimes|nullable|array',
@@ -337,7 +337,7 @@ class MembershipController extends Controller
         $req = DB::transaction(function () use ($user, $validated) {
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $membership = Membership::whereKey($validated['membershipId'])->lockForUpdate()->firstOrFail();
-            abort_unless($membership->status === 'ACTIVE' && in_array((int) $membership->duration_months, [1, 3, 6, 12, 24], true), 422, 'Cette formule n’est pas disponible.');
+            abort_unless($membership->status === 'ACTIVE' && Membership::isValidDuration((int) $membership->duration_months), 422, 'Cette formule n’est pas disponible.');
 
             $duplicate = MembershipRequest::where('user_id', $user->id)
                 ->where('membership_id', $membership->id)
@@ -404,7 +404,7 @@ class MembershipController extends Controller
             if ($status === 'ACCEPTED') {
                 abort_unless($req->payment_status === 'PAID', 422, 'Le paiement doit être confirmé par un administrateur avant validation.');
                 $months = (int) ($req->duration_months ?? $req->membership?->duration_months ?? 0);
-                abort_unless(in_array($months, [1, 3, 6, 12, 24], true), 422, 'La durée de cette formule est invalide.');
+                abort_unless(Membership::isValidDuration($months), 422, 'La durée de cette formule est invalide.');
                 $start = today();
                 $req->update(['start_date' => $start, 'end_date' => $start->copy()->addMonthsNoOverflow($months)]);
             }

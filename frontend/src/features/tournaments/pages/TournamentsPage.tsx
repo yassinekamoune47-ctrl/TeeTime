@@ -63,7 +63,7 @@ export default function TournamentsPage() {
         <section className="relative overflow-hidden bg-linear-to-br from-forest via-forest-elevated to-secondary py-12 text-on-forest sm:py-16">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(201,168,76,0.28),transparent_42%)]" />
           <div className="relative mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl space-y-3"><div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={14} /> Tournois TeeTime</div><h1 className="hero-title text-white">{t('page.title')}</h1></div>
+            <div className="max-w-2xl space-y-3"><div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={14} /> Tournois Teepal</div><h1 className="hero-title text-white">{t('page.title')}</h1></div>
             <TournamentSearchBar name={searchInput} onNameChange={value => { setSearchInput(value); setPage(0); }}
               filters={filters} onFiltersChange={value => {
                 if (value.status !== filters.status) setView(value.status === 'INSCRIPTIONS_OUVERTES' ? 'open' : undefined);

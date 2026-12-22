@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "TeeTime — D9 Live Scoring",
+    "name": "Teepal — D9 Live Scoring",
     "description": "Utiliser un serveur et une base de test dédiés. Voir D9-POSTMAN.md pour les prérequis, les profils, les données et les réponses négatives.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

@@ -134,7 +134,7 @@ export default function MyRegistrationsPage() {
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest via-forest/90 to-forest/55" />
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0 space-y-2">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#f2d394]"><Trophy size={16} aria-hidden /> TEETIME</p>
+          <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#f2d394]"><Trophy size={16} aria-hidden /> TEEPAL</p>
           <h1 className="hero-title">{t('registration.mine')}</h1>
           <p className="max-w-md text-sm leading-relaxed text-white/90 sm:text-base">{t('history.subtitle')}</p>
         </div>

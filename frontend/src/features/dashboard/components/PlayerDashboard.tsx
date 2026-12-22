@@ -76,7 +76,7 @@ export default function PlayerDashboard() {
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight">
-              <Sparkles size={13} aria-hidden /> TeeTime Member
+              <Sparkles size={13} aria-hidden /> Teepal Member
             </span>
             <h2 className="hero-title text-on-forest">
               {t('dashboard.welcome', { name: user?.firstName || user?.email?.split('@')[0] || '' })}

@@ -18,7 +18,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Dans un second terminal, depuis `frontend/`, copier son propre `.env.example` vers `.env` pour obtenir `VITE_SERVER_URL=/api`. Exécuter `npm ci` puis `npm run dev -- --host localhost`. Ouvrir [la page de connexion locale](http://localhost:5173/login).
 
-`ApexDemoSeeder` crée par adresse e-mail un administrateur (`ADMIN`) et six joueurs (`PLAYER`) actifs. Les deux fiches invitées, Nadia et Lina, sont sans compte de connexion. Le scénario APEX nécessite uniquement ce seeder. `DatabaseSeeder` charge le jeu général TeeTime.
+`ApexDemoSeeder` crée par adresse e-mail un administrateur (`ADMIN`) et six joueurs (`PLAYER`) actifs. Les deux fiches invitées, Nadia et Lina, sont sans compte de connexion. Le scénario APEX nécessite uniquement ce seeder. `DatabaseSeeder` charge le jeu général Teepal.
 
 | Compte local | Rôle ou handicap |
 |---|---|

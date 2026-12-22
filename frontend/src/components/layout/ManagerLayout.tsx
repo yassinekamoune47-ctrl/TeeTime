@@ -39,7 +39,7 @@ export default function ManagerLayout() {
         <header className="fixed inset-x-0 top-0 z-50 flex h-20 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 shadow-panel backdrop-blur-xl sm:px-6 md:left-20 lg:px-8 xl:left-72">
           <div className="min-w-0">
             <p className="mb-0.5 hidden items-center gap-1 truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-ink sm:flex">
-              TeeTime <ChevronRight size={11} aria-hidden="true" /> {club?.name ?? 'Espace responsable'}
+              Teepal <ChevronRight size={11} aria-hidden="true" /> {club?.name ?? 'Espace responsable'}
             </p>
             <h1 className="truncate font-serif text-xl font-semibold tracking-tight text-brand-green sm:text-2xl">
               {t(`nav.${pageTranslationKey(pathname)}`)}

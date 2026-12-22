@@ -29,7 +29,7 @@ export default function ProfilePage() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-primary/20 blur-3xl" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={13} /> TEETIME</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-gold-highlight/25 bg-black/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={13} /> TEEPAL</div>
             <h1 className="hero-title">{t('profile.tabs.profile')}</h1>
             <p className="text-sm text-on-forest-muted">{user?.firstName} {user?.lastName}</p>
           </div>

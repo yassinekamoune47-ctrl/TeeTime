@@ -1,6 +1,6 @@
 # APEX NETWORK — MVP inscriptions aux tournois
 
-Extension du projet TeeTime existant : Laravel 12, PHP 8.2+, Sanctum, MariaDB/MySQL, React 19, TypeScript et Vite. Les modules réservations de départs, boutique, adhésions, campus et leurs paiements restent indépendants et ne font pas partie du MVP APEX.
+Extension du projet Teepal existant : Laravel 12, PHP 8.2+, Sanctum, MariaDB/MySQL, React 19, TypeScript et Vite. Les modules réservations de départs, boutique, adhésions, campus et leurs paiements restent indépendants et ne font pas partie du MVP APEX.
 
 ## Périmètre et décisions
 
@@ -36,7 +36,7 @@ Les tournois peuvent utiliser un parcours lié et les anciens tournois peuvent c
 
 ## Installation sur le projet existant
 
-Ne pas utiliser `migrate:fresh`, `migrate:refresh`, `db:wipe`, ni supprimer une base. Ne pas lancer le seeder général TeeTime sur une base existante : il intervient dans d’autres modules.
+Ne pas utiliser `migrate:fresh`, `migrate:refresh`, `db:wipe`, ni supprimer une base. Ne pas lancer le seeder général Teepal sur une base existante : il intervient dans d’autres modules.
 
 Depuis `backend/` :
 
@@ -58,7 +58,7 @@ npm ci
 npm run dev -- --host localhost
 ```
 
-Définir `VITE_SERVER_URL=/api` dans `frontend/.env` et démarrer ou redémarrer Vite. `VITE_DEV_SERVER_URL` sert de repli si la variable principale est absente. Ouvrir `http://localhost:5173`. Vite relaie `/api`, `/sanctum` et `/storage` vers `http://127.0.0.1:8000` par défaut. Si ce port est occupé par une autre instance, démarrer TeeTime sur un port dédié (par exemple `php artisan serve --host=127.0.0.1 --port=8010 --tries=1`) et définir `DEV_API_TARGET=http://127.0.0.1:8010` dans `frontend/.env.development` avant de redémarrer Vite. Garder le même hôte pendant la connexion et la navigation. Le navigateur utilise la session et le jeton CSRF Sanctum via le proxy.
+Définir `VITE_SERVER_URL=/api` dans `frontend/.env` et démarrer ou redémarrer Vite. `VITE_DEV_SERVER_URL` sert de repli si la variable principale est absente. Ouvrir `http://localhost:5173`. Vite relaie `/api`, `/sanctum` et `/storage` vers `http://127.0.0.1:8000` par défaut. Si ce port est occupé par une autre instance, démarrer Teepal sur un port dédié (par exemple `php artisan serve --host=127.0.0.1 --port=8010 --tries=1`) et définir `DEV_API_TARGET=http://127.0.0.1:8010` dans `frontend/.env.development` avant de redémarrer Vite. Garder le même hôte pendant la connexion et la navigation. Le navigateur utilise la session et le jeton CSRF Sanctum via le proxy.
 
 Sur une installation neuve uniquement, préparer les fichiers d’environnement à partir des exemples fournis et générer `APP_KEY` une seule fois. Ne jamais régénérer la clé d’une installation existante. Créer le lien `php artisan storage:link` uniquement s’il n’existe pas.
 

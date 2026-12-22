@@ -24,7 +24,7 @@ class ApexComplianceTest extends TestCase
 
     private function apexAdmin(): User
     {
-        return User::where('email', 'apexadmin@teetime.com')->firstOrFail();
+        return User::where('email', 'apexadmin@teepal.com')->firstOrFail();
     }
 
     private function platformAdmin(): User
@@ -70,7 +70,7 @@ class ApexComplianceTest extends TestCase
 
     public function test_login_is_email_and_password_only(): void
     {
-        $this->postJson('/api/login', ['email' => 'player@teetime.com', 'password' => 'password123'])
+        $this->postJson('/api/login', ['email' => 'player@teepal.com', 'password' => 'password123'])
             ->assertStatus(200)
             ->assertJsonPath('data.role', 'PLAYER');
     }
@@ -78,7 +78,7 @@ class ApexComplianceTest extends TestCase
     public function test_username_never_authenticates(): void
     {
         // The seeded admin's name is also its historical "username".
-        $this->postJson('/api/login', ['email' => 'Admin TeeTime', 'password' => 'password123'])
+        $this->postJson('/api/login', ['email' => 'Admin Teepal', 'password' => 'password123'])
             ->assertStatus(422);
 
         $this->postJson('/api/login', ['email' => 'admin', 'password' => 'password123'])
@@ -87,10 +87,10 @@ class ApexComplianceTest extends TestCase
 
     public function test_invalid_credentials_are_rejected(): void
     {
-        $this->postJson('/api/login', ['email' => 'player@teetime.com', 'password' => 'wrong-password'])
+        $this->postJson('/api/login', ['email' => 'player@teepal.com', 'password' => 'wrong-password'])
             ->assertStatus(401);
 
-        $this->postJson('/api/login', ['email' => 'ghost@teetime.com', 'password' => 'password123'])
+        $this->postJson('/api/login', ['email' => 'ghost@teepal.com', 'password' => 'password123'])
             ->assertStatus(401);
 
         $this->assertNull(auth()->user());
@@ -101,14 +101,14 @@ class ApexComplianceTest extends TestCase
     public function test_signup_requires_every_mandatory_field(): void
     {
         $response = $this->postJson('/api/auth/sign-up', [
-            'email' => 'newplayer@teetime.com',
+            'email' => 'newplayer@teepal.com',
             'password' => 'secret123',
         ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['firstName', 'lastName', 'gender', 'countryCallingCode', 'phoneNumber']);
 
-        $this->assertNull(User::where('email', 'newplayer@teetime.com')->first());
+        $this->assertNull(User::where('email', 'newplayer@teepal.com')->first());
     }
 
     public function test_signup_requires_a_license_or_a_handicap(): void
@@ -119,7 +119,7 @@ class ApexComplianceTest extends TestCase
         $this->postJson('/api/auth/sign-up', $this->signUpPayload(['frmglLicenseNumber' => 'FRMG-456']))
             ->assertStatus(201);
 
-        $this->postJson('/api/auth/sign-up', $this->signUpPayload(['email' => 'h@teetime.com', 'currentHandicap' => 12.5]))
+        $this->postJson('/api/auth/sign-up', $this->signUpPayload(['email' => 'h@teepal.com', 'currentHandicap' => 12.5]))
             ->assertStatus(201);
     }
 
@@ -131,7 +131,7 @@ class ApexComplianceTest extends TestCase
                 ->assertJsonValidationErrors(['currentHandicap']);
         }
 
-        $this->postJson('/api/auth/sign-up', $this->signUpPayload(['email' => 'edge@teetime.com', 'currentHandicap' => 18.0]))
+        $this->postJson('/api/auth/sign-up', $this->signUpPayload(['email' => 'edge@teepal.com', 'currentHandicap' => 18.0]))
             ->assertStatus(201);
     }
 
@@ -167,7 +167,7 @@ class ApexComplianceTest extends TestCase
         return array_merge([
             'firstName' => 'Amina',
             'lastName' => 'Chraibi',
-            'email' => 'amina@teetime.com',
+            'email' => 'amina@teepal.com',
             'password' => 'secret123',
             'gender' => 'FEMALE',
             'countryCallingCode' => '+212',

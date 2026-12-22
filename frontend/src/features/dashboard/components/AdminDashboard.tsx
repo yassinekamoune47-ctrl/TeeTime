@@ -21,7 +21,7 @@ export default function AdminDashboard() {
 
   const k = data.kpis;
   return <div className="flex flex-col gap-6">
-    <WorkspacePageHeader title="Dashboard administrateur" description="Vue globale de l’activité de la plateforme TeeTime." />
+    <WorkspacePageHeader title="Dashboard administrateur" description="Vue globale de l’activité de la plateforme Teepal." />
     <section aria-label="Indicateurs globaux" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <KpiCard premium label="Utilisateurs" value={number(k.totalUsers)} icon={Users}/>
       <KpiCard premium label="Nouveaux utilisateurs ce mois" value={number(k.newUsersThisMonth)} icon={UserPlus}/>

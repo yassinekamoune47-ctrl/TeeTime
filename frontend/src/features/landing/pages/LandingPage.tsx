@@ -77,7 +77,7 @@ export default function LandingPage() {
               <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center">
                 <div className="max-w-2xl space-y-2">
                   <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.26em] text-gold-highlight">
-                    <ShieldCheck size={14} aria-hidden /> TeeTime Executive
+                    <ShieldCheck size={14} aria-hidden /> Teepal Executive
                   </p>
                   <h2 className="section-title text-on-forest">{t('cta.title')}</h2>
                   <p className="text-sm leading-relaxed text-on-forest-muted">{t('cta.text')}</p>

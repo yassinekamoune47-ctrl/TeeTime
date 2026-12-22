@@ -55,7 +55,7 @@ class Reservation extends Model
             'reservationDate' => $reservationDate ? $reservationDate->format('Y-m-d') : '',
             'numberOfPlayers' => (int) $this->number_of_players,
             'clubId' => $club ? (string) $club->id : '',
-            'clubName' => $club ? $club->name : 'TeeTime Golf Club',
+            'clubName' => $club ? $club->name : 'Teepal Golf Club',
             'clubLogoURL' => $club ? $club->logo_url : '/teepal-logo.png',
             'courseId' => $course ? (string) $course->id : '',
             'courseName' => $course ? $course->name : '',

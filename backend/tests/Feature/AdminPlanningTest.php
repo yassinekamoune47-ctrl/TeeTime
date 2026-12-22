@@ -15,8 +15,8 @@ class AdminPlanningTest extends TestCase
     public function test_admin_manages_drafts_and_players_can_only_book_published_capacity(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $secondPlayer = User::factory()->create(['role' => User::ROLE_PLAYER, 'status' => 'ACTIVE']);
         $course = GolfCourse::whereHas('timeSlots')->firstOrFail();
         $dates = array_slice($course->openDatesInWindow(), 0, 2);

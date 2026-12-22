@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| TeeTime Executive API Routes
+| Teepal Executive API Routes
 |--------------------------------------------------------------------------
 |
 | Public routes are limited to authentication and read-only catalog data
@@ -231,8 +231,11 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::get('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'show'])->whereNumber('clubSubscription');
     Route::put('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'update'])->whereNumber('clubSubscription');
     Route::get('/club-payments', [ClubSubscriptionPaymentController::class, 'index']);
+    Route::get('/club-payments/options', [ClubSubscriptionPaymentController::class, 'options']);
     Route::post('/club-payments', [ClubSubscriptionPaymentController::class, 'store']);
+    Route::get('/club-payments/{payment}/attachment', [ClubSubscriptionPaymentController::class, 'showAttachment'])->whereNumber('payment');
     Route::patch('/club-payments/{payment}/mark-paid', [ClubSubscriptionPaymentController::class, 'markPaid'])->whereNumber('payment');
+    Route::delete('/club-payments/{payment}', [ClubSubscriptionPaymentController::class, 'destroy'])->whereNumber('payment');
     Route::post('/memberships/getMyMemberships', [MembershipController::class, 'getMyMemberships']);
     Route::post('/memberships/player/clubs', [MembershipController::class, 'searchPlayerClubs']);
     Route::post('/memberships/add', [MembershipController::class, 'store']);
@@ -259,7 +262,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::post('/tournaments/{id}/deletion-registrations/{registration}/confirm-test', [TournamentController::class, 'confirmDeletionRegistrationTest'])->whereNumber(['id', 'registration']);
     Route::post('/tournaments/{id}/deletion-registrations/confirm-test', [TournamentController::class, 'confirmDeletionRegistrationsTest'])->whereNumber('id');
 
-    // APEX registrations are intentionally separate from TeeTime reservations.
+    // APEX registrations are intentionally separate from Teepal reservations.
     Route::get('/tournaments/{id}/participants', [ApexRegistrationController::class, 'participants']);
     Route::get('/me/registrations', [ApexRegistrationController::class, 'mine']);
 

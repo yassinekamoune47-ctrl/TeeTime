@@ -35,10 +35,10 @@ class LeCercleService
         }
 
         [$title, $message, $target] = match ($type) {
-            'NEW_CLUB' => ['Nouveau club', 'Découvrez le club « '.$name.' » sur TeeTime.', 'clubId'],
-            'NEW_PRODUCT' => ['Nouveau produit', 'Découvrez « '.$name.' » dans la boutique TeeTime.', 'productId'],
-            'NEW_TOURNAMENT' => ['Nouveau tournoi', 'Découvrez le tournoi « '.$name.' » sur TeeTime.', 'tournamentId'],
-            'NEW_GOLF_COURSE' => ['Nouveau parcours', 'Découvrez le parcours « '.$name.' » sur TeeTime.', 'courseId'],
+            'NEW_CLUB' => ['Nouveau club', 'Découvrez le club « '.$name.' » sur Teepal.', 'clubId'],
+            'NEW_PRODUCT' => ['Nouveau produit', 'Découvrez « '.$name.' » dans la boutique Teepal.', 'productId'],
+            'NEW_TOURNAMENT' => ['Nouveau tournoi', 'Découvrez le tournoi « '.$name.' » sur Teepal.', 'tournamentId'],
+            'NEW_GOLF_COURSE' => ['Nouveau parcours', 'Découvrez le parcours « '.$name.' » sur Teepal.', 'courseId'],
         };
 
         DB::transaction(function () use ($type, $id, $title, $message, $target) {

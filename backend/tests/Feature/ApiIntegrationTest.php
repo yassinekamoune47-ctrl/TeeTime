@@ -49,7 +49,7 @@ class ApiIntegrationTest extends TestCase
     public function test_login_endpoint(): void
     {
         $response = $this->postJson('/api/login', [
-            'email' => 'admin@teetime.com',
+            'email' => 'admin@teepal.com',
             'password' => 'password123',
         ]);
 
@@ -178,7 +178,7 @@ class ApiIntegrationTest extends TestCase
     public function test_tournaments_search(): void
     {
         // The full tournament list (drafts included) is reserved to the APEX administrator.
-        $response = $this->actingAs(User::where('email', 'apexadmin@teetime.com')->firstOrFail())
+        $response = $this->actingAs(User::where('email', 'apexadmin@teepal.com')->firstOrFail())
             ->postJson('/api/tournaments/search', [
                 'page' => 0,
                 'size' => 10,
@@ -319,7 +319,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_membership_subscription_captures_catalog_price_and_duration_without_claiming_payment(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $membership = Membership::where('title', 'Cotisation Individuelle')->firstOrFail();
         $membership->update(['duration_months' => 12]);
 
@@ -328,7 +328,7 @@ class ApiIntegrationTest extends TestCase
         ])->assertStatus(201)
             ->assertJsonPath('data.paymentStatus', 'UNPAID')
             ->assertJsonPath('data.userFullName', 'Youssef Bennani')
-            ->assertJsonPath('data.userEmail', 'player@teetime.com')
+            ->assertJsonPath('data.userEmail', 'player@teepal.com')
             ->assertJsonPath('data.userPhone', '+212662000003')
             ->assertJsonPath('data.durationMonths', 12)
             ->assertJsonPath('data.startDate', null)
@@ -351,8 +351,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_sees_membership_requests_for_every_plan(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $plans = Membership::query()->orderBy('id')->take(2)->get();
 
         $this->assertCount(2, $plans);
@@ -378,7 +378,7 @@ class ApiIntegrationTest extends TestCase
 
             $this->assertNotNull($entry);
             $this->assertNotNull($entry['userFullName']);
-            $this->assertSame('player@teetime.com', $entry['userEmail']);
+            $this->assertSame('player@teepal.com', $entry['userEmail']);
             $this->assertNull($entry['startDate']);
             $this->assertNull($entry['endDate']);
             $this->assertSame((int) $plan->duration_months, $entry['durationMonths']);
@@ -389,8 +389,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_can_accept_and_reject_membership_requests(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $plans = Membership::query()->orderBy('id')->take(2)->get();
         $plans[0]->update(['duration_months' => 1]);
         $plans[1]->update(['duration_months' => 3]);
@@ -428,7 +428,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_membership_request_decision_requires_authentication(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $membership = Membership::firstOrFail();
 
         $requestId = MembershipRequest::create([
@@ -445,8 +445,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_can_only_decide_requests_for_owned_club(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $clubId = $manager->managedClub?->id;
 
         $this->assertNotNull($clubId);
@@ -469,7 +469,7 @@ class ApiIntegrationTest extends TestCase
             'membershipId' => (string) $otherPlan->id,
         ])->assertStatus(201)->json('data.id');
 
-        $this->actingAs(User::where('email', 'admin@teetime.com')->firstOrFail())
+        $this->actingAs(User::where('email', 'admin@teepal.com')->firstOrFail())
             ->patchJson('/api/memberships-requests/mark-paid', ['requestId' => $ownRequest])->assertOk();
         $this->actingAs($manager)
             ->postJson('/api/memberships-requests/accept?requestId=' . $ownRequest)
@@ -495,7 +495,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_duplicate_pending_membership_subscription_is_rejected(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $membership = Membership::where('title', 'Cotisation Individuelle')->firstOrFail();
         $membership->update(['duration_months' => 12]);
         $payload = ['membershipId' => (string) $membership->id];
@@ -511,8 +511,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_manages_five_formula_durations_and_paid_request_activation_uses_snapshots(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $club = Club::create([
             'name' => 'Formula Test Club', 'city' => 'Rabat', 'address' => 'Rabat',
             'owner_id' => $admin->id, 'status' => 'ACTIVE',
@@ -531,7 +531,7 @@ class ApiIntegrationTest extends TestCase
             ])->assertCreated()->assertJsonPath('data.durationMonths', $months)->json('data.id');
         }
 
-        $this->actingAs(User::where('email', 'manager@teetime.com')->firstOrFail())
+        $this->actingAs(User::where('email', 'manager@teepal.com')->firstOrFail())
             ->postJson('/api/memberships/add', ['clubId' => $club->id, 'title' => 'Non autorisé', 'price' => 1, 'durationMonths' => 1])
             ->assertForbidden();
 
@@ -568,7 +568,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_dashboard_admin(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
 
         $response = $this->actingAs($admin)->getJson('/api/dashboard/admin');
 
@@ -585,8 +585,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_platform_dashboard_cards_match_their_detail_lists(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $recent = $this->createPendingReservation();
         $older = $this->createPendingReservation();
         $older->forceFill(['created_at' => now()->subDays(31)])->save();
@@ -628,7 +628,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_dashboard_lists_recent_reservation_dates(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
 
         $response = $this->actingAs($admin)->getJson('/api/dashboard/admin');
 
@@ -653,7 +653,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_reservation_saves_selected_reservation_date(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
 
         $slot = TimeSlot::where('status', 'OPEN')->whereDoesntHave('reservations')->orderBy('start_time')->firstOrFail();
 
@@ -690,7 +690,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_time_slots_endpoint(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
 
         $response = $this->actingAs($manager)->postJson('/api/time-slots/manager', [
             'page' => 0,
@@ -711,7 +711,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_reservations_endpoint(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
 
         $response = $this->actingAs($manager)->getJson('/api/reservations/club');
 
@@ -729,7 +729,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_reservation_date_filter_and_zero_based_pagination(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
         $player = $this->createPlayer('Tee', 'Time');
         $course = $manager->managedClub->golfCourses()->firstOrFail();
         $match = Reservation::create([
@@ -757,7 +757,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_cannot_decide_a_reservation_status(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
         $reservation = Reservation::whereHas('golfCourse.club', fn($q) => $q->where('owner_id', $manager->id))->firstOrFail();
 
         $response = $this->actingAs($manager)->putJson('/api/reservations/update-status', [
@@ -773,7 +773,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_dashboard_lists_pending_reservation_requests(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $pending = $this->createPendingReservation();
 
         $response = $this->actingAs($admin)->getJson('/api/dashboard/admin');
@@ -800,7 +800,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_can_accept_and_reject_reservations(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $toAccept = $this->createPendingReservation();
         $toReject = $this->createPendingReservation();
 
@@ -823,7 +823,7 @@ class ApiIntegrationTest extends TestCase
 
     private function createPendingReservation(): Reservation
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $slot = \App\Models\TimeSlot::orderByDesc('id')->firstOrFail();
 
         return Reservation::create([
@@ -838,8 +838,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_approval_notifies_the_player_with_the_reservation_details(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $reservation = $this->createPendingReservation();
         $course = GolfCourse::with('club')->findOrFail($reservation->golf_course_id);
 
@@ -886,8 +886,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_rejection_notifies_the_player_with_the_optional_reason(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $reservation = $this->createPendingReservation();
 
         $this->actingAs($admin)->putJson('/api/reservations/update-status', [
@@ -911,8 +911,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_reservation_status_change_to_the_same_state_never_notifies_twice(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $reservation = $this->createPendingReservation();
 
         $this->actingAs($admin)->putJson('/api/reservations/update-status', [
@@ -932,7 +932,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_players_displaced_by_capacity_are_notified_once(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $slot = TimeSlot::whereDoesntHave('reservations')->where('max_players', 4)->firstOrFail();
 
         $confirmed = $this->createPlayer('Karim', 'Sabri');
@@ -1091,7 +1091,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_orders_a_size_and_color_and_stock_is_decremented(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $product = Product::where('name', 'Chaussures Adidas Tour360 24 Boost')->firstOrFail();
         $variant = ProductVariant::where('product_id', $product->id)
             ->where('size', '41')
@@ -1124,7 +1124,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_order_requires_a_valid_available_size_and_color(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $product = Product::where('name', 'Pantalon TaylorMade Greg Norman ML75')->firstOrFail();
 
         $this->actingAs($player)->postJson('/api/product-orders', [
@@ -1156,8 +1156,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_can_manage_variant_sizes_colors_and_stock(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $product = Product::where('name', 'Short Adidas ULT365 Plissé Noir')->firstOrFail();
 
         $payload = [
@@ -1200,8 +1200,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_rejecting_an_order_restores_variant_stock(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $product = Product::where('name', 'Chaussures FootJoy Premiere Packard')->firstOrFail();
         $variant = ProductVariant::where('product_id', $product->id)
             ->where('size', '40')
@@ -1236,8 +1236,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_can_order_a_product_and_admin_can_accept_it(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $create = $this->actingAs($player)->postJson('/api/product-orders', [
@@ -1277,7 +1277,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_can_pay_an_accepted_order(): void
     {
-        [$player, $order] = $this->acceptedOrderFor(playerEmail: 'player@teetime.com');
+        [$player, $order] = $this->acceptedOrderFor(playerEmail: 'player@teepal.com');
 
         $this->actingAs($player)->postJson('/api/product-orders/pay', [
             'id' => (string) $order->id,
@@ -1285,7 +1285,7 @@ class ApiIntegrationTest extends TestCase
         ])->assertStatus(200)
             ->assertJsonPath('data.paymentStatus', 'PAID')
             ->assertJsonMissingPath('data.paymentMethod')
-            ->assertJsonPath('data.deliveryFullName', 'Player Teetime')
+            ->assertJsonPath('data.deliveryFullName', 'Player Teepal')
             ->assertJsonPath('data.deliveryPhone', '+212600000000')
             ->assertJsonPath('data.deliveryCity', 'Rabat')
             ->assertJsonPath('data.deliveryAddress', '12 Avenue Hassan II, Appartement 4')
@@ -1293,7 +1293,7 @@ class ApiIntegrationTest extends TestCase
 
         $this->assertDatabaseHas('product_orders', [
             'id' => $order->id,
-            'delivery_full_name' => 'Player Teetime',
+            'delivery_full_name' => 'Player Teepal',
             'delivery_phone' => '+212600000000',
             'delivery_city' => 'Rabat',
             'delivery_address' => '12 Avenue Hassan II, Appartement 4',
@@ -1303,7 +1303,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_payment_requires_delivery_details(): void
     {
-        [$player, $order] = $this->acceptedOrderFor(playerEmail: 'player@teetime.com');
+        [$player, $order] = $this->acceptedOrderFor(playerEmail: 'player@teepal.com');
 
         $this->actingAs($player)->postJson('/api/product-orders/pay', [
             'id' => (string) $order->id,
@@ -1323,7 +1323,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_pending_order_cannot_be_paid(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $order = ProductOrder::create([
@@ -1348,8 +1348,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_cannot_pay_someone_elses_order(): void
     {
-        [$owner, $order] = $this->acceptedOrderFor(playerEmail: 'player@teetime.com');
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        [$owner, $order] = $this->acceptedOrderFor(playerEmail: 'player@teepal.com');
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
 
         $this->actingAs($manager)->postJson('/api/product-orders/pay', [
             'id' => (string) $order->id,
@@ -1364,7 +1364,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_only_admin_can_list_product_orders(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
 
         $this->actingAs($player)->getJson('/api/product-orders')->assertStatus(403);
     }
@@ -1396,8 +1396,8 @@ class ApiIntegrationTest extends TestCase
 
     public function test_admin_acceptance_creates_one_notification_for_the_player(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $product = Product::where('is_active', true)->whereDoesntHave('variants')->firstOrFail();
 
         $orderId = $this->actingAs($player)->postJson('/api/product-orders', [
@@ -1452,7 +1452,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_notifications_are_scoped_to_the_authenticated_user(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $other = User::factory()->create(['role' => 'PLAYER', 'status' => 'ACTIVE']);
 
         $notification = Notification::create([
@@ -1522,7 +1522,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_dashboard_is_scoped_to_the_authenticated_player(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $other = $this->createPlayer('Other', 'Golfer');
 
         $otherReservation = $this->createReservationFor($other, Carbon::today()->addDays(30)->setTime(9, 0));
@@ -1612,7 +1612,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_legacy_manager_creation_is_no_longer_available_to_admins(): void
     {
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
 
         $this->actingAs($admin)->postJson('/api/users/add-manager', [
             'email' => 'new-manager@example.test',
@@ -1623,9 +1623,9 @@ class ApiIntegrationTest extends TestCase
 
     public function test_existing_club_owner_keeps_legacy_dashboard_access(): void
     {
-        $owner = User::where('email', 'manager@teetime.com')->firstOrFail();
-        $admin = User::where('email', 'admin@teetime.com')->firstOrFail();
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $owner = User::where('email', 'manager@teepal.com')->firstOrFail();
+        $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
 
         $this->actingAs($owner)->getJson('/api/dashboard/manager')->assertOk();
         $this->actingAs($admin)->getJson('/api/dashboard/manager')->assertOk();
@@ -1634,14 +1634,14 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_dashboard_is_forbidden_for_non_players(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
 
         $this->actingAs($manager)->getJson('/api/dashboard/player')->assertStatus(403);
     }
 
     public function test_player_reservations_only_include_the_authenticated_player(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $other = $this->createPlayer('Second', 'Player');
 
         $otherReservation = $this->createReservationFor($other, Carbon::today()->addDays(31)->setTime(10, 0));
@@ -1663,7 +1663,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_cannot_cancel_someone_elses_reservation(): void
     {
-        $owner = User::where('email', 'player@teetime.com')->firstOrFail();
+        $owner = User::where('email', 'player@teepal.com')->firstOrFail();
         $intruder = $this->createPlayer('Intruder', 'Player');
 
         $reservation = $this->createReservationFor($owner, Carbon::today()->addDays(32)->setTime(11, 0), 'CONFIRMED');
@@ -1684,7 +1684,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_clubs_endpoint_uses_real_accepted_memberships(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
 
         $clubId = $player->membershipRequests()
             ->where('status', 'ACCEPTED')
@@ -1704,7 +1704,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_logout_succeeds_for_session_authenticated_users(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
 
         $this->actingAs($player)
             ->postJson('/api/auth/logout')
@@ -1735,7 +1735,7 @@ class ApiIntegrationTest extends TestCase
             ->assertUnprocessable()->assertJsonPath('errors.email.0', 'Saisissez votre adresse e-mail.')
             ->assertJsonPath('errors.password.0', 'Saisissez votre mot de passe.');
 
-        $wrongPassword = $this->postJson('/api/login', ['email' => 'player@teetime.com', 'password' => 'incorrect'])
+        $wrongPassword = $this->postJson('/api/login', ['email' => 'player@teepal.com', 'password' => 'incorrect'])
             ->assertUnauthorized();
         $unknownEmail = $this->postJson('/api/login', ['email' => 'absent@example.test', 'password' => 'incorrect'])
             ->assertUnauthorized();
@@ -1744,7 +1744,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_logout_revokes_the_current_bearer_token_only(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $token = $player->createToken('current')->plainTextToken;
         $otherToken = $player->createToken('other')->plainTextToken;
 
@@ -1770,7 +1770,7 @@ class ApiIntegrationTest extends TestCase
         $origin = ['Origin' => 'http://localhost'];
         $cookieName = config('session.cookie');
         $login = $this->postJson('/api/login', [
-            'email' => 'player@teetime.com',
+            'email' => 'player@teepal.com',
             'password' => 'password123',
         ], $origin)->assertOk();
         $token = $login->json('token');
@@ -1852,7 +1852,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_cannot_book_a_course_on_one_of_its_closure_days(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $palmGolf = GolfCourse::where('name', 'Parcours PalmGolf')->firstOrFail();
         $before = Reservation::count();
 
@@ -1867,7 +1867,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_cannot_book_a_time_the_club_never_published(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $course = GolfCourse::where('name', 'Parcours Menara')->firstOrFail();
         $date = $course->publishedDates()[0];
 
@@ -1882,7 +1882,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_cannot_book_a_past_date(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $course = GolfCourse::where('name', 'Parcours Menara')->firstOrFail();
 
         $this->actingAs($player)->postJson('/api/reservations', [
@@ -1894,7 +1894,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_player_book_a_published_tee_time_and_the_slot_fills_up(): void
     {
-        $player = User::where('email', 'player@teetime.com')->firstOrFail();
+        $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $course = GolfCourse::where('name', 'Parcours Menara')->firstOrFail();
         $slot = $course->timeSlots()
             ->whereBetween('start_time', [GolfCourse::bookingWindowStart(), GolfCourse::bookingWindowEnd()])
@@ -1921,7 +1921,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_cannot_publish_a_tee_time_outside_the_schedule(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
         $course = GolfCourse::where('name', 'Ancien Parcours')->firstOrFail();
         $before = TimeSlot::count();
 
@@ -1939,7 +1939,7 @@ class ApiIntegrationTest extends TestCase
 
     public function test_manager_publishes_a_new_tee_time_inside_the_window(): void
     {
-        $manager = User::where('email', 'manager@teetime.com')->firstOrFail();
+        $manager = User::where('email', 'manager@teepal.com')->firstOrFail();
         $course = GolfCourse::where('name', 'Ancien Parcours')->firstOrFail();
         $date = Carbon::parse($course->openDatesInWindow()[0]);
 
@@ -2018,7 +2018,7 @@ class ApiIntegrationTest extends TestCase
     private function deliveryPayload(): array
     {
         return [
-            'deliveryFullName' => 'Player Teetime',
+            'deliveryFullName' => 'Player Teepal',
             'deliveryPhone' => '+212600000000',
             'deliveryCity' => 'Rabat',
             'deliveryAddress' => '12 Avenue Hassan II, Appartement 4',

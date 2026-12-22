@@ -38,7 +38,7 @@ export default function AdminPlanningPage() {
   const course = club?.courses.find(item => String(item.id) === courseId);
 
   return <div className="space-y-6">
-    <WorkspacePageHeader title="Planning des départs" description="Créez et publiez les disponibilités gérées par TeeTime pour les clubs et parcours enregistrés." />
+    <WorkspacePageHeader title="Planning des départs" description="Créez et publiez les disponibilités gérées par Teepal pour les clubs et parcours enregistrés." />
     {catalog.isPending && <p role="status" className="text-sm text-muted-foreground">Chargement des clubs…</p>}
     {catalog.isError && <Card className="p-4">
       <p role="alert">{feedback(catalog.error)}</p>
@@ -182,7 +182,7 @@ function CoursePlanning({ course, window }: { course: Course; window: Window }) 
         </div>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={authorized} disabled={busy} onChange={event => setAuthorized(event.target.checked)} />
-          Je confirme que TeeTime est autorisé à proposer les départs sélectionnés.
+          Je confirme que Teepal est autorisé à proposer les départs sélectionnés.
         </label>
         <Button disabled={!selected.length || !authorized || busy || !course.is_active} onClick={() => action.mutate(async () => {
           const { data } = await api.post<{ data: { count: number } }>(endpoint + '/publish', { courseId: course.id, ids: selected, authorized });

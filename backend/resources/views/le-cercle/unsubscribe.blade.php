@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>Désabonnement du Cercle | TeeTime</title>
+    <title>Désabonnement du Cercle | Teepal</title>
     <style>
         :root { color-scheme: light dark; --surface: #fff; --text: #172e24; --background: #fafaf8; --accent: #c9a84c; }
         @media (prefers-color-scheme: dark) {

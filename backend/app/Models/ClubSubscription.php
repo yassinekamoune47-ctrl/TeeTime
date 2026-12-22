@@ -75,6 +75,30 @@ class ClubSubscription extends Model
         return 'ACTIVE';
     }
 
+    /**
+     * What is owed and what has been settled on this subscription.
+     * Drafts are held against the balance so the same money is never recorded twice,
+     * but only validated (comptabilisé) payments move the payment status.
+     */
+    public function settlement(): array
+    {
+        $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
+        $total = round((float) $this->total_price, 2);
+        $posted = round((float) $payments->where('status', ClubSubscriptionPayment::STATUS_POSTED)
+            ->sum(fn (ClubSubscriptionPayment $payment) => (float) $payment->amount), 2);
+        $draft = round((float) $payments->where('status', ClubSubscriptionPayment::STATUS_DRAFT)
+            ->sum(fn (ClubSubscriptionPayment $payment) => (float) $payment->amount), 2);
+
+        return [
+            'totalPrice' => $total,
+            'paidAmount' => $posted,
+            'pendingAmount' => $draft,
+            'remainingAmount' => round(max(0, $total - $posted - $draft), 2),
+            // Half a centime of slack keeps rounding from hiding a fully settled subscription.
+            'paymentStatus' => $posted < 0.005 ? 'UNPAID' : ($posted + 0.005 >= $total ? 'PAID' : 'PARTIAL'),
+        ];
+    }
+
     public function toClubSubscriptionDto(bool $includeHistory = true): array
     {
         $member = $this->member;
@@ -102,8 +126,11 @@ class ClubSubscription extends Model
         ];
 
         if ($this->relationLoaded('payments')) {
-            $dto['paidAmount'] = (float) $this->payments->where('status', 'PAID')->sum(fn (ClubSubscriptionPayment $payment) => (float) $payment->amount);
-            $dto['pendingAmount'] = (float) $this->payments->where('status', 'PENDING')->sum(fn (ClubSubscriptionPayment $payment) => (float) $payment->amount);
+            $dto = array_merge($dto, $this->settlement());
+            $dto['payments'] = $this->payments
+                ->sortByDesc(fn (ClubSubscriptionPayment $payment) => $payment->created_at)
+                ->map(fn (ClubSubscriptionPayment $payment) => $payment->toPaymentDto())
+                ->values()->all();
         }
 
         if ($includeHistory) {

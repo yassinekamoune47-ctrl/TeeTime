@@ -44,7 +44,7 @@ export default function ShopPage() {
     <div className="flex min-h-screen flex-col">
 
       <main className="w-full flex-1">
-        <section className="relative overflow-hidden bg-secondary px-4 py-14 text-white sm:px-6 sm:py-18"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.3),transparent_40%)]" /><div className="relative mx-auto max-w-7xl space-y-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> TeeTime Collection</div><h1 className="hero-title">{t('page.title')}</h1><p className="max-w-2xl text-sm text-on-forest-muted sm:text-base">{t('page.subtitle')}</p></div></section>
+        <section className="relative overflow-hidden bg-secondary px-4 py-14 text-white sm:px-6 sm:py-18"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.3),transparent_40%)]" /><div className="relative mx-auto max-w-7xl space-y-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> Teepal Collection</div><h1 className="hero-title">{t('page.title')}</h1><p className="max-w-2xl text-sm text-on-forest-muted sm:text-base">{t('page.subtitle')}</p></div></section>
 
         <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
 

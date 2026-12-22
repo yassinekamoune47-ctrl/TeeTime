@@ -15,7 +15,7 @@
     "logout": "Logout"
   },
   "hero": {
-    "eyebrow": "TeeTime · Morocco",
+    "eyebrow": "Teepal · Morocco",
     "title": "Book your tee time in just a few clicks",
     "tagline": "Reserve the most beautiful courses in Morocco, manage your memberships and equip yourself with our partner clubs — all in one place built for discerning golfers.",
     "tournamentsTagline": "Discover upcoming golf tournaments and find your registrations in your player account.",
@@ -77,10 +77,10 @@
     "newsletter": {
       "eyebrow": "The Circle",
       "title": "Receive our private offers",
-      "subtitle": "Get notified in your TeeTime account when new products and tournaments are available.",
+      "subtitle": "Get notified in your Teepal account when new products and tournaments are available.",
       "placeholder": "Your email address",
       "button": "Subscribe",
-      "success": "Thank you! Your TeeTime Circle subscription is confirmed.",
+      "success": "Thank you! Your Teepal Circle subscription is confirmed.",
       "invalid": "Please enter a valid email address.",
       "privacy": "Announcements appear in your account notifications.",
       "pending": "Please wait…",
@@ -89,12 +89,12 @@
       "continue": "Create an account or sign in to confirm your subscription.",
       "createAccount": "Create an account",
       "signIn": "Sign in",
-      "accountNotice": "Completing this form also subscribes you to TeeTime Circle announcements in your account."
+      "accountNotice": "Completing this form also subscribes you to Teepal Circle announcements in your account."
     }
   },
   "footer": {
     "description": "Golf excellence, without compromise. The standard for discerning players.",
-    "rights": "© {{year}} TeeTime. All Rights Reserved.",
+    "rights": "© {{year}} Teepal. All Rights Reserved.",
     "links": {
       "policy": "À propos",
       "terms_of_service": "Contact",

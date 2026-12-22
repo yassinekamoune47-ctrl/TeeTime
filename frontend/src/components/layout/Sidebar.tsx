@@ -30,10 +30,10 @@ export default function Sidebar({ items, premium = false, club }: SidebarProps) 
       : 'group fixed inset-y-0 left-0 z-40 hidden w-16 flex-col border-r border-border bg-secondary transition-all duration-300 hover:w-64 md:flex'}>
       {/* Logo */}
       <div className={premium ? 'flex h-20 items-center border-b border-gold-highlight/15 px-5 xl:px-6' : 'flex h-16 items-center justify-center overflow-hidden border-b border-secondary-hover'}>
-        <Link to="/" aria-label="TeeTime — Accueil" className="shrink-0">
+        <Link to="/" aria-label="Teepal — Accueil" className="shrink-0">
           <img src={club?.logoURL || '/teepal-icon.png'} alt={club?.name || 'TEEPAL'} className={premium ? 'h-10 w-10 rounded-lg object-cover ring-1 ring-white/15' : 'h-8 w-auto object-contain transition-all duration-300 group-hover:h-10'} />
         </Link>
-        {premium && <div className="ml-3.5 hidden min-w-0 xl:block"><p className="title-hover truncate font-serif text-lg font-semibold tracking-tight text-on-forest">{club?.name || 'TeeTime'}</p><p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-gold-highlight">{club ? 'Espace responsable' : 'International'}</p></div>}
+        {premium && <div className="ml-3.5 hidden min-w-0 xl:block"><p className="title-hover truncate font-serif text-lg font-semibold tracking-tight text-on-forest">{club?.name || 'Teepal'}</p><p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-gold-highlight">{club ? 'Espace responsable' : 'International'}</p></div>}
       </div>
 
       {/* Nav items */}

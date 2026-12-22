@@ -263,7 +263,7 @@
     "phone": "Phone (optional)",
     "required": "This field is required.",
     "invalidEmail": "Invalid email address.",
-    "dashboard": "TeeTime dashboard",
+    "dashboard": "Teepal dashboard",
     "recent": "Recent registrations",
     "metricTournaments": "Tournaments",
     "metricOpen": "Open tournaments",

@@ -1,4 +1,5 @@
 import { api } from '@/api/apiConfig';
+import type { ClubPayment, SettlementStatus } from './clubPayments.api';
 
 export type MemberStatus = 'ACTIF' | 'EN_ATTENTE_PAIEMENT' | 'EXPIRE' | 'SUSPENDU';
 export type MemberGender = 'MALE' | 'FEMALE';
@@ -6,7 +7,15 @@ export interface MemberMembershipOption { id: string; name: string; price: numbe
 export interface MemberSubscription {
   id: string; membershipTitle: string | null; durationMonths: number | null; totalPrice: number;
   startDate: string; endDate: string; status: 'UPCOMING' | 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED';
-  paidAmount?: number; pendingAmount?: number;
+  /** Present once the payments of the subscription are loaded (fiche adhérent). */
+  paidAmount?: number; pendingAmount?: number; remainingAmount?: number;
+  paymentStatus?: Exclude<SettlementStatus, 'NONE'>;
+  payments?: ClubPayment[];
+}
+/** The member's balance across every subscription they hold. */
+export interface MemberSettlement {
+  totalPrice: number; paidAmount: number; pendingAmount: number; remainingAmount: number;
+  subscriptionCount: number; paymentStatus: SettlementStatus;
 }
 export type CinSide = 'front' | 'back';
 export interface CinDocument { url: string; type: 'image' | 'pdf'; }
@@ -19,6 +28,7 @@ export interface ClubMember {
   membershipId: string | null; membershipType: string | null; membershipPrice: number | null; membershipDurationMonths: number | null; createdAt: string | null; clubId: string; clubName: string | null;
   history: { id: string; planName: string; status: string; paymentStatus: string; startDate: string | null; endDate: string | null; createdAt: string }[];
   subscriptions?: MemberSubscription[];
+  settlement?: MemberSettlement;
 }
 export type MemberInput = Pick<ClubMember, 'lastName' | 'firstName' | 'gender' | 'phone' | 'email' | 'address' | 'status' | 'membershipId' | 'cinNumber' | 'birthDate' | 'emergencyContactName' | 'emergencyContactPhone'> & { clubId?: string };
 /** Per side: a File uploads, null deletes the stored document, undefined leaves it unchanged. */
