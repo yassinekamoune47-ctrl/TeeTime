@@ -8,11 +8,19 @@ use App\Models\Membership;
 use App\Models\MembershipRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ClubMemberManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** 1x1 PNG built from bytes, so tests do not depend on the GD extension. */
+    private function png(string $name): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+    }
 
     private function manager(): array
     {
@@ -171,5 +179,74 @@ class ClubMemberManagementTest extends TestCase
             ->assertCreated()->assertJsonPath('data.membershipDurationMonths', 6)->assertJsonPath('data.membershipPrice', 350);
         $this->getJson('/api/club-members')->assertOk()->assertJsonCount(1, 'membershipTypes')
             ->assertJsonPath('membershipTypes.0.durationMonths', 6);
+    }
+
+    public function test_identity_and_emergency_contact_fields_are_validated_and_kept_on_partial_updates(): void
+    {
+        [$manager, $club] = $this->manager();
+        $base = ['lastName' => 'Bennani', 'firstName' => 'Omar', 'gender' => 'MALE', 'phone' => '0612345678', 'status' => 'ACTIF'];
+        $payload = [...$base, 'cinNumber' => ' be 123456 ', 'birthDate' => '1990-05-14', 'emergencyContactName' => 'Leila Bennani', 'emergencyContactPhone' => '0698765432'];
+
+        $id = $this->actingAs($manager)->postJson('/api/club-members', $payload)->assertCreated()
+            ->assertJsonPath('data.cinNumber', 'BE123456')
+            ->assertJsonPath('data.birthDate', '1990-05-14')
+            ->assertJsonPath('data.emergencyContactName', 'Leila Bennani')
+            ->assertJsonPath('data.emergencyContactPhone', '0698765432')
+            ->assertJsonPath('data.cinFront', null)
+            ->json('data.id');
+
+        $this->getJson('/api/club-members?search=be1234')->assertOk()->assertJsonPath('data.0.id', $id);
+        // Same CIN in the same club is rejected; another club may hold it.
+        $this->postJson('/api/club-members', [...$base, 'firstName' => 'Autre', 'cinNumber' => 'BE123456'])->assertUnprocessable()->assertJsonValidationErrors('cinNumber');
+        [$otherManager] = $this->manager();
+        $this->actingAs($otherManager)->postJson('/api/club-members', [...$base, 'cinNumber' => 'BE123456'])->assertCreated();
+
+        $this->actingAs($manager);
+        foreach ([['cinNumber' => '123456'], ['cinNumber' => 'ABC12345'], ['birthDate' => now()->addDay()->toDateString()], ['birthDate' => '14/05/1990'], ['emergencyContactPhone' => '12345']] as $invalid) {
+            $this->postJson('/api/club-members', [...$base, ...$invalid])->assertUnprocessable()->assertJsonValidationErrors(array_keys($invalid));
+        }
+
+        // Updating its own CIN is allowed; omitted optional fields are preserved; empty strings clear them.
+        $this->putJson("/api/club-members/{$id}", [...$base, 'cinNumber' => 'BE123456'])->assertOk()
+            ->assertJsonPath('data.birthDate', '1990-05-14')->assertJsonPath('data.emergencyContactName', 'Leila Bennani');
+        $this->putJson("/api/club-members/{$id}", [...$base, 'emergencyContactName' => '', 'emergencyContactPhone' => null])->assertOk()
+            ->assertJsonPath('data.emergencyContactName', null)->assertJsonPath('data.emergencyContactPhone', null)->assertJsonPath('data.cinNumber', 'BE123456');
+    }
+
+    public function test_cin_documents_are_private_and_limited_to_the_member_club(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        [$manager, $club] = $this->manager();
+        $member = ClubMember::create(['club_id' => $club->id, 'last_name' => 'Alaoui', 'first_name' => 'Nadia', 'status' => 'ACTIF']);
+        $this->actingAs($manager);
+
+        $this->post("/api/club-members/{$member->id}/cin/front", ['file' => $this->png('cin.jpg')], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('data.cinFront.url', "/api/club-members/{$member->id}/cin/front")->assertJsonPath('data.cinFront.type', 'image');
+        $first = $member->refresh()->cin_front_path;
+        Storage::disk('local')->assertExists($first);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        $this->post("/api/club-members/{$member->id}/cin/back", ['file' => UploadedFile::fake()->create('cin.pdf', 200, 'application/pdf')], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('data.cinBack.type', 'pdf');
+        // Replacing a side removes the previous file.
+        $this->post("/api/club-members/{$member->id}/cin/front", ['file' => $this->png('new.png')], ['Accept' => 'application/json'])->assertOk();
+        Storage::disk('local')->assertMissing($first);
+
+        $this->get("/api/club-members/{$member->id}/cin/front")->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->post("/api/club-members/{$member->id}/cin/front", ['file' => UploadedFile::fake()->create('cin.exe', 10, 'application/x-msdownload')], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->post("/api/club-members/{$member->id}/cin/front", ['file' => UploadedFile::fake()->create('big.jpg', 6000, 'image/jpeg')], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->get("/api/club-members/{$member->id}/cin/side")->assertNotFound();
+
+        [$otherManager] = $this->manager();
+        $this->actingAs($otherManager)->get("/api/club-members/{$member->id}/cin/front")->assertNotFound();
+        $this->actingAs($otherManager)->post("/api/club-members/{$member->id}/cin/front", ['file' => $this->png('x.jpg')], ['Accept' => 'application/json'])->assertNotFound();
+        $this->actingAs($otherManager)->deleteJson("/api/club-members/{$member->id}/cin/front")->assertNotFound();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_PLAYER]))->get("/api/club-members/{$member->id}/cin/front")->assertNotFound();
+
+        $path = $member->refresh()->cin_front_path;
+        $this->actingAs($manager)->deleteJson("/api/club-members/{$member->id}/cin/front")->assertOk()->assertJsonPath('data.cinFront', null);
+        Storage::disk('local')->assertMissing($path);
+        $this->get("/api/club-members/{$member->id}/cin/front")->assertNotFound();
     }
 }

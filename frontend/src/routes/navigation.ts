@@ -1,5 +1,5 @@
 ﻿import {
-  Banknote, Building, Building2, Calendar, CalendarClock, ClipboardList, Crown, GraduationCap, LayoutDashboard,
+  Banknote, Building, Building2, Calendar, CalendarClock, CircleDollarSign, ClipboardList, Crown, GraduationCap, LayoutDashboard,
   ScrollText, Settings, ShoppingBag, ShoppingCart, Trophy, User, UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 import { featureFlags, type Feature } from './feature-flags.ts';
@@ -76,6 +76,10 @@ export function navigationForRole(role?: string): NavigationItem[] {
   if (role === 'MANAGER') {
     const managerItems: NavigationItem[] = [
     { key: 'nav.dashboard', to: '/manager/dashboard', icon: LayoutDashboard, page: 'managerDashboard' },
+    { key: 'nav.members', to: '/manager/members', icon: Users, page: 'members' },
+    { key: 'nav.clubSubscriptions', to: '/manager/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
+    { key: 'nav.membershipCatalog', to: '/manager/membership-catalog', icon: CircleDollarSign, page: 'membershipCatalog' },
+    { key: 'nav.payments', to: '/manager/payments', icon: Banknote, page: 'managerPayments' },
     { key: 'nav.managerTournaments', to: '/manager/tournaments', icon: Trophy, page: 'managerTournaments' },
     { key: 'nav.profile', to: '/profile', icon: User, page: 'profile' },
     ];

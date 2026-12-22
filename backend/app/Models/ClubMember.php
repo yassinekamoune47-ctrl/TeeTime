@@ -12,8 +12,21 @@ class ClubMember extends Model
 
     protected $fillable = [
         'club_id', 'user_id', 'membership_id', 'membership_price_snapshot', 'membership_duration_months_snapshot',
-        'last_name', 'first_name', 'gender', 'phone', 'email', 'address', 'status',
+        'last_name', 'first_name', 'gender', 'cin_number', 'birth_date', 'phone', 'email', 'address', 'status',
+        'cin_front_path', 'cin_back_path', 'emergency_contact_name', 'emergency_contact_phone',
     ];
+
+    public const CIN_SIDES = ['front', 'back'];
+
+    protected function casts(): array
+    {
+        return ['birth_date' => 'date'];
+    }
+
+    public function cinPath(string $side): ?string
+    {
+        return $side === 'back' ? $this->cin_back_path : $this->cin_front_path;
+    }
 
     public function club(): BelongsTo
     {
@@ -42,6 +55,12 @@ class ClubMember extends Model
             'lastName' => $this->last_name,
             'firstName' => $this->first_name,
             'gender' => $this->gender,
+            'cinNumber' => $this->cin_number,
+            'birthDate' => $this->birth_date?->toDateString(),
+            'cinFront' => $this->cinDocumentDto('front'),
+            'cinBack' => $this->cinDocumentDto('back'),
+            'emergencyContactName' => $this->emergency_contact_name,
+            'emergencyContactPhone' => $this->emergency_contact_phone,
             'fullName' => trim($this->first_name.' '.$this->last_name),
             'phone' => $this->phone,
             'email' => $this->email,
@@ -65,6 +84,18 @@ class ClubMember extends Model
         }
 
         return $dto;
+    }
+
+    /** Points to the authenticated download route, never to a public storage URL. */
+    private function cinDocumentDto(string $side): ?array
+    {
+        $path = $this->cinPath($side);
+        if (! $path) return null;
+
+        return [
+            'url' => "/api/club-members/{$this->id}/cin/{$side}",
+            'type' => str_ends_with(strtolower($path), '.pdf') ? 'pdf' : 'image',
+        ];
     }
 
     private function historyDto(): array

@@ -8,15 +8,23 @@ export interface MemberSubscription {
   startDate: string; endDate: string; status: 'UPCOMING' | 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED';
   paidAmount?: number; pendingAmount?: number;
 }
+export type CinSide = 'front' | 'back';
+export interface CinDocument { url: string; type: 'image' | 'pdf'; }
 export interface ClubMember {
   id: string; lastName: string; firstName: string; fullName: string; phone: string | null;
   gender: MemberGender | null;
+  cinNumber?: string | null; birthDate?: string | null; cinFront?: CinDocument | null; cinBack?: CinDocument | null;
+  emergencyContactName?: string | null; emergencyContactPhone?: string | null;
   email: string | null; address: string | null; status: MemberStatus;
   membershipId: string | null; membershipType: string | null; membershipPrice: number | null; membershipDurationMonths: number | null; createdAt: string | null; clubId: string; clubName: string | null;
   history: { id: string; planName: string; status: string; paymentStatus: string; startDate: string | null; endDate: string | null; createdAt: string }[];
   subscriptions?: MemberSubscription[];
 }
-export type MemberInput = Pick<ClubMember, 'lastName' | 'firstName' | 'gender' | 'phone' | 'email' | 'address' | 'status' | 'membershipId'> & { clubId?: string };
+export type MemberInput = Pick<ClubMember, 'lastName' | 'firstName' | 'gender' | 'phone' | 'email' | 'address' | 'status' | 'membershipId' | 'cinNumber' | 'birthDate' | 'emergencyContactName' | 'emergencyContactPhone'> & { clubId?: string };
+/** Per side: a File uploads, null deletes the stored document, undefined leaves it unchanged. */
+export type CinChanges = Partial<Record<CinSide, File | null>>;
+export const CIN_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
+export const CIN_MAX_BYTES = 5 * 1024 * 1024;
 export interface MemberPage { items: ClubMember[]; currentPage: number; perPage: number; total: number; lastPage: number; membershipTypes: MemberMembershipOption[]; clubs: { id: string; name: string }[]; summary: { total: number; active: number; inactive: number; newThisMonth: number }; }
 interface ApiEnvelope<T> { data: T; pagination?: Omit<MemberPage, 'items' | 'membershipTypes' | 'clubs' | 'summary'>; summary?: MemberPage['summary']; membershipTypes?: MemberPage['membershipTypes']; clubs?: MemberPage['clubs']; }
 
@@ -28,4 +36,12 @@ export const clubMembersApi = {
   get: async (id: string) => (await api.get<ApiEnvelope<ClubMember>>(`/club-members/${id}`)).data.data,
   create: async (data: MemberInput) => (await api.post<ApiEnvelope<ClubMember>>('/club-members', data)).data.data,
   update: async (id: string, data: MemberInput) => (await api.put<ApiEnvelope<ClubMember>>(`/club-members/${id}`, data)).data.data,
+  uploadCin: async (id: string, side: CinSide, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return (await api.post<ApiEnvelope<ClubMember>>(`/club-members/${id}/cin/${side}`, body)).data.data;
+  },
+  deleteCin: async (id: string, side: CinSide) => (await api.delete<ApiEnvelope<ClubMember>>(`/club-members/${id}/cin/${side}`)).data.data,
+  /** Identity documents are private: fetched with the session through the API client, never linked publicly. */
+  cinBlob: async (id: string, side: CinSide, signal?: AbortSignal) => (await api.get<Blob>(`/club-members/${id}/cin/${side}`, { responseType: 'blob', signal })).data,
 };

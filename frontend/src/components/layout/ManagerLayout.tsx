@@ -16,9 +16,10 @@ const managerItems = navigationForRole('MANAGER');
 
 function pageTranslationKey(pathname: string) {
   if (pathname.startsWith('/manager/tournaments')) return 'managerTournaments';
+  // Check membership-catalog before members: '/manager/membership-catalog' also starts with '/manager/members'.
+  if (pathname.startsWith('/manager/membership-catalog')) return 'membershipCatalog';
   if (pathname.startsWith('/manager/members')) return 'members';
   if (pathname.startsWith('/manager/club-subscriptions')) return 'clubSubscriptions';
-  if (pathname.startsWith('/manager/membership-catalog')) return 'membershipCatalog';
   if (pathname.startsWith('/manager/payments')) return 'payments';
   if (pathname === '/profile') return 'profile';
   return 'dashboard';

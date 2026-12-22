@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Validation\Rule;
 
 class ClubMemberController extends Controller
@@ -47,7 +49,8 @@ class ClubMemberController extends Controller
             $query->where(fn (Builder $q) => $q->where('last_name', 'like', "%{$search}%")
                 ->orWhere('first_name', 'like', "%{$search}%")
                 ->orWhere('phone', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"));
+                ->orWhere('email', 'like', "%{$search}%")
+                ->orWhere('cin_number', 'like', '%'.strtoupper($search).'%'));
         }
         if ($status = $filters['status'] ?? null) $query->where('status', $status);
         if ($membershipId = $filters['membershipId'] ?? null) $query->where('membership_id', $membershipId);
@@ -148,6 +151,11 @@ class ClubMemberController extends Controller
 
     private function validated(Request $request, Club $club, bool $isAdmin, bool $creating = false, ?ClubMember $member = null): array
     {
+        if ($request->filled('cinNumber')) {
+            $request->merge(['cinNumber' => strtoupper(preg_replace('/\s+/', '', (string) $request->input('cinNumber')))]);
+        }
+        $cinUnique = Rule::unique('club_members', 'cin_number')->where('club_id', $club->id);
+        if ($member) $cinUnique->ignore($member->id);
         $membershipRule = Rule::exists('memberships', 'id')->where('club_id', $club->id);
         if (! $member || (string) $request->input('membershipId') !== (string) $member->membership_id) {
             $membershipRule->where('status', 'ACTIVE')->whereIn('duration_months', [1, 3, 6, 12, 24]);
@@ -160,6 +168,10 @@ class ClubMemberController extends Controller
                 ? ['required', Rule::in(['MALE', 'FEMALE'])]
                 : ['nullable', Rule::in(['MALE', 'FEMALE'])],
             'phone' => ['required', 'string', 'regex:/^[0-9]{10}$/'],
+            'cinNumber' => ['nullable', 'string', 'regex:/^[A-Z]{1,2}[0-9]{3,7}$/', $cinUnique],
+            'birthDate' => ['nullable', 'date_format:Y-m-d', 'after:1900-01-01', 'before:today'],
+            'emergencyContactName' => ['nullable', 'string', 'max:120'],
+            'emergencyContactPhone' => ['nullable', 'string', 'regex:/^[0-9]{10}$/'],
             'email' => ['nullable', 'email:rfc', 'max:255'],
             'address' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', Rule::in(ClubMember::STATUSES)],
@@ -171,6 +183,12 @@ class ClubMemberController extends Controller
             'gender.in' => 'Sélectionnez une civilité valide.',
             'phone.required' => 'Le numéro de téléphone doit contenir 10 chiffres.',
             'phone.regex' => 'Le numéro de téléphone doit contenir 10 chiffres.',
+            'cinNumber.regex' => 'Le numéro CIN doit contenir 1 ou 2 lettres suivies de chiffres (ex. BE123456).',
+            'cinNumber.unique' => 'Ce numéro CIN est déjà utilisé par un adhérent de ce club.',
+            'birthDate.before' => 'La date de naissance doit être antérieure à aujourd’hui.',
+            'birthDate.after' => 'La date de naissance n’est pas valide.',
+            'birthDate.date_format' => 'La date de naissance n’est pas valide.',
+            'emergencyContactPhone.regex' => 'Le téléphone du contact d’urgence doit contenir 10 chiffres.',
         ]);
 
         return [
@@ -182,7 +200,76 @@ class ClubMemberController extends Controller
             'address' => $validated['address'] ?? null,
             'status' => $validated['status'],
             'membership_id' => $validated['membershipId'] ?? null,
+            // Optional identity fields are only written when sent, so older clients cannot erase them.
+            ...$this->presentFields($request, $validated, [
+                'cinNumber' => 'cin_number',
+                'birthDate' => 'birth_date',
+                'emergencyContactName' => 'emergency_contact_name',
+                'emergencyContactPhone' => 'emergency_contact_phone',
+            ]),
         ];
+    }
+
+    private function presentFields(Request $request, array $validated, array $map): array
+    {
+        $fields = [];
+        foreach ($map as $input => $column) {
+            if (! $request->exists($input)) continue;
+            $value = $validated[$input] ?? null;
+            $fields[$column] = is_string($value) && trim($value) === '' ? null : $value;
+        }
+
+        return $fields;
+    }
+
+    public function showCin(Request $request, ClubMember $clubMember, string $side): Response
+    {
+        if (! $this->canManage($request->user(), $clubMember)) abort(404);
+        $path = $clubMember->cinPath($side);
+        if (! $path || ! Storage::disk('local')->exists($path)) abort(404);
+
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => 'inline',
+        ]);
+    }
+
+    public function uploadCin(Request $request, ClubMember $clubMember, string $side): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManage($user, $clubMember)) return $this->errorResponse('Member not found.', 404);
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ], [
+            'file.required' => 'Choisissez une image ou un PDF de la CIN.',
+            'file.mimes' => 'Formats acceptés : JPG, PNG, WEBP ou PDF.',
+            'file.max' => 'Le fichier ne doit pas dépasser 5 Mo.',
+            'file.uploaded' => 'Le fichier ne doit pas dépasser 5 Mo.',
+        ]);
+
+        $column = $side === 'back' ? 'cin_back_path' : 'cin_front_path';
+        $previous = $clubMember->{$column};
+        $path = $request->file('file')->store("club-members/{$clubMember->id}", 'local');
+        $clubMember->update([$column => $path]);
+        if ($previous && $previous !== $path) Storage::disk('local')->delete($previous);
+        AuditEvent::record($user, 'club_member.cin_upload', $clubMember, ['clubId' => (string) $clubMember->club_id, 'side' => $side]);
+
+        return $this->successResponse($clubMember->refresh()->load(['membership', 'club'])->toMemberDto(false), 'CIN uploaded.');
+    }
+
+    public function deleteCin(Request $request, ClubMember $clubMember, string $side): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManage($user, $clubMember)) return $this->errorResponse('Member not found.', 404);
+        $column = $side === 'back' ? 'cin_back_path' : 'cin_front_path';
+        if ($path = $clubMember->{$column}) {
+            $clubMember->update([$column => null]);
+            Storage::disk('local')->delete($path);
+            AuditEvent::record($user, 'club_member.cin_delete', $clubMember, ['clubId' => (string) $clubMember->club_id, 'side' => $side]);
+        }
+
+        return $this->successResponse($clubMember->refresh()->load(['membership', 'club'])->toMemberDto(false), 'CIN removed.');
     }
 
     private function writeClub(Request $request, User $user): ?Club

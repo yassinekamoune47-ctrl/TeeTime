@@ -221,6 +221,9 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
 
     // ─── Memberships & requests ───
     Route::apiResource('club-members', ClubMemberController::class)->only(['index', 'store', 'show', 'update']);
+    Route::get('/club-members/{clubMember}/cin/{side}', [ClubMemberController::class, 'showCin'])->whereNumber('clubMember')->whereIn('side', ['front', 'back']);
+    Route::post('/club-members/{clubMember}/cin/{side}', [ClubMemberController::class, 'uploadCin'])->whereNumber('clubMember')->whereIn('side', ['front', 'back']);
+    Route::delete('/club-members/{clubMember}/cin/{side}', [ClubMemberController::class, 'deleteCin'])->whereNumber('clubMember')->whereIn('side', ['front', 'back']);
     Route::get('/club-subscriptions/members', [ClubSubscriptionController::class, 'members']);
     Route::get('/club-subscriptions/formulas', [ClubSubscriptionController::class, 'formulas']);
     Route::get('/club-subscriptions', [ClubSubscriptionController::class, 'index']);
