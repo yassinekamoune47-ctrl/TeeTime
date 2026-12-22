@@ -76,6 +76,12 @@ export default function AppLayout() {
 
 function getCurrentPageKey(pathname: string, items: NavItem[]): string {
   if (pathname === '/notifications') return 'notifications';
-  const match = items.find(item => pathname.toLowerCase().replace(/\/+$/, '') === item.to || pathname.toLowerCase().startsWith(item.to + '/'));
+  const current = pathname.toLowerCase().replace(/\/+$/, '');
+  // Menu groups hold their pages in children, so a nested page needs a deep search;
+  // the longest matching path wins, so /admin/clubs never resolves to /admin.
+  const flatten = (list: NavItem[]): NavItem[] => list.flatMap((item) => [item, ...flatten(item.children ?? [])]);
+  const match = flatten(items)
+    .filter((item) => current === item.to || current.startsWith(item.to + '/'))
+    .sort((a, b) => b.to.length - a.to.length)[0];
   return match ? match.key.replace('nav.', '') : 'tournaments';
 }

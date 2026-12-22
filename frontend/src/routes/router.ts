@@ -95,6 +95,7 @@ const configuredRoutes: RouteObject[] = [
           ...featureRoute('notifications', { path: 'notifications', ...L.notifications }),
           { Component: guardPage('adminDashboard'), children: [{ path: 'admin/dashboard', ...L.adminDashboard }] },
           { Component: guardPage('responsibles'), children: [{ path: 'admin/responsibles', ...L.responsibles }] },
+          { Component: guardPage('clubsManagement'), children: [{ path: 'admin/clubs', ...L.clubsManagement }] },
           { Component: guardPage('adminMembers'), children: [{ path: 'admin/club-members', ...L.clubMembers }] },
           { Component: guardPage('clubSubscriptions'), children: [
             { path: 'admin/club-subscriptions', ...L.clubSubscriptions },

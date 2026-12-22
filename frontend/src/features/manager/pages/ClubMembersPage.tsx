@@ -119,8 +119,13 @@ function MemberForm({ value, busy, isAdmin, clubs, membershipTypes, onCancel, on
     : null;
   const selectedMembership = availableMemberships.find((item) => item.id === form.membershipId)
     ?? (currentMembership?.id === form.membershipId ? currentMembership : null);
-  // On creation the chosen formula opens a real subscription, so its period is settled here.
-  const opensSubscription = !value && Boolean(selectedMembership) && selectedMembership!.durationMonths > 0;
+  // A formula on the fiche is only a label; the contract is the subscription. Opening one here
+  // covers creation and the edit of an adhérent who has none yet (an import, or a failed step).
+  // Without the loaded list we cannot tell, so we never risk a duplicate contract.
+  const openContracts = Array.isArray(value?.subscriptions)
+    ? value.subscriptions.filter((item) => item.status !== 'EXPIRED').length
+    : -1;
+  const opensSubscription = Boolean(selectedMembership) && selectedMembership!.durationMonths > 0 && (!value || openContracts === 0);
   const endDate = opensSubscription && startDate ? addMonthsWithoutOverflow(startDate, selectedMembership!.durationMonths) : '';
   const startDateError = opensSubscription && !startDate && submitted ? 'Choisissez une date de début d’abonnement.' : '';
   const change = (key: Exclude<keyof MemberInput, 'status'>, text: string) => setForm((old) => ({ ...old, [key]: text }));
@@ -199,9 +204,11 @@ function MemberForm({ value, busy, isAdmin, clubs, membershipTypes, onCancel, on
             </Select>
             {selectedMembership && <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-muted-foreground"><span>{selectedMembership.name} · {selectedMembership.durationMonths === 12 ? '1 an (12 mois)' : selectedMembership.durationMonths === 24 ? '2 ans (24 mois)' : `${selectedMembership.durationMonths} mois`}</span><span className="font-semibold text-brand-green">{selectedMembership.price} DH</span></p>}
             {opensSubscription && <div className="grid gap-4 sm:grid-cols-2">
+              <p className="sm:col-span-2 text-xs text-muted-foreground">{value ? 'Cet adhérent n’a encore aucun contrat : enregistrer ouvrira l’abonnement ci-dessous.' : 'Cette formule ouvrira un abonnement à l’enregistrement.'}</p>
               <div className="space-y-2"><Label htmlFor="member-subscription-start">Date de début <RequiredMark /></Label><Input id="member-subscription-start" type="date" required value={startDate} aria-invalid={!!startDateError} aria-describedby={startDateError ? 'member-subscription-start-error' : undefined} onChange={(e) => setStartDate(e.target.value)} />{startDateError && <p id="member-subscription-start-error" role="alert" className="text-xs text-destructive">{startDateError}</p>}</div>
               <div className="space-y-2"><Label htmlFor="member-subscription-end">Date de fin</Label><Input id="member-subscription-end" type="date" readOnly aria-readonly="true" tabIndex={-1} value={endDate} className="bg-muted/50" aria-describedby="member-subscription-end-hint" /><p id="member-subscription-end-hint" className="text-xs text-muted-foreground">Calculée depuis la durée de la formule.</p></div>
             </div>}
+            {value && openContracts > 0 && <p className="text-xs text-muted-foreground">Cet adhérent a déjà {openContracts > 1 ? `${openContracts} abonnements en cours` : 'un abonnement en cours'}. Changer la formule ici ne modifie pas le contrat : gérez-le depuis sa fiche.</p>}
             {isAdmin && availableMemberships.length === 0 && <p className="text-xs text-muted-foreground">Aucune formule active n’est configurée pour ce club. Configurez-la dans le catalogue des abonnements avant d’ajouter l’adhérent.</p>}
           </div>
         )}

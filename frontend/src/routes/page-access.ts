@@ -15,6 +15,7 @@ export const pageRoles = {
   players: ['ADMIN'],
   users: ['ADMIN'],
   responsibles: ['ADMIN'],
+  clubsManagement: ['ADMIN'],
   audit: ['ADMIN'],
   scoring: ['SCOREKEEPER'],
 } as const satisfies Record<string, readonly Role[]>;

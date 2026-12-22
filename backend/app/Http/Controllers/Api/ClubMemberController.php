@@ -42,7 +42,8 @@ class ClubMemberController extends Controller
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $query = ClubMember::with(['membership', 'club']);
+        // The subscriptions ride along so the list knows which members still have no contract.
+        $query = ClubMember::with(['membership', 'club', 'clubSubscriptions.payments']);
         if (! $isAdmin) $query->where('club_id', $club->id);
         elseif ($selectedClubId = $filters['clubId'] ?? null) $query->where('club_id', $selectedClubId);
         if ($search = trim((string) ($filters['search'] ?? ''))) {
@@ -108,7 +109,7 @@ class ClubMemberController extends Controller
             return $member;
         });
 
-        return $this->successResponse($member->load(['membership', 'club'])->toMemberDto(), 'Member created.', 201);
+        return $this->successResponse($member->load(['membership', 'club', 'clubSubscriptions.payments'])->toMemberDto(), 'Member created.', 201);
     }
 
     public function show(Request $request, ClubMember $clubMember): JsonResponse
@@ -146,7 +147,7 @@ class ClubMemberController extends Controller
             AuditEvent::record($user, 'club_member.update', $clubMember, ['clubId' => (string) $clubMember->club_id, 'fields' => array_keys($data)]);
         });
 
-        return $this->successResponse($clubMember->refresh()->load(['membership', 'club'])->toMemberDto(), 'Member updated.');
+        return $this->successResponse($clubMember->refresh()->load(['membership', 'club', 'clubSubscriptions.payments'])->toMemberDto(), 'Member updated.');
     }
 
     private function validated(Request $request, Club $club, bool $isAdmin, bool $creating = false, ?ClubMember $member = null): array

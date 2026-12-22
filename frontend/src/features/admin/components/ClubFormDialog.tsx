@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
@@ -34,6 +35,7 @@ export default function ClubFormDialog({ open, onOpenChange }: ClubFormDialogPro
   const managers : ManagerListProps[] = data?.pages.flatMap(p => p) ?? [];
 
   const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen && createClub.isPending) return;
     if (!isOpen) {
       setNewClub({
         name: '',
@@ -62,8 +64,11 @@ export default function ClubFormDialog({ open, onOpenChange }: ClubFormDialogPro
     )
   };
 
+  const busy = createClub.isPending;
+
   const formFields = (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <fieldset disabled={busy} className="contents">
       <div className="flex flex-col gap-1.5">
         <Label className="text-sm text-brand-green">{t('clubsManagement.form.name')}</Label>
         <Input value={newClub.name} onChange={(e) => setNewClub({...newClub, name: e.target.value})} placeholder={t('clubsManagement.form.namePlaceholder')} className="border-border" required />
@@ -119,11 +124,14 @@ export default function ClubFormDialog({ open, onOpenChange }: ClubFormDialogPro
         </Select>
       </div>
 
+      </fieldset>
+
       <div className="flex gap-2 pt-2">
-        <Button type="button" variant="outline" className="flex-1 border-border" onClick={() => onOpenChange(false)}>
+        <Button type="button" variant="outline" className="flex-1 border-border" disabled={busy} onClick={() => onOpenChange(false)}>
           {t('clubsManagement.form.cancel')}
         </Button>
-        <Button type="submit" className="flex-1">
+        <Button type="submit" className="flex-1" disabled={busy} aria-busy={busy}>
+          {busy && <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />}
           {t('clubsManagement.form.save')}
         </Button>
       </div>

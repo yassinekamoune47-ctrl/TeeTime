@@ -7,79 +7,11 @@ import Footer from '@/components/layout/Footer';
 import CourseCard from '../../courses/components/CourseCard.tsx';
 import CourseDialog from '../../courses/components/CourseDialog.tsx';
 import type { Club } from '../types';
-import { ECStatus } from '../types';
 import type { Course } from '@/features/courses/types.ts';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import FilterDialog, { type FilterValues } from '../components/FilterDialog';
 import { api } from '@/api/apiConfig';
-
-// Mock data (shapes match the real Club/Course API types) until the
-// club-details API is wired in.
-const course = (
-  id: string,
-  name: string,
-  description: string,
-  holeCount: number,
-  greenFee: number | null,
-  image: string,
-  extra: Partial<Course> = {},
-): Course => ({
-  id,
-  name,
-  description,
-  holeCount,
-  greenFee,
-  status: ECStatus.ACTIVE,
-  createdAt: '2026-07-15T00:00:00Z',
-  imagesUrls: [image],
-  ...extra,
-});
-
-const club = (
-  id: string,
-  name: string,
-  city: string,
-  description: string,
-  coverURL: string,
-  courses: Course[],
-): Club => ({
-  id,
-  name,
-  description,
-  city,
-  address: city,
-  phone: '',
-  email: '',
-  logoURL: '/teepal-icon.png',
-  coverURL,
-  status: ECStatus.ACTIVE,
-  ownerId: null,
-  ownerName: null,
-  memberCount: 0,
-  courseCount: courses.length,
-  createdAt: '2026-07-15T00:00:00Z',
-  courses,
-});
-
-const mockClubs: Club[] = [
-  club('1', 'Royal Golf Dar Es Salam', 'Rabat', 'Un parcours royal historique au cœur de la forêt de Souissi.', '/royal-golf-rabat-cover.jpg', [
-    course('1-1', 'Parcours Rouge', 'Le parcours signature 18 trous du Royal Golf Dar Es Salam.', 18, 1200, '/golf-courses/royal-dar-es-salam-rouge.webp'),
-    course('1-2', 'Parcours Bleu', 'Le deuxième parcours 18 trous, plus court et technique.', 18, 850, '/golf-courses/royal-dar-es-salam-bleu.webp'),
-    course('1-3', 'Parcours Vert', 'Un parcours 9 trous compact pour une partie rapide.', 9, 300, '/golf-courses/royal-dar-es-salam-vert.webp'),
-  ]),
-  club('2', 'Royal Golf de Marrakech', 'Marrakech', 'Un club légendaire au cœur de la palmeraie, fondé en 1920.', '/club 1.png', [
-    course('2-1', 'Ancien Parcours', 'Le parcours historique 18 trous du club.', 18, 1200, '/golf-courses/royal-marrakech-ancien-parcours.webp'),
-    course('2-2', 'Parcours Menara', 'Le parcours 9 trous, moderne et technique.', 9, 700, '/golf-courses/royal-marrakech-menara.webp'),
-  ]),
-  club('3', 'Royal Golf Anfa Mohammedia', 'Casablanca', "Un club urbain avec une vue imprenable sur l'océan Atlantique.", '/section2.png', [
-    course('3-1', 'Parcours Anfa', 'Le parcours 9 trous du site d’Anfa.', 9, 400, '/golf-courses/rgam-anfa.webp', { greenFeeWeekend: 500 }),
-    course('3-2', 'Parcours Mohammedia', 'Le parcours 18 trous du site de Mohammedia.', 18, 600, '/golf-courses/rgam-mohammedia.webp', { greenFeeWeekend: 700 }),
-  ]),
-  club('4', 'Golf du Palais Royal', 'Agadir', 'Ce club privé d’Agadir ne publie pas ses droits de jeu.', '/club2.png', [
-    course('4-1', 'Parcours Royal', 'Parcours 18 trous du Golf du Palais Royal d’Agadir.', 18, null, '/golf-courses/palais-royal-royal.webp', { priceOnRequest: true }),
-  ]),
-];
 
 export default function ClubDetailPage() {
   const { t } = useTranslation('clubs');
@@ -87,8 +19,10 @@ export default function ClubDetailPage() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const [club, setClub] = useState<Club | null>(() => mockClubs.find((c) => c.id === clubId) ?? null);
+  const [club, setClub] = useState<Club | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!clubId) return;
@@ -98,12 +32,12 @@ export default function ClubDetailPage() {
       .then((res) => {
         if (!cancelled && res.data?.data) {
           setClub(res.data.data);
+          setFailed(false);
         }
       })
       .catch(() => {
-        if (!cancelled) {
-          setClub((prev) => prev ?? mockClubs.find((c) => c.id === clubId) ?? null);
-        }
+        // No local catalogue to fall back on: clubs exist only in the database.
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -112,7 +46,7 @@ export default function ClubDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [clubId]);
+  }, [clubId, attempt]);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<FilterValues>({
@@ -136,8 +70,15 @@ export default function ClubDetailPage() {
   if (!club) {
     return (
       <div className="min-h-screen bg-background">
-        <div className="py-10 text-center">
-          <p role="alert" className="text-muted-foreground">{t('common:clubNotFound')}</p>
+        <div className="grid justify-items-center gap-3 py-16 text-center">
+          <p role="alert" className="text-muted-foreground">
+            {failed ? t('common:clubLoadError') : t('common:clubNotFound')}
+          </p>
+          {failed && (
+            <Button variant="outline" onClick={() => setAttempt((count) => count + 1)}>
+              {t('common:retry')}
+            </Button>
+          )}
         </div>
       </div>
     );

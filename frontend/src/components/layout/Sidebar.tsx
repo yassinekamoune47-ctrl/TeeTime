@@ -7,6 +7,8 @@ export interface NavItem {
   key: string;
   to: string;
   icon: LucideIcon;
+  /** Only menu groups carry children; the sidebar itself renders top-level entries. */
+  children?: NavItem[];
 }
 
 interface SidebarProps {

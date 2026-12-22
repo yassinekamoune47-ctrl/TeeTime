@@ -27,6 +27,7 @@ const workspaceItems: NavigationItem[] = [
   { key: 'nav.tournaments', to: '/manage-tournaments', icon: Trophy, page: 'tournamentsAdmin' },
   { key: 'nav.registrations', to: '/my-registrations', icon: ClipboardList, page: 'registrations' },
   { key: 'nav.users', to: '/users', icon: UserCog, page: 'users' },
+  { key: 'nav.clubsManagement', to: '/admin/clubs', icon: Building, page: 'clubsManagement' },
   { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
   { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
   { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions', roles: ['ADMIN'] },
@@ -45,7 +46,6 @@ const workspaceItems: NavigationItem[] = [
   { key: 'nav.clubs', to: '/my-clubs', icon: Building2, feature: 'clubs', page: 'registrations' },
   { key: 'nav.orders', to: '/orders', icon: ShoppingCart, feature: 'shop', page: 'registrations' },
   { key: 'nav.myCampus', to: '/my-campus', icon: GraduationCap, feature: 'campus', page: 'registrations' },
-  { key: 'nav.clubsManagement', to: '/clubs', icon: Building, feature: 'clubs', page: 'users' },
   { key: 'nav.adminPlanning', to: '/admin/planning', icon: CalendarClock, feature: 'planning', page: 'users' },
   { key: 'nav.competitions', to: '/admin/competitions', icon: Trophy, feature: 'competitions', page: 'users' },
   { key: 'nav.membershipsManagement', to: '/manage-memberships', icon: Crown, feature: 'memberships', page: 'users' },
@@ -59,19 +59,19 @@ function isEnabled(item: NavigationItem) {
 export const publicNavigation = publicItems.filter(isEnabled);
 
 export function navigationForRole(role?: string): NavigationItem[] {
+  // Flat: the sidebar renders top-level entries only, so a grouped page was unreachable.
   if (role === 'ADMIN') return ([
+    { key: 'nav.dashboard', to: '/admin/dashboard', icon: LayoutDashboard, page: 'adminDashboard' },
+    { key: 'nav.clubsManagement', to: '/admin/clubs', icon: Building, page: 'clubsManagement' },
+    { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
+    { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
+    { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
+    { key: 'nav.membershipCatalog', to: '/admin/membership-catalog', icon: CircleDollarSign, page: 'membershipCatalog' },
     { key: 'nav.tournaments', to: '/manage-tournaments', icon: Trophy, page: 'tournamentsAdmin' },
     { key: 'nav.shopManagement', to: '/manage-shop', icon: ShoppingCart, feature: 'shop', page: 'users' },
-    { key: 'nav.administration', to: '/admin/dashboard', icon: Building, children: [
-      { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
-      { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
-      { key: 'nav.membershipCatalog', to: '/admin/membership-catalog', icon: Crown, page: 'membershipCatalog' },
-      { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
-    ] },
-    { key: 'nav.settings', to: '/admin/settings', icon: Settings, children: [
-      { key: 'nav.users', to: '/users', icon: UserCog, page: 'users' },
-      { key: 'nav.audit', to: '/audit', icon: ScrollText, page: 'audit' },
-    ] },
+    { key: 'nav.users', to: '/users', icon: UserCog, page: 'users' },
+    { key: 'nav.audit', to: '/audit', icon: ScrollText, page: 'audit' },
+    { key: 'nav.settings', to: '/admin/settings', icon: Settings, page: 'users' },
   ] satisfies NavigationItem[]).filter(item => isEnabled(item) && (!item.page || canAccessPage(item.page, role)));
   if (role === 'MANAGER') {
     const managerItems: NavigationItem[] = [
