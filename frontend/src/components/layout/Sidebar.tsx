@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router-dom';
-import { LogOut, type LucideIcon } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ChevronDown, LogOut, type LucideIcon } from 'lucide-react';
 import {useLogout} from "@/features/auth/hooks/useLogout.ts";
 
 export interface NavItem {
   key: string;
   to: string;
   icon: LucideIcon;
+  children?: NavItem[];
 }
 
 interface SidebarProps {
@@ -17,6 +18,7 @@ interface SidebarProps {
 
 export default function Sidebar({ items, premium = false, club }: SidebarProps) {
   const { t } = useTranslation('app');
+  const { pathname } = useLocation();
 
   const logoutMutation = useLogout();
 
@@ -38,7 +40,23 @@ export default function Sidebar({ items, premium = false, club }: SidebarProps) 
 
       {/* Nav items */}
       <nav aria-label={t('nav.primary', 'Navigation principale')} className={premium ? 'flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-5 xl:px-4' : 'flex flex-1 flex-col gap-1 overflow-y-auto p-2'}>
-        {items.map((item) => (
+        {items.map((item) => item.children ? (
+          <details key={item.key} className="group/admin-nav" open={item.children.some(child => pathname === child.to || pathname.startsWith(`${child.to}/`)) || undefined}>
+            <summary title={t(item.key)} aria-label={t(item.key)} className={premium
+              ? 'flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-on-forest-muted marker:hidden transition-colors hover:bg-white/8 hover:text-on-forest focus-visible:outline-2 focus-visible:outline-primary xl:justify-start xl:gap-3 [&::-webkit-details-marker]:hidden'
+              : 'flex cursor-pointer list-none items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-secondary-foreground/70 marker:hidden hover:bg-secondary-hover hover:text-primary group-hover:justify-start group-hover:gap-3 [&::-webkit-details-marker]:hidden'}>
+              <item.icon size={premium ? 19 : 18} className="shrink-0" />
+              <span className={premium ? 'hidden min-w-0 flex-1 break-words xl:block' : 'max-w-0 flex-1 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 group-hover:max-w-50 group-hover:opacity-100'}>{t(item.key)}</span>
+              <ChevronDown size={14} aria-hidden="true" className="hidden shrink-0 transition-transform group-open/admin-nav:rotate-180 xl:block" />
+            </summary>
+            <div className="mt-1 flex flex-col gap-1 border-l border-gold-highlight/20 pl-2 xl:ml-4 xl:pl-3">
+              {item.children.map(child => <NavLink key={child.to} to={child.to} title={t(child.key)} aria-label={t(child.key)} className={({ isActive }) => `group/admin-child flex min-h-10 items-center justify-center gap-2 rounded-lg px-2 text-xs font-medium transition-colors xl:justify-start ${isActive ? 'bg-forest-elevated text-gold-highlight' : 'text-on-forest-muted hover:bg-white/8 hover:text-on-forest'}`}>
+                <child.icon size={16} className="shrink-0" />
+                <span className="hidden min-w-0 break-words xl:block">{t(child.key)}</span>
+              </NavLink>)}
+            </div>
+          </details>
+        ) : (
           <NavLink
             key={item.key}
             to={item.to}

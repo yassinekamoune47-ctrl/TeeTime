@@ -1,7 +1,6 @@
 import { optimizedImage } from '@/lib/optimized-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -13,9 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuthStore } from '@/features/auth/store';
-import { getApiErrorMessage } from '@/lib/apiError';
-import { useCreateOrder } from '../hooks/useShop';
+import { useCartStore } from '@/store/cart.store';
 import type { Product } from '../types';
 import { variantStock } from '../variants';
 import ProductVariantPicker from './ProductVariantPicker';
@@ -27,9 +24,7 @@ interface OrderDialogProps {
 
 export default function OrderDialog({ product, onClose }: OrderDialogProps) {
   const { t } = useTranslation('shop');
-  const navigate = useNavigate();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const mutation = useCreateOrder();
+  const addItem = useCartStore((s) => s.addItem);
   const variants = product.variants ?? [];
   const requiresVariant = variants.length > 0;
   const firstColor = variants.find((variant) => variant.stock > 0)?.color ?? variants[0]?.color ?? null;
@@ -39,12 +34,11 @@ export default function OrderDialog({ product, onClose }: OrderDialogProps) {
   const [notes, setNotes] = useState('');
 
   const selectedStock = variantStock(variants, color, size);
-  const maxQuantity = requiresVariant ? Math.min(10, Math.max(1, selectedStock)) : 10;
+  const maxQuantity = requiresVariant ? Math.min(10, Math.max(1, selectedStock)) : Math.min(10, product.availableStock ?? product.stock ?? 0);
   const hasStock = variants.some((variant) => variant.stock > 0);
   const canSubmit =
-    !mutation.isPending &&
     product.price !== null &&
-    (!requiresVariant || (color !== null && size !== null && selectedStock > 0));
+    (requiresVariant ? (color !== null && size !== null && selectedStock > 0) : (product.availableStock ?? product.stock ?? 0) > 0);
 
   const price = product.price ?? 0;
   const total = price * quantity;
@@ -68,37 +62,17 @@ export default function OrderDialog({ product, onClose }: OrderDialogProps) {
   };
 
   const handleSubmit = () => {
-    if (!isAuthenticated) {
-      toast.error(t('detail.loginRequired'));
-      navigate('/login');
-      return;
-    }
-
     if (requiresVariant && (!color || !size)) {
       toast.error(t('detail.selectSize'));
       return;
     }
 
-    mutation.mutate(
-      {
-        productId: product.id,
-        quantity,
-        notes: notes.trim() || undefined,
-        size: requiresVariant ? size ?? undefined : undefined,
-        color: requiresVariant ? color ?? undefined : undefined,
-      },
-      {
-        onSuccess: () => {
-          toast.success(t('detail.success'), {
-            description: t('detail.successDescription'),
-          });
-          onClose();
-        },
-        onError: (err) => {
-          toast.error(getApiErrorMessage(err, t('detail.error')));
-        },
-      },
-    );
+    const variant = requiresVariant ? variants.find((item) => item.size === size && item.color === color) : undefined;
+    const stock = variant?.stock ?? product.availableStock ?? product.stock ?? 0;
+    const added = addItem({ id: `${product.id}:${variant?.id ?? 'base'}`, productId: product.id, variantId: variant?.id, name: product.name, imageUrl: product.imageUrl, price, quantity, clubId: product.clubId ?? null, clubName: product.clubName ?? null, size: variant?.size, color: variant?.color, stock, notes: notes.trim() || undefined });
+    if (!added) { toast.error('Le panier ne peut contenir que des produits d’un même club.'); return; }
+    toast.success('Produit ajouté au panier', { description: product.clubName ?? undefined });
+    onClose();
   };
 
   return (
@@ -191,7 +165,7 @@ export default function OrderDialog({ product, onClose }: OrderDialogProps) {
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit} className="gap-2">
             <ShoppingBag size={16} />
-            {mutation.isPending ? t('detail.submitting') : t('detail.order')}
+            Ajouter au panier
           </Button>
         </DialogFooter>
       </DialogContent>

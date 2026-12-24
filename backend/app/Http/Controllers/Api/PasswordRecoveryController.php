@@ -21,12 +21,9 @@ class PasswordRecoveryController extends Controller
     {
         $data = $request->validate(['email' => 'required|email|max:255']);
         $job = new SendPasswordRecoveryCode($data['email'], app()->getLocale());
-        if (config('queue.default') === 'sync') {
-            // Keep account lookup and email delivery out of the response time.
-            defer(fn () => dispatch_sync($job));
-        } else {
-            dispatch($job);
-        }
+        // Recovery codes must not depend on a separately running queue worker.
+        // Laravel defers the SMTP attempt until the response has been sent.
+        defer(fn () => dispatch_sync($job));
 
         return $this->successResponse(null, 'Si un compte correspond à cette adresse, un code sera envoyé.', 202);
     }

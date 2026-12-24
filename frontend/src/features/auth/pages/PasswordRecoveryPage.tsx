@@ -29,6 +29,7 @@ export default function PasswordRecoveryPage() {
   const [email, setEmail] = useState(typeof state?.email === 'string' ? state.email : '');
   const [token, setToken] = useState('');
   const [error, setError] = useState('');
+  const [resendMessage, setResendMessage] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const { request, verify, reset } = usePasswordRecovery();
   const { register, handleSubmit, reset: resetFields, formState } = useForm<Fields>({
@@ -43,8 +44,23 @@ export default function PasswordRecoveryPage() {
   function startOver() {
     setToken('');
     setError('');
+    setResendMessage('');
     resetFields({ email, code: '', password: '', confirmation: '' });
     setStep('email');
+  }
+
+  async function resendCode() {
+    setError('');
+    setResendMessage('');
+    try {
+      await request.mutateAsync(email);
+      resetFields({ email, code: '', password: '', confirmation: '' });
+      setResendMessage(t('recovery.code.resent'));
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, t('recovery.error')));
+    } finally {
+      request.reset();
+    }
   }
 
   const submit = handleSubmit(async fields => {
@@ -100,7 +116,7 @@ export default function PasswordRecoveryPage() {
         <CardContent className="space-y-4">
           {step !== 'success' && (
             <form onSubmit={submit} className="space-y-4" noValidate aria-describedby="recovery-description" aria-busy={pending}>
-              <fieldset key={step} disabled={pending} className="min-w-0 space-y-4">
+              <fieldset key={step} disabled={pending || request.isPending} className="min-w-0 space-y-4">
                 {step === 'email' && (
                   <div className="space-y-2">
                     <label htmlFor="recovery-email" className="block font-medium">{t('login.email')}</label>
@@ -141,10 +157,16 @@ export default function PasswordRecoveryPage() {
                 )}
               </fieldset>
               {error && <p id="recovery-error" role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-destructive">{error}</p>}
-              <Button type="submit" size="lg" disabled={pending} className="min-h-11 w-full whitespace-normal">
+              <Button type="submit" size="lg" disabled={pending || request.isPending} className="min-h-11 w-full whitespace-normal" aria-busy={pending}>
                 {t(`recovery.${step}.${pending ? 'pending' : 'submit'}`)}
               </Button>
-              {step !== 'email' && (
+              {step === 'code' && <>
+                {resendMessage && <p role="status" className="text-center text-sm text-brand-green">{resendMessage}</p>}
+                <Button type="button" variant="outline" size="lg" disabled={request.isPending || pending} onClick={() => void resendCode()} className="min-h-11 w-full whitespace-normal" aria-busy={request.isPending}>
+                  {t(request.isPending ? 'recovery.code.resending' : 'recovery.code.resend')}
+                </Button>
+              </>}
+              {step === 'password' && (
                 <Button type="button" variant="outline" size="lg" disabled={pending} onClick={startOver} className="min-h-11 w-full whitespace-normal">
                   {t('recovery.restart')}
                 </Button>

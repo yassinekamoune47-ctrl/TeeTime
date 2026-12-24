@@ -76,4 +76,5 @@ export const clubSubscriptionsApi = {
   get: async (id: string) => (await api.get<Envelope<ClubSubscription>>(`/club-subscriptions/${id}`)).data.data,
   create: async (input: SubscriptionInput) => (await api.post<Envelope<ClubSubscription>>('/club-subscriptions', input)).data.data,
   update: async (id: string, input: SubscriptionInput) => (await api.put<Envelope<ClubSubscription>>(`/club-subscriptions/${id}`, input)).data.data,
+  remove: async (id: string) => (await api.delete<Envelope<null>>(`/club-subscriptions/${id}`)).data,
 };

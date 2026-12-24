@@ -39,6 +39,7 @@ export default function ProductFormDialog({
   const [description, setDescription] = useState(initial?.description ?? '');
   const [category, setCategory] = useState(initial?.category ?? 'ACCESSORIES');
   const [price, setPrice] = useState(initial?.price === null || initial?.price === undefined ? '' : String(initial.price));
+  const [stock, setStock] = useState(String(initial?.stock ?? 0));
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
   const [imageFile, setImageFile] = useState<File | null>(null);
 
@@ -55,6 +56,7 @@ export default function ProductFormDialog({
     formData.append('description', description.trim());
     formData.append('category', category);
     formData.append('price', price.trim());
+    formData.append('stock', stock);
     formData.append('isActive', isActive ? '1' : '0');
     if (imageFile) formData.append('image', imageFile);
 
@@ -81,6 +83,11 @@ export default function ProductFormDialog({
               required
               maxLength={255}
             />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium tracking-widest text-primary">Stock disponible</label>
+            <Input type="number" min="0" step="1" value={stock} onChange={(e) => setStock(e.target.value)} required className="border-border" />
           </div>
 
           <div className="flex flex-col gap-1.5">

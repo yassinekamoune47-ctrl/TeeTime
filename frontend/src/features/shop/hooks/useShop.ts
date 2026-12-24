@@ -123,7 +123,9 @@ export function useProductOrders(status?: ProductOrderStatus) {
       const res = await shopApi.getOrders(status);
       return res.data.data as ProductOrder[];
     },
-    refetchInterval: 10_000,
+    // A fixed polling interval turns a persistent backend error into a steady
+    // stream of failed requests. Refresh after explicit user action instead.
+    refetchInterval: false,
     retry: false,
   });
 }
@@ -144,11 +146,22 @@ export function useUpdateProductOrderStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: { id: string; status: 'ACCEPTED' | 'REJECTED' }) =>
+    mutationFn: (data: { id: string; status: 'CONFIRMED' | 'DELIVERED' | 'CANCELLED' | 'ACCEPTED' | 'REJECTED' }) =>
       shopApi.updateOrderStatus(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['product-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
     },
+  });
+}
+
+export function useManagerShopSummary() {
+  return useQuery({
+    queryKey: ['product-orders', 'manager-summary'],
+    queryFn: async () => (await shopApi.getManagerSummary()).data.data as {
+      pendingOrders: number; confirmedOrders: number; deliveredOrders: number; totalOrders: number;
+      confirmedAmount: number; activeProducts: number; outOfStockProducts: number;
+    },
+    retry: false,
   });
 }

@@ -1,5 +1,5 @@
 import { useEffect, type FormEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
@@ -47,10 +47,10 @@ export default function ResponsibleDialog({ open, onOpenChange, mode, responsibl
   const changeStatus = useChangeResponsibleStatus(responsible?.id ?? '');
   const resetPassword = useResetResponsiblePassword(responsible?.id ?? '');
 
-  const { register, handleSubmit, reset, watch, setValue, setError, clearErrors, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, control, setValue, setError, clearErrors, formState: { errors } } = useForm<FormValues>({
     defaultValues: { clubId: '', firstName: '', lastName: '', email: '', phone: '', temporaryPassword: '' },
   });
-  const selectedClubId = watch('clubId');
+  const selectedClubId = useWatch({ control, name: 'clubId' });
 
   useEffect(() => {
     if (!open) return;

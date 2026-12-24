@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\LeCercleService;
+use App\Services\AuthSession;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -69,16 +70,24 @@ class AuthController extends Controller
             }
         }
 
-        // Issue Sanctum token and web session login for cookie support
-        Auth::guard('web')->login($user);
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
+        if ($user->is_totp_enabled && ! $user->totp_secret) {
+            return $this->errorResponse('La configuration MFA de votre compte doit être réinitialisée. Contactez l’assistance.', 403);
         }
-        $token = $this->issueLoginToken($request, $user);
+        if ($user->is_totp_enabled) {
+            if (! app(AuthSession::class)->beginMfa($request, $user)) {
+                return $this->errorResponse('La vérification MFA nécessite une session navigateur.', 401);
+            }
+            return response()->json([
+                'success' => true,
+                'availableMethods' => ['totp'],
+                'message' => 'La vérification à deux facteurs est requise.',
+                'data' => null,
+            ]);
+        }
 
-        return $this->successResponse($user->toUserDto(), 'Connexion réussie.', 200, [
-            'token' => $token,
-        ]);
+        $token = app(AuthSession::class)->complete($request, $user);
+
+        return $this->successResponse($user->toUserDto(), 'Connexion réussie.', 200, ['token' => $token]);
     }
 
     public function signup(Request $request): JsonResponse
@@ -142,15 +151,9 @@ class AuthController extends Controller
             throw $error;
         }
 
-        Auth::guard('web')->login($user);
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
-        }
-        $token = $this->issueLoginToken($request, $user);
+        $token = app(AuthSession::class)->complete($request, $user);
 
-        return $this->successResponse($user->toUserDto(), 'Inscription réussie.', 201, [
-            'token' => $token,
-        ]);
+        return $this->successResponse($user->toUserDto(), 'Inscription réussie.', 201, ['token' => $token]);
     }
 
     public function me(Request $request): JsonResponse
@@ -187,36 +190,4 @@ class AuthController extends Controller
         return $this->successResponse(null, 'Vous êtes déconnecté.');
     }
 
-    private function issueLoginToken(Request $request, User $user): string
-    {
-        $token = $user->createToken('auth-token', ['*'], now()->addMinutes(config('sanctum.expiration')));
-        if ($request->hasSession()) {
-            $request->session()->put('auth.login_token_id', $token->accessToken->getKey());
-            $request->session()->put('auth.started_at', now()->timestamp);
-            $request->session()->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie($user->getAuthPassword()));
-        }
-
-        return $token->plainTextToken;
-    }
-
-    public function activateMfa(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        if ($user) {
-            $user->update(['is_totp_enabled' => true]);
-        }
-
-        return $this->successResponse('Double authentification activée.');
-    }
-
-    public function mfaVerification(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        if (! $user) {
-            return $this->errorResponse('Veuillez vous reconnecter.', 401);
-        }
-
-        return $this->successResponse($user->toUserDto(), 'Code de vérification accepté.');
-    }
 }

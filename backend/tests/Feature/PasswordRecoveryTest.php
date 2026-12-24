@@ -26,6 +26,7 @@ class PasswordRecoveryTest extends TestCase
 
     public function test_request_has_the_same_public_response_for_known_and_unknown_emails(): void
     {
+        config(['queue.default' => 'database']);
         $user = User::factory()->create();
         $expected = $this->postJson('/api/auth/password/request', ['email' => $user->email])
             ->assertAccepted()->assertJsonPath('data', null)->json();
@@ -110,18 +111,31 @@ class PasswordRecoveryTest extends TestCase
         $this->verify($user, $code)->assertUnprocessable()->assertExactJson($expected);
     }
 
-    public function test_code_and_verified_grant_expire_at_the_original_ten_minute_deadline(): void
+    public function test_code_and_verified_grant_expire_at_the_five_minute_deadline(): void
     {
         $user = User::factory()->create();
         $another = User::factory()->create();
         $code = $this->requestCode($user);
         $anotherCode = $this->requestCode($another);
 
-        $this->travel(9)->minutes();
+        $this->travel(4)->minutes();
         $grant = $this->verify($another, $anotherCode)->assertOk()->json('data.token');
         $this->travel(1)->minutes();
         $this->verify($user, $code)->assertUnprocessable();
         $this->resetPassword($another, $grant)->assertUnprocessable();
+    }
+
+    public function test_resending_a_code_invalidates_the_previous_code(): void
+    {
+        $user = User::factory()->create();
+        $oldCode = $this->requestCode($user);
+
+        $this->travel(1)->minutes();
+        $newCode = $this->requestCode($user);
+
+        $this->assertNotSame($oldCode, $newCode);
+        $this->verify($user, $oldCode)->assertUnprocessable();
+        $this->verify($user, $newCode)->assertOk();
     }
 
     public function test_request_throttling_has_the_same_rules_for_unknown_addresses_and_email_case(): void

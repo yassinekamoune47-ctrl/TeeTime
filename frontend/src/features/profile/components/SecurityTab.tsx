@@ -9,19 +9,36 @@ import { Separator } from '@/components/ui/separator';
 import { useAuthStore } from '@/features/auth/store';
 import {useActivateMfa} from "@/features/auth/hooks/useActivateMfa.ts";
 import {useChangePassword} from "@/features/profile/hooks/useChangePassword.ts";
+import { authApi } from '@/api/endpoints/auth.api';
+import { useMutation } from '@tanstack/react-query';
 
 export default function SecurityTab() {
   const { t } = useTranslation('app');
   const { user } = useAuthStore();
+  const setUser = useAuthStore((state) => state.setUser);
   const isAdmin = user?.role === 'ADMIN';
 
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [mfaDisableOpen, setMfaDisableOpen] = useState(false);
+  const [mfaDisableCode, setMfaDisableCode] = useState('');
 
   const changePassword = useChangePassword();
   const activateMfa = useActivateMfa();
+  const disableMfa = useMutation({
+    mutationFn: authApi.disableMfa,
+    onSuccess: (response) => {
+      if (response.data.success) {
+        setUser(response.data.data);
+        setMfaDisableCode('');
+        setMfaDisableOpen(false);
+        toast.success(t('profile.securityTab.mfaDisabled'));
+      }
+    },
+    onError: () => toast.error(t('profile.securityTab.mfaDisableError')),
+  });
 
 
   const handleChangePassword = (e: React.FormEvent) => {
@@ -99,7 +116,7 @@ export default function SecurityTab() {
       <Separator />
 
       {/* MFA */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1">
           <span className="title-hover font-serif text-base font-bold text-brand-green">
             {t('profile.securityTab.mfa')}
@@ -118,14 +135,16 @@ export default function SecurityTab() {
                   ? t('profile.securityTab.mfaActivating')
                   : t('profile.securityTab.mfaActivate')}
             </Button>)
-        : (<Button
-                onClick={() => activateMfa.mutate()}
-                disabled
-                className="w-fit"
-            >
-              {
-                   t('profile.securityTab.mfaEnabled')}
-            </Button>)}
+        : (<div className="flex flex-col items-end gap-2">
+            <span className="text-sm font-medium text-action-ink">{t('profile.securityTab.mfaEnabled')}</span>
+            <Button type="button" variant="outline" className="w-fit" onClick={() => setMfaDisableOpen((open) => !open)}>
+              {t('profile.securityTab.mfaDisable')}
+            </Button>
+            {mfaDisableOpen && <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(event) => { event.preventDefault(); if (mfaDisableCode.length === 6) disableMfa.mutate(mfaDisableCode); }}>
+              <Input aria-label={t('profile.securityTab.mfaCode')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaDisableCode} onChange={(event) => setMfaDisableCode(event.target.value.replace(/\D/g, '').slice(0, 6))} className="w-36" />
+              <Button type="submit" variant="destructive" disabled={mfaDisableCode.length !== 6 || disableMfa.isPending} aria-busy={disableMfa.isPending}>{disableMfa.isPending ? t('profile.securityTab.mfaDisabling') : t('profile.securityTab.mfaConfirmDisable')}</Button>
+            </form>}
+          </div>)}
 
       </div>
     </div>

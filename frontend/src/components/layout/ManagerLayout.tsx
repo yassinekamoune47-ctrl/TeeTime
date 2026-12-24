@@ -11,10 +11,12 @@ import { useManagerDashboard } from '@/features/dashboard/hooks/useManagerDashbo
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuthStore } from '@/features/auth/store';
 import AppLayout from './AppLayout';
+import ManagerClubMenu from './ManagerClubMenu';
 
 const managerItems = navigationForRole('MANAGER');
 
 function pageTranslationKey(pathname: string) {
+  if (pathname.startsWith('/manager/shop')) return 'shopManagement';
   if (pathname.startsWith('/manager/tournaments')) return 'managerTournaments';
   // Check membership-catalog before members: '/manager/membership-catalog' also starts with '/manager/members'.
   if (pathname.startsWith('/manager/membership-catalog')) return 'membershipCatalog';
@@ -46,6 +48,7 @@ export default function ManagerLayout() {
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <ManagerClubMenu />
             {club && <div className="hidden items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 shadow-sm lg:flex">
               <Avatar className="size-8 border border-border bg-muted">
                 <AvatarImage src={club.logoURL} alt="" className="object-cover" />

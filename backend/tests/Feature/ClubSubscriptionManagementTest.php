@@ -6,6 +6,7 @@ use App\Models\Club;
 use App\Models\ClubMember;
 use App\Models\ClubSubscription;
 use App\Models\ClubSubscriptionDueDate;
+use App\Models\ClubSubscriptionPayment;
 use App\Models\Membership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -28,7 +29,7 @@ class ClubSubscriptionManagementTest extends TestCase
     private function payload(ClubMember $member, array $overrides = []): array
     {
         $membership = Membership::firstOrCreate(
-            ['club_id' => $member->club_id, 'duration_months' => 3],
+            ['club_id' => $member->club_id, 'duration_months' => 12],
             ['title' => 'Test '.$member->id, 'price' => '1200.00', 'status' => 'ACTIVE'],
         );
         return array_replace([
@@ -39,18 +40,113 @@ class ClubSubscriptionManagementTest extends TestCase
         ], $overrides);
     }
 
+    public function test_manager_can_create_member_then_assign_catalog_subscription_in_same_flow(): void
+    {
+        [$manager, $club] = $this->managerWithMember('Placeholder');
+        $formula = Membership::create([
+            'club_id' => $club->id, 'title' => 'Formule annuelle', 'price' => '1200.00',
+            'duration_months' => 12, 'status' => 'ACTIVE',
+        ]);
+        $member = $this->actingAs($manager)->postJson('/api/club-members', [
+            'lastName' => 'Idrissi', 'firstName' => 'Nora', 'gender' => 'FEMALE',
+            'phone' => '0612345678', 'status' => 'ACTIF', 'membershipId' => null,
+        ])->assertCreated()->json('data');
+
+        $subscription = $this->postJson('/api/club-subscriptions', [
+            'clubMemberId' => $member['id'], 'membershipId' => $formula->id,
+            'periodicity' => 'YEARLY', 'totalPrice' => '1200.00',
+            'startDate' => '2026-12-22', 'endDate' => '2036-12-22',
+            'dueDates' => [['dueDate' => '2026-12-22', 'amount' => '1200.00']],
+        ])->assertCreated()->assertJsonPath('data.clubMemberId', $member['id'])
+            ->assertJsonPath('data.membershipId', (string) $formula->id)
+            ->assertJsonPath('data.membershipTitle', 'Formule annuelle')
+            ->assertJsonPath('data.durationMonths', 12)
+            ->assertJsonPath('data.endDate', '2027-12-22');
+
+        $this->assertDatabaseHas('club_subscriptions', [
+            'id' => $subscription->json('data.id'), 'club_member_id' => $member['id'],
+            'membership_id' => $formula->id, 'membership_title_snapshot' => 'Formule annuelle',
+            'duration_months_snapshot' => 12,
+        ]);
+        $this->assertDatabaseHas('club_members', [
+            'id' => $member['id'], 'membership_id' => $formula->id,
+            'membership_duration_months_snapshot' => 12,
+        ]);
+    }
+
+    public function test_manager_can_delete_an_unpaid_subscription_and_its_planned_schedule(): void
+    {
+        [$manager, , $member] = $this->managerWithMember();
+        $response = $this->actingAs($manager)->postJson('/api/club-subscriptions', $this->payload($member))->assertCreated();
+        $id = $response->json('data.id');
+
+        $this->deleteJson('/api/club-subscriptions/'.$id)->assertOk()->assertJsonPath('success', true);
+        $this->assertDatabaseMissing('club_subscriptions', ['id' => $id]);
+        $this->assertDatabaseMissing('club_subscription_due_dates', ['club_subscription_id' => $id]);
+    }
+
+    public function test_manager_cannot_delete_another_clubs_subscription(): void
+    {
+        [$manager] = $this->managerWithMember();
+        [$otherManager, , $otherMember] = $this->managerWithMember();
+        $created = $this->actingAs($otherManager)->postJson('/api/club-subscriptions', $this->payload($otherMember))->assertCreated();
+        $id = $created->json('data.id');
+
+        $this->actingAs($manager);
+        $this->deleteJson('/api/club-subscriptions/'.$id)->assertNotFound();
+        $this->assertDatabaseHas('club_subscriptions', ['id' => $id]);
+    }
+
+    public function test_admin_can_delete_a_subscription_across_clubs(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        [, , $member] = $this->managerWithMember();
+        $created = $this->actingAs($admin)->postJson('/api/club-subscriptions', $this->payload($member))->assertCreated();
+        $id = $created->json('data.id');
+
+        $this->deleteJson('/api/club-subscriptions/'.$id)->assertOk();
+        $this->assertDatabaseMissing('club_subscriptions', ['id' => $id]);
+    }
+
+    public function test_subscription_with_payment_cannot_be_deleted_and_financial_data_is_preserved(): void
+    {
+        [$manager, $club, $member] = $this->managerWithMember();
+        $created = $this->actingAs($manager)->postJson('/api/club-subscriptions', $this->payload($member))->assertCreated();
+        $id = $created->json('data.id');
+        ClubSubscriptionPayment::create([
+            'club_id' => $club->id, 'club_subscription_id' => $id, 'amount' => '10.00', 'status' => 'PENDING',
+        ]);
+
+        $this->deleteJson('/api/club-subscriptions/'.$id)->assertStatus(409);
+        $this->assertDatabaseHas('club_subscriptions', ['id' => $id]);
+        $this->assertDatabaseHas('club_subscription_payments', ['club_subscription_id' => $id, 'amount' => '10.00']);
+    }
+
+    public function test_subscription_with_revision_history_cannot_be_deleted(): void
+    {
+        [$manager, , $member] = $this->managerWithMember();
+        $created = $this->actingAs($manager)->postJson('/api/club-subscriptions', $this->payload($member))->assertCreated();
+        $id = $created->json('data.id');
+        $subscription = ClubSubscription::findOrFail($id);
+        $subscription->revisions()->create(['changed_by_user_id' => $manager->id, 'snapshot' => ['totalPrice' => 1200]]);
+
+        $this->deleteJson('/api/club-subscriptions/'.$id)->assertStatus(409);
+        $this->assertDatabaseHas('club_subscriptions', ['id' => $id]);
+        $this->assertDatabaseHas('club_subscription_revisions', ['club_subscription_id' => $id]);
+    }
+
     public function test_manager_can_create_view_search_filter_and_paginate_own_club_subscriptions(): void
     {
         [$manager, $club, $member] = $this->managerWithMember('Amrani');
         [, $otherClub, $otherMember] = $this->managerWithMember('Autre');
         $subscription = $this->actingAs($manager)->postJson('/api/club-subscriptions', $this->payload($member))
             ->assertCreated()->assertJsonPath('data.memberName', 'Test Amrani')->assertJsonPath('data.clubId', (string) $club->id)
-            ->assertJsonPath('data.periodicity', 'MONTHLY')->assertJsonPath('data.status', 'ACTIVE')
-            ->assertJsonPath('data.totalPrice', 1200)->assertJsonPath('data.durationMonths', 3)
+            ->assertJsonPath('data.periodicity', 'YEARLY')->assertJsonPath('data.status', 'ACTIVE')
+            ->assertJsonPath('data.totalPrice', 1200)->assertJsonPath('data.durationMonths', 12)
             ->assertJsonCount(1, 'data.dueDates');
         $id = $subscription->json('data.id');
 
-        $this->getJson('/api/club-subscriptions?search=Amrani&periodicity=MONTHLY&status=ACTIVE&page=1&perPage=1')
+        $this->getJson('/api/club-subscriptions?search=Amrani&periodicity=YEARLY&status=ACTIVE&page=1&perPage=1')
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('pagination.total', 1);
         $this->getJson('/api/club-subscriptions/members?search=Amrani')
             ->assertOk()->assertJsonPath('data.0.clubId', (string) $club->id);
@@ -69,19 +165,19 @@ class ClubSubscriptionManagementTest extends TestCase
         [, $firstClub, $firstMember] = $this->managerWithMember('Alpha');
         [, $secondClub, $secondMember] = $this->managerWithMember('Beta');
         $first = $this->actingAs($admin)->postJson('/api/club-subscriptions', $this->payload($firstMember, ['periodicity' => 'YEARLY']))
-            ->assertCreated()->assertJsonPath('data.periodicity', 'MONTHLY');
+            ->assertCreated()->assertJsonPath('data.periodicity', 'YEARLY');
         $second = $this->postJson('/api/club-subscriptions', $this->payload($secondMember, ['periodicity' => 'YEARLY']))
             ->assertCreated()->assertJsonPath('data.clubId', (string) $secondClub->id);
         $this->putJson('/api/club-subscriptions/'.$second->json('data.id'), $this->payload($secondMember, [
-            'periodicity' => 'MONTHLY', 'totalPrice' => '1200.00', 'startDate' => now()->toDateString(),
-            'endDate' => now()->addMonthsNoOverflow(3)->toDateString(),
+            'periodicity' => 'YEARLY', 'totalPrice' => '1200.00', 'startDate' => now()->toDateString(),
+            'endDate' => now()->addMonthsNoOverflow(12)->toDateString(),
         ]))
-            ->assertOk()->assertJsonPath('data.periodicity', 'MONTHLY')->assertJsonPath('data.clubId', (string) $secondClub->id);
+            ->assertOk()->assertJsonPath('data.periodicity', 'YEARLY')->assertJsonPath('data.clubId', (string) $secondClub->id);
 
         $this->getJson('/api/club-subscriptions')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson('/api/club-subscriptions?clubId='.$secondClub->id)->assertOk()->assertJsonCount(1, 'data');
         $this->getJson('/api/club-subscriptions/members?clubId='.$secondClub->id)->assertOk()->assertJsonCount(1, 'data');
-        $this->assertDatabaseHas('club_subscriptions', ['club_member_id' => $firstMember->id, 'club_id' => $firstClub->id, 'periodicity' => 'MONTHLY']);
+        $this->assertDatabaseHas('club_subscriptions', ['club_member_id' => $firstMember->id, 'club_id' => $firstClub->id, 'periodicity' => 'YEARLY']);
         $this->getJson('/api/club-subscriptions/'.$first->json('data.id'))->assertOk()->assertJsonPath('data.clubId', (string) $firstClub->id);
     }
 
@@ -90,9 +186,9 @@ class ClubSubscriptionManagementTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         [, $clubA, $memberA] = $this->managerWithMember('Alpha');
         [, $clubB, $memberB] = $this->managerWithMember('Beta');
-        $formulaA = Membership::create(['club_id' => $clubA->id, 'title' => '1 mois A', 'price' => '100.00', 'duration_months' => 1, 'status' => 'ACTIVE']);
+        $formulaA = Membership::create(['club_id' => $clubA->id, 'title' => '2 ans A', 'price' => '100.00', 'duration_months' => 24, 'status' => 'ACTIVE']);
         Membership::create(['club_id' => $clubA->id, 'title' => 'Inactive A', 'price' => '999.00', 'duration_months' => 12, 'status' => 'SUSPENDED']);
-        $formulaB = Membership::create(['club_id' => $clubB->id, 'title' => '1 mois B', 'price' => '250.00', 'duration_months' => 1, 'status' => 'ACTIVE']);
+        $formulaB = Membership::create(['club_id' => $clubB->id, 'title' => '2 ans B', 'price' => '250.00', 'duration_months' => 24, 'status' => 'ACTIVE']);
 
         $this->actingAs($admin)->getJson('/api/club-subscriptions/formulas?clubId='.$clubA->id)
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', (string) $formulaA->id)->assertJsonPath('data.0.price', 100);
@@ -104,18 +200,18 @@ class ClubSubscriptionManagementTest extends TestCase
             'startDate' => '2024-01-31',
             'dueDates' => [['dueDate' => now()->toDateString(), 'amount' => '100.00']],
             'totalPrice' => 999999, 'endDate' => now()->addYears(10)->toDateString(),
-        ])->assertCreated()->assertJsonPath('data.totalPrice', 100)->assertJsonPath('data.durationMonths', 1)
-            ->assertJsonPath('data.startDate', '2024-01-31')->assertJsonPath('data.endDate', '2024-02-29');
+        ])->assertCreated()->assertJsonPath('data.totalPrice', 100)->assertJsonPath('data.durationMonths', 24)
+            ->assertJsonPath('data.startDate', '2024-01-31')->assertJsonPath('data.endDate', '2026-01-31');
         $this->postJson('/api/club-subscriptions', [
             'clubMemberId' => $memberB->id, 'membershipId' => $formulaA->id,
             'dueDates' => [['dueDate' => now()->toDateString(), 'amount' => '100.00']],
         ])->assertUnprocessable();
-        $this->assertDatabaseHas('club_subscriptions', ['id' => $created->json('data.id'), 'membership_id' => $formulaA->id, 'total_price' => '100.00', 'duration_months_snapshot' => 1]);
+        $this->assertDatabaseHas('club_subscriptions', ['id' => $created->json('data.id'), 'membership_id' => $formulaA->id, 'total_price' => '100.00', 'duration_months_snapshot' => 24]);
     }
 
     public function test_catalog_duration_calculates_end_date_without_month_overflow_for_all_supported_terms(): void
     {
-        $durations = [1, 3, 6, 12, 24];
+        $durations = [12, 24];
         $startDates = ['2023-01-31', '2024-01-31', '2023-02-28', '2024-02-29', '2023-04-30', '2023-12-15'];
 
         foreach ($durations as $months) {
@@ -140,12 +236,12 @@ class ClubSubscriptionManagementTest extends TestCase
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         [, $club, $member] = $this->managerWithMember('History');
-        $threeMonths = Membership::create(['club_id' => $club->id, 'title' => 'Trimestre', 'price' => '500.00', 'duration_months' => 3, 'status' => 'ACTIVE']);
-        $sixMonths = Membership::create(['club_id' => $club->id, 'title' => 'Semestre', 'price' => '900.00', 'duration_months' => 6, 'status' => 'ACTIVE']);
+        $threeMonths = Membership::create(['club_id' => $club->id, 'title' => 'Annuel', 'price' => '500.00', 'duration_months' => 12, 'status' => 'ACTIVE']);
+        $sixMonths = Membership::create(['club_id' => $club->id, 'title' => 'Deux ans', 'price' => '900.00', 'duration_months' => 24, 'status' => 'ACTIVE']);
         $firstResponse = $this->actingAs($admin)->postJson('/api/club-subscriptions', [
             'clubMemberId' => $member->id, 'membershipId' => $threeMonths->id, 'startDate' => '2026-12-21',
             'dueDates' => [['dueDate' => '2026-12-21', 'amount' => '500.00']],
-        ])->assertCreated()->assertJsonPath('data.endDate', '2027-03-21');
+        ])->assertCreated()->assertJsonPath('data.endDate', '2027-12-21');
         $first = $firstResponse->json('data.id');
         $threeMonths->update(['price' => '600.00']);
         $second = $this->postJson('/api/club-subscriptions', [
@@ -156,12 +252,12 @@ class ClubSubscriptionManagementTest extends TestCase
         $this->getJson('/api/club-members/'.$member->id)->assertOk()
             ->assertJsonCount(2, 'data.subscriptions')
             ->assertJsonPath('data.subscriptions.0.id', (string) $second)
-            ->assertJsonPath('data.subscriptions.0.membershipTitle', 'Semestre')
-            ->assertJsonPath('data.subscriptions.0.durationMonths', 6)
+            ->assertJsonPath('data.subscriptions.0.membershipTitle', 'Deux ans')
+            ->assertJsonPath('data.subscriptions.0.durationMonths', 24)
             ->assertJsonPath('data.subscriptions.0.totalPrice', 900)
             ->assertJsonPath('data.subscriptions.1.id', (string) $first)
-            ->assertJsonPath('data.subscriptions.1.membershipTitle', 'Trimestre')
-            ->assertJsonPath('data.subscriptions.1.durationMonths', 3)
+            ->assertJsonPath('data.subscriptions.1.membershipTitle', 'Annuel')
+            ->assertJsonPath('data.subscriptions.1.durationMonths', 12)
             ->assertJsonPath('data.subscriptions.1.totalPrice', 500)
             ->assertJsonPath('data.membershipId', (string) $sixMonths->id)
             ->assertJsonPath('data.membershipPrice', 900);
@@ -171,7 +267,7 @@ class ClubSubscriptionManagementTest extends TestCase
     public function test_inactive_formula_cannot_be_assigned_even_when_its_id_is_known(): void
     {
         [$manager, $club, $member] = $this->managerWithMember();
-        $inactive = Membership::create(['club_id' => $club->id, 'title' => 'Inactive', 'price' => '500.00', 'duration_months' => 3, 'status' => 'SUSPENDED']);
+        $inactive = Membership::create(['club_id' => $club->id, 'title' => 'Inactive', 'price' => '500.00', 'duration_months' => 12, 'status' => 'SUSPENDED']);
 
         $this->actingAs($manager)->postJson('/api/club-subscriptions', [
             'clubMemberId' => $member->id, 'membershipId' => $inactive->id, 'startDate' => now()->toDateString(),
@@ -212,11 +308,11 @@ class ClubSubscriptionManagementTest extends TestCase
             'startDate' => now()->toDateString(), 'endDate' => now()->addYear()->toDateString(),
             'dueDates' => [['dueDate' => now()->addDays(2)->toDateString(), 'amount' => '1500.00']],
         ]))->assertOk()->assertJsonPath('data.periodicity', 'YEARLY')
-            ->assertJsonPath('data.endDate', now()->addMonthsNoOverflow(3)->toDateString())
+            ->assertJsonPath('data.endDate', now()->addMonthsNoOverflow(12)->toDateString())
             ->assertJsonCount(1, 'data.dueDates')->assertJsonCount(1, 'data.history');
 
         $this->assertSame(2, $updated->json('data.scheduleVersion'));
-        $this->assertSame('MONTHLY', $updated->json('data.history.0.snapshot.periodicity'));
+        $this->assertSame('YEARLY', $updated->json('data.history.0.snapshot.periodicity'));
         $this->assertDatabaseCount('club_subscription_revisions', 1);
         $this->assertDatabaseCount('club_subscription_due_dates', 2);
         $this->assertCount(1, ClubSubscriptionDueDate::where('club_subscription_id', $id)->where('schedule_version', 1)->get());

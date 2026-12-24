@@ -442,8 +442,8 @@ export default function ClubsManagementPage() {
       />
 
       {/* Assign manager dialog */}
-      <AssignManagerDialog isDesktop={isDesktop} assignOpen={assignOpen} setAssignOpen={setAssignOpen} selectedClub={selected || null} />
-      <ClubResponsibleDialog club={selected ?? null} open={responsibleOpen} onOpenChange={setResponsibleOpen} />
+      <AssignManagerDialog key={`${selected?.id ?? 'none'}-${selected?.ownerId ?? 'none'}-${assignOpen}`} isDesktop={isDesktop} assignOpen={assignOpen} setAssignOpen={setAssignOpen} selectedClub={selected || null} />
+      {responsibleOpen && selected && <ClubResponsibleDialog key={selected.id} club={selected} open={responsibleOpen} onOpenChange={setResponsibleOpen} />}
 
       {/* Course edit dialog */}
       <AdminCourseEditDialog

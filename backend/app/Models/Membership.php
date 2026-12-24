@@ -8,14 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Membership extends Model
 {
-    /** Durations a club always sees in its catalogue; it may add any other value in range. */
-    public const DEFAULT_DURATIONS = [1, 3, 6, 12, 24];
-    public const DURATION_MIN = 1;
-    public const DURATION_MAX = 60;
+    /** Durations available for new catalog entries and subscriptions. */
+    public const ALLOWED_DURATIONS = [12, 24];
 
     public static function isValidDuration(int $months): bool
     {
-        return $months >= self::DURATION_MIN && $months <= self::DURATION_MAX;
+        return in_array($months, self::ALLOWED_DURATIONS, true);
     }
 
     protected $fillable = [

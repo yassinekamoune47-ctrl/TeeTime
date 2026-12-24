@@ -52,6 +52,9 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'email',
+        'google_id',
+        'totp_secret',
+        'pending_totp_secret',
         'password',
         'role',
         'phone_number',
@@ -89,6 +92,8 @@ class User extends Authenticatable
             'birth_date' => 'date',
             'current_handicap' => 'decimal:1',
             'is_totp_enabled' => 'boolean',
+            'totp_secret' => 'encrypted',
+            'pending_totp_secret' => 'encrypted',
             'password' => 'hashed',
         ];
     }

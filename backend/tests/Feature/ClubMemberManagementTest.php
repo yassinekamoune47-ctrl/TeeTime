@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Club;
 use App\Models\ClubMember;
+use App\Models\ClubSubscription;
 use App\Models\Membership;
 use App\Models\MembershipRequest;
 use App\Models\User;
@@ -61,6 +62,22 @@ class ClubMemberManagementTest extends TestCase
         $this->postJson('/api/club-members', [...$base, 'phone' => '123456789'])->assertUnprocessable()->assertJsonValidationErrors('phone');
         $this->postJson('/api/club-members', [...$base, 'phone' => '12345678901'])->assertUnprocessable()->assertJsonValidationErrors('phone');
         $this->postJson('/api/club-members', [...$base, 'phone' => '0612345678', 'email' => 'not-an-email'])->assertUnprocessable()->assertJsonValidationErrors('email');
+    }
+
+    public function test_manager_can_create_member_with_optional_blank_birth_date_and_valid_phone(): void
+    {
+        [$manager, $club] = $this->manager();
+        $response = $this->actingAs($manager)->postJson('/api/club-members', [
+            'lastName' => 'Benali', 'firstName' => 'Nora', 'gender' => 'FEMALE',
+            'phone' => '0612345678', 'email' => '', 'address' => '',
+            'birthDate' => '', 'cinNumber' => '', 'emergencyContactName' => '',
+            'emergencyContactPhone' => '', 'status' => 'ACTIF', 'membershipId' => null,
+        ])->assertCreated()->assertJsonPath('success', true)->assertJsonPath('data.birthDate', null);
+
+        $this->assertDatabaseHas('club_members', [
+            'id' => $response->json('data.id'), 'club_id' => $club->id,
+            'phone' => '0612345678', 'birth_date' => null,
+        ]);
     }
 
     public function test_member_data_is_not_exposed_to_players_or_another_club(): void
@@ -128,13 +145,23 @@ class ClubMemberManagementTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         [, $firstClub] = $this->manager();
         [, $secondClub] = $this->manager();
-        $firstPlan = Membership::create(['club_id' => $firstClub->id, 'title' => 'Plan Nord', 'price' => 100, 'duration_months' => 3, 'status' => 'ACTIVE']);
+        $firstPlan = Membership::create(['club_id' => $firstClub->id, 'title' => 'Plan Nord', 'price' => 100, 'duration_months' => 24, 'status' => 'ACTIVE']);
         $secondPlan = Membership::create(['club_id' => $secondClub->id, 'title' => 'Plan Sud', 'price' => 200, 'duration_months' => 12, 'status' => 'ACTIVE']);
         ClubMember::create(['club_id' => $firstClub->id, 'membership_id' => $firstPlan->id, 'last_name' => 'Alpha', 'first_name' => 'Club', 'status' => 'ACTIF']);
         ClubMember::create(['club_id' => $secondClub->id, 'membership_id' => $secondPlan->id, 'last_name' => 'Beta', 'first_name' => 'Club', 'status' => 'EXPIRE']);
 
-        $this->actingAs($admin)->getJson('/api/club-members')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.clubName', $firstClub->name);
-        $this->getJson('/api/club-members?clubId='.$secondClub->id)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.fullName', 'Club Beta');
+        $all = $this->actingAs($admin)->getJson('/api/club-members')->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.0.clubName', $firstClub->name)
+            ->assertJsonPath('pagination.total', 2)->assertJsonPath('summary.total', 2);
+        $this->assertTrue($all->json('success'));
+        $this->getJson('/api/club-members?clubId='.$firstClub->id)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.clubId', (string) $firstClub->id)->assertJsonPath('summary.total', 1);
+        $this->getJson('/api/club-members?clubId='.$secondClub->id)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.fullName', 'Club Beta')->assertJsonPath('summary.total', 1);
+        $this->getJson('/api/club-members?status=ACTIF')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.clubId', (string) $firstClub->id);
+        $this->getJson('/api/club-members?membershipId='.$secondPlan->id)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.clubId', (string) $secondClub->id);
         $this->getJson('/api/club-members?search=Beta&status=EXPIRE&membershipId='.$secondPlan->id)
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.clubId', (string) $secondClub->id);
 
@@ -145,9 +172,9 @@ class ClubMemberManagementTest extends TestCase
         $id = $created->json('data.id');
         $this->assertDatabaseHas('club_members', [
             'id' => $id, 'membership_id' => $firstPlan->id,
-            'membership_price_snapshot' => 100, 'membership_duration_months_snapshot' => 3,
+            'membership_price_snapshot' => 100, 'membership_duration_months_snapshot' => 24,
         ]);
-        $this->assertSame(3, $created->json('data.membershipDurationMonths'));
+        $this->assertSame(24, $created->json('data.membershipDurationMonths'));
         $this->assertEquals(100, $created->json('data.membershipPrice'));
         $firstPlan->update(['price' => 999]);
         $this->getJson("/api/club-members/{$id}")->assertOk()->assertJsonPath('data.membershipPrice', 100);
@@ -163,11 +190,74 @@ class ClubMemberManagementTest extends TestCase
         $this->getJson("/api/club-members/{$id}")->assertOk()->assertJsonPath('data.clubId', (string) $secondClub->id);
     }
 
+    public function test_creation_trace_is_set_by_server_and_kept_after_updates_with_club_scope(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'name' => 'Admin Créateur']);
+        [$managerA, $clubA] = $this->manager();
+        [$managerB] = $this->manager();
+        $plan = Membership::create(['club_id' => $clubA->id, 'title' => 'Formule A', 'price' => 100, 'duration_months' => 12, 'status' => 'ACTIVE']);
+
+        $created = $this->actingAs($admin)->postJson('/api/club-members', [
+            'clubId' => $clubA->id, 'lastName' => 'Traçable', 'firstName' => 'Adhérent', 'gender' => 'MALE',
+            'phone' => '0612345678', 'status' => 'ACTIF', 'membershipId' => $plan->id,
+            'created_by' => $managerB->id, 'creation_source' => 'MANAGER',
+        ])->assertCreated()->assertJsonPath('data.creationSource', 'ADMIN')->assertJsonPath('data.createdBy', 'Admin Créateur');
+        $id = $created->json('data.id');
+        $createdAt = $created->json('data.createdAt');
+        $this->assertDatabaseHas('club_members', ['id' => $id, 'club_id' => $clubA->id, 'created_by' => $admin->id, 'creation_source' => 'ADMIN']);
+
+        $this->actingAs($managerA)->getJson('/api/club-members')->assertOk()->assertJsonPath('data.0.id', $id);
+        $this->assertSame('ADMIN', $created->json('data.creationSource'));
+        $this->actingAs($managerB)->getJson('/api/club-members')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($managerA)->getJson("/api/club-members/{$id}")->assertOk()
+            ->assertJsonPath('data.creationSource', 'ADMIN')->assertJsonPath('data.createdBy', 'Admin Créateur')
+            ->assertJsonPath('data.createdAt', $createdAt);
+        $this->putJson("/api/club-members/{$id}", [
+            'lastName' => 'Traçable', 'firstName' => 'Modifié', 'gender' => 'MALE', 'phone' => '0612345678', 'status' => 'ACTIF',
+            'created_by' => $managerB->id, 'creation_source' => 'MANAGER',
+        ])->assertOk()->assertJsonPath('data.createdById', (string) $admin->id)->assertJsonPath('data.creationSource', 'ADMIN');
+
+        $managerMember = $this->postJson('/api/club-members', [
+            'lastName' => 'Local', 'firstName' => 'Membre', 'gender' => 'FEMALE', 'phone' => '0698765432', 'status' => 'ACTIF',
+        ])->assertCreated()->assertJsonPath('data.creationSource', 'MANAGER')->assertJsonPath('data.createdById', (string) $managerA->id);
+        $this->assertSame('MANAGER', $managerMember->json('data.creationSource'));
+    }
+
+    public function test_member_deletion_is_club_scoped_soft_and_preserves_subscription_history(): void
+    {
+        [$managerA, $clubA] = $this->manager();
+        [$managerB, $clubB] = $this->manager();
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $memberA = ClubMember::create([
+            'club_id' => $clubA->id, 'created_by' => $managerA->id, 'creation_source' => 'MANAGER',
+            'last_name' => 'À conserver', 'first_name' => 'Abonné', 'status' => 'ACTIF',
+        ]);
+        $subscription = ClubSubscription::create([
+            'club_member_id' => $memberA->id, 'club_id' => $clubA->id, 'periodicity' => 'YEARLY',
+            'total_price' => 1200, 'start_date' => today(), 'end_date' => today()->addYear(), 'schedule_version' => 1,
+        ]);
+
+        $this->actingAs($managerB)->deleteJson('/api/club-members/'.$memberA->id)->assertNotFound();
+        $this->assertDatabaseHas('club_members', ['id' => $memberA->id, 'deleted_at' => null]);
+
+        $this->actingAs($managerA)->deleteJson('/api/club-members/'.$memberA->id)->assertOk();
+        $this->assertSoftDeleted('club_members', ['id' => $memberA->id]);
+        $this->assertDatabaseHas('club_subscriptions', ['id' => $subscription->id, 'club_member_id' => $memberA->id]);
+        $retainedMember = $subscription->fresh()->member;
+        $this->assertSame('Abonné À conserver', trim($retainedMember->first_name.' '.$retainedMember->last_name));
+        $this->getJson('/api/club-members')->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('summary.total', 0);
+
+        $memberB = ClubMember::create(['club_id' => $clubB->id, 'last_name' => 'Admin', 'first_name' => 'Cible', 'status' => 'ACTIF']);
+        $this->actingAs($admin)->deleteJson('/api/club-members/'.$memberB->id)->assertOk();
+        $this->assertSoftDeleted('club_members', ['id' => $memberB->id]);
+    }
+
     public function test_admin_must_choose_an_active_catalog_formula_when_adding_a_member(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         [, $club] = $this->manager();
-        $active = Membership::create(['club_id' => $club->id, 'title' => 'Formule active', 'price' => 350, 'duration_months' => 6, 'status' => 'ACTIVE']);
+        $active = Membership::create(['club_id' => $club->id, 'title' => 'Formule active', 'price' => 350, 'duration_months' => 24, 'status' => 'ACTIVE']);
+        $legacy = Membership::create(['club_id' => $club->id, 'title' => 'Ancienne formule', 'price' => 175, 'duration_months' => 6, 'status' => 'ACTIVE']);
         $inactive = Membership::create(['club_id' => $club->id, 'title' => 'Formule désactivée', 'price' => 200, 'duration_months' => 12, 'status' => 'SUSPENDED']);
         $payload = ['clubId' => $club->id, 'lastName' => 'Test', 'firstName' => 'Membre', 'gender' => 'FEMALE', 'phone' => '0612345678', 'status' => 'ACTIF'];
 
@@ -176,9 +266,11 @@ class ClubMemberManagementTest extends TestCase
         $this->postJson('/api/club-members', [...$payload, 'membershipId' => $inactive->id])
             ->assertUnprocessable()->assertJsonValidationErrors('membershipId');
         $this->postJson('/api/club-members', [...$payload, 'membershipId' => $active->id])
-            ->assertCreated()->assertJsonPath('data.membershipDurationMonths', 6)->assertJsonPath('data.membershipPrice', 350);
+            ->assertCreated()->assertJsonPath('data.membershipDurationMonths', 24)->assertJsonPath('data.membershipPrice', 350);
+        $this->postJson('/api/club-members', [...$payload, 'membershipId' => $legacy->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('membershipId');
         $this->getJson('/api/club-members')->assertOk()->assertJsonCount(1, 'membershipTypes')
-            ->assertJsonPath('membershipTypes.0.durationMonths', 6);
+            ->assertJsonPath('membershipTypes.0.durationMonths', 24);
     }
 
     public function test_identity_and_emergency_contact_fields_are_validated_and_kept_on_partial_updates(): void

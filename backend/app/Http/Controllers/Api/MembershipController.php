@@ -28,16 +28,14 @@ class MembershipController extends Controller
 
     public function show(Membership $membership): JsonResponse
     {
-        abort_unless($membership->status === 'ACTIVE', 404);
+        abort_unless($membership->status === 'ACTIVE' && Membership::isValidDuration((int) $membership->duration_months), 404);
         return $this->successResponse($membership->load('club')->toMembershipDto());
     }
 
     public function searchAll(Request $request): JsonResponse
     {
         $query = Membership::with('club')->where('status', 'ACTIVE');
-        if ($request->boolean('formulasOnly')) {
-            $query->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX]);
-        }
+        $query->whereIn('duration_months', Membership::ALLOWED_DURATIONS);
 
         if ($request->filled('title')) {
             $title = $request->input('title');
@@ -162,7 +160,7 @@ class MembershipController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'durationMonths' => ['required', 'integer', 'min:'.Membership::DURATION_MIN, 'max:'.Membership::DURATION_MAX, Rule::unique('memberships', 'duration_months')->where('club_id', $clubId)],
+            'durationMonths' => ['required', 'integer', Rule::in(Membership::ALLOWED_DURATIONS), Rule::unique('memberships', 'duration_months')->where('club_id', $clubId)],
             'benefits' => 'nullable|array',
             'benefits_en' => 'nullable|array',
         ]);
@@ -200,7 +198,7 @@ class MembershipController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'sometimes|nullable|string',
             'price' => 'sometimes|required|numeric|min:0',
-            'durationMonths' => ['sometimes', 'required', 'integer', 'min:'.Membership::DURATION_MIN, 'max:'.Membership::DURATION_MAX, Rule::unique('memberships', 'duration_months')->where('club_id', $membership->club_id)->ignore($membership->id)],
+            'durationMonths' => ['sometimes', 'required', 'integer', Rule::in(Membership::ALLOWED_DURATIONS), Rule::unique('memberships', 'duration_months')->where('club_id', $membership->club_id)->ignore($membership->id)],
             'status' => ['sometimes', 'required', 'in:ACTIVE,SUSPENDED'],
             'benefits' => 'nullable|array',
             'benefits_en' => 'sometimes|nullable|array',

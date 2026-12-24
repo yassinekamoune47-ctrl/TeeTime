@@ -7,6 +7,7 @@ import { WorkspacePageHeader } from '@/components/shared/WorkspacePageHeader';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useManagerDashboard } from '../hooks/useManagerDashboard';
+import { useManagerShopSummary } from '@/features/shop/hooks/useShop';
 
 const ManagerCharts = lazy(() => import('./ManagerCharts'));
 
@@ -31,6 +32,7 @@ function ManagerDashboardSkeleton() {
 export default function ManagerDashboard() {
   const { t } = useTranslation('app');
   const { data, isLoading, isError, refetch } = useManagerDashboard();
+  const { data: shop } = useManagerShopSummary();
 
   if (isLoading) return <ManagerDashboardSkeleton />;
   if (isError || !data) {
@@ -81,9 +83,6 @@ export default function ManagerDashboard() {
                 <p className="text-sm text-muted-foreground">{club.city || 'Maroc'} · accès limité à ce club</p>
               </div>
             </div>
-            <div className="rounded-lg bg-secondary/10 px-3 py-2 text-xs text-muted-foreground">
-              <span className="font-medium text-brand-green">Isolation active :</span> vos données, adhérents, paiements et tournois sont filtrés côté API.
-            </div>
           </div>
         </Card>
       )}
@@ -98,6 +97,11 @@ export default function ManagerDashboard() {
         <KpiCard premium label="Paiements en attente" value={`${formatNumber(k.pendingPayments)} · ${formatNumber(k.pendingPaymentTotal)} MAD`} icon={Banknote} />
         <KpiCard premium label="Tournois du club" value={formatNumber(k.tournaments)} icon={Trophy} />
         <KpiCard premium label={t('dashboard.manager.kpis.todayRevenue')} value={`${formatNumber(k.todayRevenue)} MAD`} icon={Banknote} />
+        <KpiCard premium label="Commandes boutique en attente" value={formatNumber(shop?.pendingOrders ?? 0)} icon={ShoppingBag} />
+        <KpiCard premium label="Commandes confirmées" value={formatNumber(shop?.confirmedOrders ?? 0)} icon={ShoppingBag} />
+        <KpiCard premium label="Commandes livrées" value={formatNumber(shop?.deliveredOrders ?? 0)} icon={ShoppingBag} />
+        <KpiCard premium label="Produits actifs · ruptures" value={`${formatNumber(shop?.activeProducts ?? 0)} · ${formatNumber(shop?.outOfStockProducts ?? 0)}`} icon={ShoppingBag} />
+        <KpiCard premium label="Montant confirmé / livré · non encaissé" value={`${formatNumber(shop?.confirmedAmount ?? 0)} MAD`} icon={Banknote} />
       </div>
 
       <section aria-labelledby="manager-club-management-title" className="space-y-4">
@@ -110,7 +114,7 @@ export default function ManagerDashboard() {
           <ManagerModuleCard title="Gestion des abonnements" description="Suivre les contrats individuels et leurs statuts." to="/manager/club-subscriptions" icon={Crown} />
           <ManagerModuleCard title="Catalogue des abonnements" description="Gérer les formules et tarifs du club." to="/manager/membership-catalog" icon={CircleDollarSign} />
           <ManagerModuleCard title="Paiements" description="Consulter les règlements et échéances." to="/manager/payments" icon={Banknote} />
-          <ManagerModuleCard title="Boutique" description="La gestion de la boutique est réservée aux rôles autorisés." icon={ShoppingBag} />
+          <ManagerModuleCard title="Boutique" description="Gérer les produits, les prix et les stocks de votre club." to="/manager/shop" icon={ShoppingBag} />
         </div>
       </section>
 

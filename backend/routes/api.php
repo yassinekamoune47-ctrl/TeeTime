@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\HoleScoreController;
 use App\Http\Controllers\Api\LeCercleController;
 use App\Http\Controllers\Api\LiveLeaderboardController;
 use App\Http\Controllers\Api\MembershipController;
+use App\Http\Controllers\Api\MfaController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordRecoveryController;
 use App\Http\Controllers\Api\ProductController;
@@ -44,6 +45,8 @@ use Illuminate\Support\Facades\Route;
 
 // ─── Authentication ───
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:apex-login');
+Route::post('/auth/google/profile', [\App\Http\Controllers\Api\GoogleAuthController::class, 'finalizeProfile'])->middleware('throttle:5,1');
+Route::post('/mfa/verify', [MfaController::class, 'verifyLogin'])->middleware('throttle:5,1');
 Route::post('/auth/sign-up', [AuthController::class, 'signup'])->middleware('throttle:apex-signup');
 Route::prefix('auth/password')->controller(PasswordRecoveryController::class)->group(function () {
     Route::post('/request', 'requestCode')->middleware('throttle:apex-password-request');
@@ -167,8 +170,10 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
         Route::put('/{id}/groups', [CompetitionController::class, 'groups'])->whereNumber('id');
         Route::put('/{id}/results', [CompetitionController::class, 'results'])->whereNumber('id');
     });
-    Route::post('/mfa/activate', [AuthController::class, 'activateMfa']);
-    Route::post('/mfa/verify', [AuthController::class, 'mfaVerification'])->name('scorekeeper.mfa.verify');
+    Route::post('/mfa/setup', [MfaController::class, 'setup'])->middleware('throttle:5,1');
+    Route::get('/mfa/setup', [MfaController::class, 'pendingSetup'])->middleware('throttle:10,1');
+    Route::post('/mfa/confirm', [MfaController::class, 'confirm'])->middleware('throttle:5,1');
+    Route::post('/mfa/disable', [MfaController::class, 'disable'])->middleware('throttle:5,1');
 
     // ─── Clubs management ───
     // Specific paths must be registered before the {club} wildcard.
@@ -220,7 +225,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::delete('/reservations/{id}', [ReservationController::class, 'cancel'])->whereNumber('id');
 
     // ─── Memberships & requests ───
-    Route::apiResource('club-members', ClubMemberController::class)->only(['index', 'store', 'show', 'update']);
+    Route::apiResource('club-members', ClubMemberController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::get('/club-members/{clubMember}/cin/{side}', [ClubMemberController::class, 'showCin'])->whereNumber('clubMember')->whereIn('side', ['front', 'back']);
     Route::post('/club-members/{clubMember}/cin/{side}', [ClubMemberController::class, 'uploadCin'])->whereNumber('clubMember')->whereIn('side', ['front', 'back']);
     Route::delete('/club-members/{clubMember}/cin/{side}', [ClubMemberController::class, 'deleteCin'])->whereNumber('clubMember')->whereIn('side', ['front', 'back']);
@@ -230,6 +235,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::post('/club-subscriptions', [ClubSubscriptionController::class, 'store']);
     Route::get('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'show'])->whereNumber('clubSubscription');
     Route::put('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'update'])->whereNumber('clubSubscription');
+    Route::delete('/club-subscriptions/{clubSubscription}', [ClubSubscriptionController::class, 'destroy'])->whereNumber('clubSubscription');
     Route::get('/club-payments', [ClubSubscriptionPaymentController::class, 'index']);
     Route::get('/club-payments/options', [ClubSubscriptionPaymentController::class, 'options']);
     Route::post('/club-payments', [ClubSubscriptionPaymentController::class, 'store']);
@@ -301,6 +307,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class, \App\Http\Middle
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);
 
     Route::get('/product-orders/mine', [ProductOrderController::class, 'mine']);
+    Route::get('/product-orders/manager-summary', [ProductOrderController::class, 'managerSummary']);
     Route::get('/product-orders', [ProductOrderController::class, 'index']);
     Route::post('/product-orders', [ProductOrderController::class, 'store']);
     Route::post('/product-orders/pay', [ProductOrderController::class, 'pay']);

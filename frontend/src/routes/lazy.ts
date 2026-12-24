@@ -31,6 +31,12 @@ const lazyLogin = () =>
 const lazyMfaVerification = () =>
     import('@/features/auth/pages/MfaVerificationPage').then((m) => ({ Component: m.default }));
 
+const lazyAuthCallback = () =>
+  import('@/features/auth/pages/AuthCallbackPage').then((m) => ({ Component: m.default }));
+
+const lazyGoogleProfile = () =>
+  import('@/features/auth/pages/GoogleProfilePage').then((m) => ({ Component: m.default }));
+
 const lazyRegister = () =>
   import('@/features/auth/pages/RegisterPage').then((m) => ({ Component: m.default }));
 
@@ -39,6 +45,9 @@ const lazyShop = () =>
 
 const lazyShopDetail = () =>
   import('@/features/shop/pages/ProductDetailPage').then((m) => ({ Component: m.default }));
+
+const lazyCart = () => import('@/features/shop/pages/CartPage').then((m) => ({ Component: m.default }));
+const lazyCheckout = () => import('@/features/shop/pages/CheckoutPage').then((m) => ({ Component: m.default }));
 
 const lazyOrderPayment = () =>
   import('@/features/shop/pages/PaymentPage').then((m) => ({ Component: m.default }));
@@ -98,6 +107,9 @@ const lazyClubsManagement = () =>
 const lazyShopManagement = () =>
   import('@/features/admin/pages/ShopManagementPage').then((m) => ({ Component: m.default }));
 
+const lazyManagerShop = () =>
+  import('@/features/admin/pages/ShopManagementPage').then((m) => ({ Component: m.default }));
+
 const lazyMembershipsManagement = () =>
   import('@/features/admin/pages/MembershipsManagementPage').then((m) => ({ Component: m.default }));
 
@@ -112,8 +124,12 @@ export const campus = { lazy: lazyPlaceholder };
 export const campusDetail = { lazy: lazyPlaceholder };
 export const shop = { lazy: lazyShop };
 export const shopDetail = { lazy: lazyShopDetail };
+export const cart = { lazy: lazyCart };
+export const checkout = { lazy: lazyCheckout };
 export const login = { lazy: lazyLogin };
 export const mfaVerification = { lazy: lazyMfaVerification };
+export const authCallback = { lazy: lazyAuthCallback };
+export const googleProfile = { lazy: lazyGoogleProfile };
 export const register = { lazy: lazyRegister };
 const lazyPasswordRecovery = () =>
   import('@/features/auth/pages/PasswordRecoveryPage').then(m => ({ Component: m.default }));
@@ -149,6 +165,7 @@ export const users = { lazy: lazyUsers };
 export const responsibles = { lazy: lazyResponsibles };
 export const clubsManagement = { lazy: lazyClubsManagement };
 export const shopManagement = { lazy: lazyShopManagement };
+export const managerShop = { lazy: lazyManagerShop };
 export const membershipsManagement = { lazy: lazyMembershipsManagement };
 
 // ─── Errors ───

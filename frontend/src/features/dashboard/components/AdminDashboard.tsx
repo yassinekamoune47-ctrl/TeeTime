@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { Activity, Banknote, Building2, CalendarCheck, Crown, Trophy, Users, UserPlus } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, Bar } from 'recharts';
 import KpiCard from '@/components/shared/KpiCard';
@@ -13,7 +12,6 @@ const month = (value: string) => {
 };
 
 export default function AdminDashboard() {
-  const { t } = useTranslation('app');
   const { data, isLoading, isError, refetch } = useAdminDashboard();
 
   if (isLoading) return <div className="space-y-6" aria-busy="true" aria-label="Chargement du tableau de bord"><div className="h-36 animate-pulse rounded-2xl bg-muted"/><div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-36 animate-pulse rounded-2xl bg-muted" />)}</div><div className="h-72 animate-pulse rounded-2xl bg-muted"/></div>;

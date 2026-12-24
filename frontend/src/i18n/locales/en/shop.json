@@ -71,6 +71,9 @@
     "paymentDueHint": "Complete the payment to confirm your purchase ({{count}} order(s) to settle).",
     "status": {
       "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled",
       "ACCEPTED": "Accepted",
       "REJECTED": "Rejected"
     }
@@ -123,6 +126,7 @@
     },
     "addProduct": "Add a product",
     "productsEmpty": "No products yet. Add your first item.",
+    "retry": "Try again",
     "ordersEmpty": "No orders for this filter.",
     "filterAll": "All",
     "statusFilter": "Filter by status",

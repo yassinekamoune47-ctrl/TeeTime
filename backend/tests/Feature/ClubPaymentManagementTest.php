@@ -22,7 +22,7 @@ class ClubPaymentManagementTest extends TestCase
         $manager = User::factory()->create(['role' => User::ROLE_MANAGER]);
         $club = Club::create(['name' => 'Club '.$manager->id, 'city' => 'Rabat', 'address' => 'Rabat', 'owner_id' => $manager->id, 'status' => 'ACTIVE']);
         $member = ClubMember::create(['club_id' => $club->id, 'last_name' => $lastName, 'first_name' => 'Test', 'status' => 'ACTIF']);
-        $membership = Membership::create(['club_id' => $club->id, 'title' => 'Formule '.$club->id, 'duration_months' => 3, 'price' => $price, 'status' => 'ACTIVE']);
+        $membership = Membership::create(['club_id' => $club->id, 'title' => 'Formule '.$club->id, 'duration_months' => 12, 'price' => $price, 'status' => 'ACTIVE']);
         $subscription = $this->actingAs($manager)->postJson('/api/club-subscriptions', [
             'clubMemberId' => $member->id,
             'membershipId' => $membership->id,

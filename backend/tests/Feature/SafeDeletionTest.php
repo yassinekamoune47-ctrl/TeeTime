@@ -21,9 +21,10 @@ class SafeDeletionTest extends TestCase
     {
         $this->assertSame(':memory:', config('database.connections.sqlite.database'));
         $admin = User::factory()->create(['role' => 'ADMIN', 'status' => 'ACTIVE']);
+        $manager = User::factory()->create(['role' => User::ROLE_MANAGER, 'status' => 'ACTIVE']);
         $player = User::factory()->create(['role' => 'PLAYER', 'status' => 'ACTIVE']);
         $disposable = User::factory()->create(['role' => 'PLAYER', 'status' => 'ACTIVE']);
-        $club = Club::create(['name' => 'Linked club', 'city' => 'Rabat', 'address' => 'Test']);
+        $club = Club::create(['name' => 'Linked club', 'city' => 'Rabat', 'address' => 'Test', 'owner_id' => $manager->id]);
         $course = GolfCourse::create(['name' => 'Linked course', 'club_id' => $club->id, 'location' => 'Rabat', 'number_of_holes' => 18]);
         $product = Product::create(['name' => 'Ordered product', 'price' => 100]);
         $unrelated = Product::create(['name' => 'Unrelated product', 'price' => 101]);
@@ -48,14 +49,16 @@ class SafeDeletionTest extends TestCase
         $this->putJson("/api/products/{$product->id}/variants", ['variants' => []])->assertConflict();
         $this->deleteJson("/api/courses/delete/{$course->id}")->assertConflict();
         $this->deleteJson("/api/clubs/{$club->id}")->assertConflict();
-        $this->deleteJson("/api/memberships/{$offer->id}")->assertConflict();
+        $this->actingAs($manager)->deleteJson("/api/memberships/{$offer->id}")->assertConflict();
+        $this->actingAs($admin);
         $this->deleteJson("/api/users/{$player->id}")->assertConflict();
         $this->deleteJson("/api/users/{$admin->id}")->assertConflict();
 
         $this->deleteJson("/api/reservations/{$reservation->id}")->assertOk();
         $this->deleteJson("/api/products/{$empty->id}")->assertOk();
         $this->deleteJson("/api/users/{$disposable->id}")->assertOk();
-        $this->deleteJson("/api/memberships/{$freeOffer->id}")->assertOk();
+        $this->actingAs($manager)->deleteJson("/api/memberships/{$freeOffer->id}")->assertOk();
+        $this->actingAs($admin);
         $this->deleteJson("/api/courses/delete/{$emptyCourse->id}")->assertOk();
         $this->deleteJson("/api/clubs/{$emptyClub->id}")->assertOk();
 

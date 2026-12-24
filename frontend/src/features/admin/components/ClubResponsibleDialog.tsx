@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -12,26 +12,19 @@ import { clubApi } from '@/api/endpoints/club.api';
 import type { Club } from '@/features/clubs/types';
 
 type ResponsibleForm = { firstName: string; lastName: string; email: string; phone: string; temporaryPassword: string };
-const blank: ResponsibleForm = { firstName: '', lastName: '', email: '', phone: '', temporaryPassword: '' };
 
 export default function ClubResponsibleDialog({ club, open, onOpenChange }: { club: Club | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const desktop = useMediaQuery('(min-width: 768px)');
   const queryClient = useQueryClient();
   const assigned = Boolean(club?.ownerId);
-  const [form, setForm] = useState<ResponsibleForm>(blank);
+  const [form, setForm] = useState<ResponsibleForm>(() => ({
+    firstName: club?.ownerName?.split(' ')[0] ?? '',
+    lastName: club?.ownerName?.split(' ').slice(1).join(' ') ?? '',
+    email: club?.ownerEmail ?? '',
+    phone: club?.ownerPhone ?? '',
+    temporaryPassword: '',
+  }));
   const [newPassword, setNewPassword] = useState('');
-
-  useEffect(() => {
-    if (!open) return;
-    setForm({
-      firstName: club?.ownerName?.split(' ')[0] ?? '',
-      lastName: club?.ownerName?.split(' ').slice(1).join(' ') ?? '',
-      email: club?.ownerEmail ?? '',
-      phone: club?.ownerPhone ?? '',
-      temporaryPassword: '',
-    });
-    setNewPassword('');
-  }, [club, open]);
 
   const refresh = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: ['searchClubs'] }),

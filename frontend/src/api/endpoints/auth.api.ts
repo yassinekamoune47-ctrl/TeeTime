@@ -39,9 +39,21 @@ export const authApi = {
         api.post('/auth/logout'),
 
     activateMfa: () =>
-        api.post<ApiResponse<string>>('/mfa/activate'),
+        api.post<ApiResponse<{ secret: string; otpauthUrl: string }>>('/mfa/setup'),
+
+    pendingMfa: () =>
+        api.get<ApiResponse<{ secret: string; otpauthUrl: string }>>('/mfa/setup'),
+
+    confirmMfa: (code: string) =>
+        api.post<ApiResponse<AuthUserDTO>>('/mfa/confirm', { code }),
+
+    disableMfa: (code: string) =>
+        api.post<ApiResponse<AuthUserDTO>>('/mfa/disable', { code }),
 
     mfaVerification: (code: mfaRequest) => {
         return api.post<ApiResponse<AuthUserDTO>>('/mfa/verify', code);
     },
+
+    finalizeGoogleProfile: (data: Omit<SignUpDTO, 'email' | 'password' | 'leCercle'>) =>
+        api.post<ApiResponse<AuthUserDTO>>('/auth/google/profile', data),
 };

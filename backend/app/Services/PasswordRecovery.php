@@ -10,7 +10,7 @@ use Illuminate\Support\Timebox;
 
 class PasswordRecovery
 {
-    public const MINUTES = 10;
+    public const MINUTES = 5;
 
     private const MAX_ATTEMPTS = 5;
 
@@ -22,7 +22,11 @@ class PasswordRecovery
                 return null;
             }
 
-            $code = sprintf('%06d', random_int(0, 999999));
+            $previous = $this->tokens()->where('email', $user->email)->first();
+            do {
+                $code = sprintf('%06d', random_int(0, 999999));
+            } while ($previous && ! (bool) $previous->verified
+                && Hash::check($this->protectCode($user, $code), $previous->token));
             $this->tokens()->updateOrInsert(['email' => $user->email], [
                 'token' => Hash::make($this->protectCode($user, $code)),
                 'attempts' => 0,
@@ -82,6 +86,11 @@ class PasswordRecovery
 
             return $user->id;
         });
+    }
+
+    public function invalidate(string $email): void
+    {
+        $this->tokens()->where('email', $email)->delete();
     }
 
     private function lockUser(string $email): ?User

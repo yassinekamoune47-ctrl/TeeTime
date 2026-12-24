@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store';
-import { publicNavigation } from '@/routes/navigation';
+import { navigationForRole, publicNavigation } from '@/routes/navigation';
 import { canAccessPage } from '@/routes/page-access';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useLogout } from '@/features/auth/hooks/useLogout';
+import ManagerClubMenu from './ManagerClubMenu';
 
 export default function Header() {
   const { t } = useTranslation(['landing', 'app']);
@@ -18,7 +19,8 @@ export default function Header() {
 
   useAuth();
   const role = useAuthStore(state => state.user?.role);
-  const navItems = publicNavigation;
+  const isManager = isAuthenticated && role === 'MANAGER';
+  const navItems = role === 'ADMIN' ? navigationForRole(role) : publicNavigation;
 
   const scrollHomeToTop = () => {
     if (pathname !== '/') return;
@@ -59,22 +61,22 @@ export default function Header() {
 
         {/* Desktop nav links */}
         <ul className="hidden items-center gap-4 lg:flex xl:gap-8">
+          {role !== 'ADMIN' && <li><NavLink to="/" onClick={scrollHomeToTop} className={({ isActive }) => `relative inline-block py-2 text-[13px] font-semibold tracking-wide transition-colors ${isActive && pathname === '/' ? 'text-brand-ink' : 'text-brand-green hover:text-brand-ink'}`}>Accueil</NavLink></li>}
           {navItems.map((item) => (
             <li key={item.key}>
               {item.children ? <div className="group relative">
-                <button type="button" aria-haspopup="true" aria-expanded={openDropdown === item.key} onClick={() => setOpenDropdown(openDropdown === item.key ? null : item.key)} onBlur={event => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) setOpenDropdown(null); }} className={`inline-flex items-center gap-1 py-2 text-[13px] font-semibold tracking-wide transition-colors hover:text-[#101C2C] focus-visible:outline-2 focus-visible:outline-[#101C2C] ${item.children.some(child => pathname === child.to || pathname.startsWith(`${child.to}/`)) || (item.key === 'nav.administration' && pathname === '/admin/dashboard') ? 'text-[#101C2C]' : 'text-[#006B50]'}`}>
+                <button type="button" aria-haspopup="true" aria-expanded={openDropdown === item.key} onClick={() => setOpenDropdown(openDropdown === item.key ? null : item.key)} onBlur={event => { if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) setOpenDropdown(null); }} className={`inline-flex items-center gap-1 py-2 text-[13px] font-semibold tracking-wide transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-ring ${item.children.some(child => pathname === child.to || pathname.startsWith(`${child.to}/`)) ? 'text-brand-ink' : 'text-brand-green'}`}>
                   {t(item.key, { ns: 'app' })}<ChevronDown size={14} className={`transition-transform motion-reduce:transition-none ${openDropdown === item.key ? 'rotate-180' : ''}`}/>
                 </button>
                 <div className={`absolute right-0 top-full z-50 mt-2 min-w-60 rounded-xl border border-[#101C2C]/10 bg-white p-2 shadow-overlay transition duration-150 motion-reduce:transition-none ${openDropdown === item.key ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-1 opacity-0 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100'}`}>
-                  {item.key === 'nav.administration' && <NavLink to={item.to} onClick={() => setOpenDropdown(null)} className="mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#006B50] hover:bg-[#008F6B]/8">{t('nav.dashboard', { ns: 'app' })}</NavLink>}
-                  {item.children.filter(child => !child.page || canAccessPage(child.page, role)).map(child => <NavLink key={child.to} to={child.to} onClick={() => setOpenDropdown(null)} className={({ isActive }) => `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-[#008F6B]/8 ${isActive ? 'bg-[#008F6B]/10 text-[#006B50]' : 'text-[#006B50]'}`}><child.icon size={16}/>{t(child.key, { ns: 'app' })}</NavLink>)}
+                  {item.children.filter(child => !child.page || canAccessPage(child.page, role)).map(child => <NavLink key={child.to} to={child.to} onClick={() => setOpenDropdown(null)} className={({ isActive }) => `flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-primary/10 hover:text-brand-ink ${isActive ? 'bg-primary/10 text-brand-ink' : 'text-brand-green'}`}><child.icon size={16}/>{t(child.key, { ns: 'app' })}</NavLink>)}
                 </div>
               </div> :
               <NavLink
                 to={item.to}
                 className={({ isActive }) =>
                   `relative inline-block py-2 text-[13px] font-semibold tracking-wide transition-colors duration-300 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-gold-highlight after:transition-transform after:duration-300 motion-reduce:transition-none motion-reduce:after:transition-none ${
-                    isActive ? 'text-[#101C2C] after:scale-x-100' : 'text-[#006B50] after:scale-x-0 hover:text-[#101C2C] hover:after:scale-x-100'
+                    isActive ? 'text-brand-ink after:scale-x-100' : 'text-brand-green after:scale-x-0 hover:text-brand-ink hover:after:scale-x-100'
                   }`
                 }
               >
@@ -82,6 +84,7 @@ export default function Header() {
               </NavLink>}
             </li>
           ))}
+          {isManager && <li><ManagerClubMenu /></li>}
         </ul>
 
 
@@ -156,13 +159,13 @@ export default function Header() {
         </div>
 
         <ul className="flex flex-col gap-6 px-6 py-8">
+          {role !== 'ADMIN' && <li><NavLink to="/" onClick={() => { scrollHomeToTop(); setMenuOpen(false); }} className={({ isActive }) => `block rounded-lg px-3 py-2 text-base font-semibold transition-colors ${isActive && pathname === '/' ? 'text-brand-ink' : 'text-brand-green hover:bg-primary/10 hover:text-brand-ink'}`}>Accueil</NavLink></li>}
           {navItems.map((item) => (
             <li key={item.key}>
               {item.children ? <details className="group rounded-lg" open={openDropdown === item.key} onToggle={event => setOpenDropdown(event.currentTarget.open ? item.key : null)}>
-                <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-base font-semibold text-[#006B50] hover:bg-[#008F6B]/8 focus-visible:outline-2 focus-visible:outline-[#101C2C]">{t(item.key, { ns: 'app' })}<ChevronDown size={16}/></summary>
+                <summary className={`flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-base font-semibold transition-colors hover:bg-primary/10 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-ring ${item.children.some(child => pathname === child.to || pathname.startsWith(`${child.to}/`)) ? 'text-brand-ink' : 'text-brand-green'}`}>{t(item.key, { ns: 'app' })}<ChevronDown size={16}/></summary>
                 <div className="ml-3 mt-2 flex flex-col gap-1 border-l border-[#101C2C]/10 pl-3">
-                  {item.key === 'nav.administration' && <NavLink to={item.to} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2 text-sm font-semibold text-[#006B50]">{t('nav.dashboard', { ns: 'app' })}</NavLink>}
-                  {item.children.filter(child => !child.page || canAccessPage(child.page, role)).map(child => <NavLink key={child.to} to={child.to} onClick={() => setMenuOpen(false)} className={({ isActive }) => `flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-[#008F6B]/10 text-[#006B50]' : 'text-[#006B50] hover:bg-[#008F6B]/8'}`}><child.icon size={16}/>{t(child.key, { ns: 'app' })}</NavLink>)}
+                  {item.children.filter(child => !child.page || canAccessPage(child.page, role)).map(child => <NavLink key={child.to} to={child.to} onClick={() => setMenuOpen(false)} className={({ isActive }) => `flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm transition-colors ${isActive ? 'bg-primary/10 font-semibold text-brand-ink' : 'text-brand-green hover:bg-primary/10 hover:text-brand-ink'}`}><child.icon size={16}/>{t(child.key, { ns: 'app' })}</NavLink>)}
                 </div>
               </details> :
               <NavLink
@@ -170,14 +173,15 @@ export default function Header() {
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   isActive
-                    ? "block rounded-lg border-l-2 border-[#101C2C] bg-[#008F6B]/10 px-3 py-2 text-base font-semibold tracking-wide text-[#101C2C]"
-                    : "block rounded-lg border-l-2 border-transparent px-3 py-2 text-base font-semibold tracking-wide text-[#006B50] transition-colors duration-300 hover:bg-[#008F6B]/8 hover:text-[#101C2C] motion-reduce:transition-none"
+                    ? "block rounded-lg border-l-2 border-primary bg-primary/10 px-3 py-2 text-base font-semibold tracking-wide text-brand-ink"
+                    : "block rounded-lg border-l-2 border-transparent px-3 py-2 text-base font-semibold tracking-wide text-brand-green transition-colors duration-300 hover:bg-primary/10 hover:text-brand-ink motion-reduce:transition-none"
                 }
               >
                 {t(item.key, { ns: 'app' })}
               </NavLink>}
             </li>
           ))}
+          {isManager && <li><ManagerClubMenu mobile onNavigate={() => setMenuOpen(false)} /></li>}
         </ul>
 
         <div className="mt-auto flex flex-col gap-3 border-t border-[#101C2C]/10 px-6 py-6">

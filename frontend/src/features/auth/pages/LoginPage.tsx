@@ -1,10 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import LoginForm from '../components/LoginForm';
+import { getEnv } from '@/hooks/getEnv';
 
 export default function LoginPage() {
   const { t } = useTranslation('auth');
   const [searchParams] = useSearchParams();
+  const apiBase = getEnv().dev.server?.replace(/\/$/, '') ?? '';
+  const googleUrl = `${apiBase}/auth/google`;
+  const googleReason = searchParams.get('google');
 
   return (
     <div className="relative min-h-[calc(100svh-5rem)] overflow-hidden bg-background">
@@ -31,6 +35,18 @@ export default function LoginPage() {
                 {t('session.expired')}
               </p>
             )}
+            {searchParams.get('reason') === 'mfa-expired' && <p role="status" className="mb-5 rounded-xl border border-warning/30 bg-warning-surface p-3 text-sm text-warning">{t('mfa.expired')}</p>}
+            {googleReason && <p role="alert" className="mb-5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              {googleReason === 'suspended' ? t('google.suspended')
+                : googleReason === 'unverified' ? t('google.unverified')
+                  : googleReason === 'mfa-reset' ? t('google.mfaReset')
+                    : googleReason === 'session' ? t('google.session')
+                    : t('google.error')}
+            </p>}
+            <a href={googleUrl} className="mb-5 flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+              <span aria-hidden="true" className="grid size-5 place-items-center rounded-full border border-border font-semibold text-brand-green">G</span>
+              {t('login.continueWithGoogle')}
+            </a>
             <LoginForm />
           </div>
         </div>

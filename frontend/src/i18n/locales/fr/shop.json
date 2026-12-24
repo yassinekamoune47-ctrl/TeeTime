@@ -71,6 +71,9 @@
     "paymentDueHint": "Finalisez le paiement pour confirmer votre achat ({{count}} commande(s) à régler).",
     "status": {
       "PENDING": "En attente",
+      "CONFIRMED": "Confirmée",
+      "DELIVERED": "Livrée",
+      "CANCELLED": "Annulée",
       "ACCEPTED": "Acceptée",
       "REJECTED": "Rejetée"
     }
@@ -123,6 +126,7 @@
     },
     "addProduct": "Ajouter un produit",
     "productsEmpty": "Aucun produit. Ajoutez votre premier article.",
+    "retry": "Réessayer",
     "ordersEmpty": "Aucune commande pour ce filtre.",
     "filterAll": "Toutes",
     "statusFilter": "Filtrer par statut",

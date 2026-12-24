@@ -42,7 +42,7 @@ class ClubMemberController extends Controller
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $query = ClubMember::with(['membership', 'club']);
+        $query = ClubMember::with(['membership', 'club', 'creator']);
         if (! $isAdmin) $query->where('club_id', $club->id);
         elseif ($selectedClubId = $filters['clubId'] ?? null) $query->where('club_id', $selectedClubId);
         if ($search = trim((string) ($filters['search'] ?? ''))) {
@@ -71,7 +71,7 @@ class ClubMemberController extends Controller
             'membershipTypes' => Membership::with('club')
                 ->when(! $isAdmin, fn ($plans) => $plans->where('club_id', $club->id))
                 ->where('status', 'ACTIVE')
-                ->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])
+                ->whereIn('duration_months', Membership::ALLOWED_DURATIONS)
                 ->orderBy('title')->get()->map(fn (Membership $membership) => [
                     'id' => (string) $membership->id,
                     'name' => $membership->localizedTitle(),
@@ -95,11 +95,13 @@ class ClubMemberController extends Controller
         $data = $this->validated($request, $club, $this->clubs->isAdmin($user), true);
         $data['club_id'] = $club->id;
         $data['user_id'] = $data['email'] ? User::where('email', $data['email'])->value('id') : null;
+        $data['created_by'] = $user->id;
+        $data['creation_source'] = $this->clubs->isAdmin($user) ? 'ADMIN' : 'MANAGER';
 
         $member = DB::transaction(function () use ($user, $data) {
             if ($data['membership_id']) {
                 $plan = Membership::whereKey($data['membership_id'])->where('club_id', $data['club_id'])
-                    ->where('status', 'ACTIVE')->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->lockForUpdate()->firstOrFail();
+                    ->where('status', 'ACTIVE')->whereIn('duration_months', Membership::ALLOWED_DURATIONS)->lockForUpdate()->firstOrFail();
                 $data['membership_price_snapshot'] = $plan->price;
                 $data['membership_duration_months_snapshot'] = $plan->duration_months;
             }
@@ -108,7 +110,7 @@ class ClubMemberController extends Controller
             return $member;
         });
 
-        return $this->successResponse($member->load(['membership', 'club'])->toMemberDto(), 'Member created.', 201);
+        return $this->successResponse($member->load(['membership', 'club', 'creator'])->toMemberDto(), 'Member created.', 201);
     }
 
     public function show(Request $request, ClubMember $clubMember): JsonResponse
@@ -116,7 +118,7 @@ class ClubMemberController extends Controller
         if (! $this->canManage($request->user(), $clubMember)) return $this->errorResponse('Member not found.', 404);
 
         return $this->successResponse($clubMember->load([
-            'membership', 'club', 'clubSubscriptions.membership', 'clubSubscriptions.club', 'clubSubscriptions.member', 'clubSubscriptions.dueDates', 'clubSubscriptions.payments',
+            'membership', 'club', 'creator', 'clubSubscriptions.membership', 'clubSubscriptions.club', 'clubSubscriptions.member', 'clubSubscriptions.dueDates', 'clubSubscriptions.payments',
         ])->toMemberDto());
     }
 
@@ -134,7 +136,7 @@ class ClubMemberController extends Controller
             if ((string) ($data['membership_id'] ?? '') !== (string) ($clubMember->membership_id ?? '')) {
                 if ($data['membership_id']) {
                     $plan = Membership::whereKey($data['membership_id'])->where('club_id', $data['club_id'])
-                        ->where('status', 'ACTIVE')->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->lockForUpdate()->firstOrFail();
+                        ->where('status', 'ACTIVE')->whereIn('duration_months', Membership::ALLOWED_DURATIONS)->lockForUpdate()->firstOrFail();
                     $data['membership_price_snapshot'] = $plan->price;
                     $data['membership_duration_months_snapshot'] = $plan->duration_months;
                 } else {
@@ -146,7 +148,23 @@ class ClubMemberController extends Controller
             AuditEvent::record($user, 'club_member.update', $clubMember, ['clubId' => (string) $clubMember->club_id, 'fields' => array_keys($data)]);
         });
 
-        return $this->successResponse($clubMember->refresh()->load(['membership', 'club'])->toMemberDto(), 'Member updated.');
+        return $this->successResponse($clubMember->refresh()->load(['membership', 'club', 'creator'])->toMemberDto(), 'Member updated.');
+    }
+
+    public function destroy(Request $request, ClubMember $clubMember): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManage($user, $clubMember)) return $this->errorResponse('Member not found.', 404);
+
+        DB::transaction(function () use ($user, $clubMember) {
+            $clubMember->delete();
+            AuditEvent::record($user, 'club_member.delete', $clubMember, [
+                'clubId' => (string) $clubMember->club_id,
+                'deletionType' => 'soft',
+            ]);
+        });
+
+        return $this->successResponse(null, 'Member deleted.');
     }
 
     private function validated(Request $request, Club $club, bool $isAdmin, bool $creating = false, ?ClubMember $member = null): array
@@ -159,8 +177,8 @@ class ClubMemberController extends Controller
         $membershipRule = Rule::exists('memberships', 'id')->where('club_id', $club->id);
         if (! $member || (string) $request->input('membershipId') !== (string) $member->membership_id) {
             $membershipRule->where('status', 'ACTIVE')
-                // Rule::exists has no whereBetween: express the range through the query builder.
-                ->where(fn ($query) => $query->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX]));
+                // Keep legacy catalog rows unchanged while only allowing the current duration whitelist.
+                ->where(fn ($query) => $query->whereIn('duration_months', Membership::ALLOWED_DURATIONS));
         }
         $validated = $request->validate([
             'clubId' => $isAdmin ? ['required', 'integer', 'exists:clubs,id'] : [Rule::prohibitedIf(true)],

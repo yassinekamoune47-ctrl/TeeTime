@@ -17,11 +17,11 @@ export interface VariantSubmission {
 }
 
 export interface CreateOrderPayload {
-  productId: string;
-  quantity: number;
-  size?: string;
-  color?: string;
-  notes?: string;
+  items?: Array<{ productId: string; variantId?: string; quantity: number }>;
+  productId?: string;
+  quantity?: number;
+  size?: string; color?: string; notes?: string; idempotencyKey?: string;
+  deliveryFullName?: string; deliveryPhone?: string; deliveryCity?: string; deliveryAddress?: string; deliveryDetails?: string | null;
 }
 
 export const shopApi = {
@@ -37,7 +37,8 @@ export const shopApi = {
     api.get('/product-orders', { params: { status: status || undefined } }),
   getMyOrders: () => api.get('/product-orders/mine'),
   createOrder: (data: CreateOrderPayload) => api.post('/product-orders', data),
-  updateOrderStatus: (data: { id: string; status: 'ACCEPTED' | 'REJECTED' }) =>
+  updateOrderStatus: (data: { id: string; status: 'CONFIRMED' | 'DELIVERED' | 'CANCELLED' | 'ACCEPTED' | 'REJECTED' }) =>
     api.put('/product-orders/update-status', data),
+  getManagerSummary: () => api.get('/product-orders/manager-summary'),
   payOrder: (data: PayOrderPayload) => api.post('/product-orders/pay', data),
 };

@@ -13,10 +13,9 @@ export function useActivateMfa() {
 
     return useMutation({
         mutationFn: authApi.activateMfa,
-        onSuccess: () => {
-            setMfaPending(true);     // ← lets the verification page through its guard
-            toast.success(t('mfa.codeSent', 'Le code d’activation vous a été envoyé par e-mail.'));
-            navigate('/mfa-verification');
+        onSuccess: (response) => {
+            setMfaPending(true);
+            navigate('/mfa-verification?mfa=setup', { state: { setup: response.data.data } });
         },
         onError: (error) => {
             toast.error(getApiErrorMessage(error, t('notification.mfaActivationError', 'Impossible d’activer la double authentification.')));

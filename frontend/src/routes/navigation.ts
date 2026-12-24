@@ -63,15 +63,13 @@ export function navigationForRole(role?: string): NavigationItem[] {
     { key: 'nav.tournaments', to: '/manage-tournaments', icon: Trophy, page: 'tournamentsAdmin' },
     { key: 'nav.shopManagement', to: '/manage-shop', icon: ShoppingCart, feature: 'shop', page: 'users' },
     { key: 'nav.administration', to: '/admin/dashboard', icon: Building, children: [
+      { key: 'nav.dashboard', to: '/admin/dashboard', icon: LayoutDashboard, page: 'adminDashboard' },
       { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
       { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
-      { key: 'nav.membershipCatalog', to: '/admin/membership-catalog', icon: Crown, page: 'membershipCatalog' },
       { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
-    ] },
-    { key: 'nav.settings', to: '/admin/settings', icon: Settings, children: [
       { key: 'nav.users', to: '/users', icon: UserCog, page: 'users' },
-      { key: 'nav.audit', to: '/audit', icon: ScrollText, page: 'audit' },
     ] },
+    { key: 'nav.settings', to: '/admin/settings', icon: Settings, page: 'tournamentsAdmin' },
   ] satisfies NavigationItem[]).filter(item => isEnabled(item) && (!item.page || canAccessPage(item.page, role)));
   if (role === 'MANAGER') {
     const managerItems: NavigationItem[] = [
@@ -80,6 +78,7 @@ export function navigationForRole(role?: string): NavigationItem[] {
     { key: 'nav.clubSubscriptions', to: '/manager/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
     { key: 'nav.membershipCatalog', to: '/manager/membership-catalog', icon: CircleDollarSign, page: 'membershipCatalog' },
     { key: 'nav.payments', to: '/manager/payments', icon: Banknote, page: 'managerPayments' },
+    { key: 'nav.shopManagement', to: '/manager/shop', icon: ShoppingBag, feature: 'shop', page: 'managerShop' },
     { key: 'nav.managerTournaments', to: '/manager/tournaments', icon: Trophy, page: 'managerTournaments' },
     { key: 'nav.profile', to: '/profile', icon: User, page: 'profile' },
     ];
@@ -87,6 +86,30 @@ export function navigationForRole(role?: string): NavigationItem[] {
   }
   const workspace = workspaceItems.filter(item => isEnabled(item) && (!item.roles || item.roles.includes(role ?? '')) && (!item.page || canAccessPage(item.page, role)));
   return [...publicNavigation, ...workspace];
+}
+
+export function sidebarNavigationForRole(role?: string): NavigationItem[] {
+  if (role !== 'ADMIN') return navigationForRole(role);
+
+  const adminItems: NavigationItem[] = [
+    { key: 'nav.tournaments', to: '/manage-tournaments', icon: Trophy, page: 'tournamentsAdmin' },
+    { key: 'nav.shopManagement', to: '/manage-shop', icon: ShoppingCart, feature: 'shop', page: 'users' },
+    { key: 'nav.administration', to: '/admin/dashboard', icon: Building, children: [
+      { key: 'nav.dashboard', to: '/admin/dashboard', icon: LayoutDashboard, page: 'adminDashboard' },
+      { key: 'nav.members', to: '/admin/club-members', icon: Users, page: 'adminMembers' },
+      { key: 'nav.clubSubscriptions', to: '/admin/club-subscriptions', icon: Crown, page: 'clubSubscriptions' },
+      { key: 'nav.responsibles', to: '/admin/responsibles', icon: UserCog, page: 'responsibles' },
+      { key: 'nav.users', to: '/users', icon: UserCog, page: 'users' },
+    ] },
+    { key: 'nav.settings', to: '/admin/settings', icon: Settings, page: 'tournamentsAdmin' },
+  ];
+
+  return adminItems
+    .filter(item => isEnabled(item) && (!item.page || canAccessPage(item.page, role)))
+    .map(item => item.children ? {
+      ...item,
+      children: item.children.filter(child => isEnabled(child) && (!child.page || canAccessPage(child.page, role))),
+    } : item);
 }
 
 export function homeForRole(role?: string) {

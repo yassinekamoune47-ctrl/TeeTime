@@ -9,6 +9,9 @@ import type { ProductOrderStatus } from '@/features/shop/types';
 
 const statusStyles: Record<ProductOrderStatus, string> = {
   PENDING: 'bg-amber-500/10 text-amber-700',
+  CONFIRMED: 'bg-emerald-500/10 text-emerald-700',
+  DELIVERED: 'bg-sky-500/10 text-sky-700',
+  CANCELLED: 'bg-red-500/10 text-red-700',
   ACCEPTED: 'bg-emerald-500/10 text-emerald-700',
   REJECTED: 'bg-red-500/10 text-red-700',
 };

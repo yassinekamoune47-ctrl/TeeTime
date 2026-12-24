@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Pencil, Plus, Ruler, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { getApiErrorMessage } from '@/lib/apiError';
+import { Input } from '@/components/ui/input';
 import {
   useCreateProduct,
   useDeleteProduct,
@@ -32,6 +34,9 @@ type StatusFilter = 'ALL' | ProductOrderStatus;
 
 const orderStatusStyles: Record<ProductOrderStatus, string> = {
   PENDING: 'bg-amber-500/10 text-amber-700',
+  CONFIRMED: 'bg-emerald-500/10 text-emerald-700',
+  DELIVERED: 'bg-sky-500/10 text-sky-700',
+  CANCELLED: 'bg-red-500/10 text-red-700',
   ACCEPTED: 'bg-emerald-500/10 text-emerald-700',
   REJECTED: 'bg-red-500/10 text-red-700',
 };
@@ -40,17 +45,21 @@ const money = (value: number) =>
   new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 0 }).format(value);
 
 export default function ShopManagementPage() {
+  const { pathname } = useLocation();
   const { t, i18n } = useTranslation('shop');
-  const [tab, setTab] = useState<Tab>('products');
+  const [tab, setTab] = useState<Tab>(pathname.endsWith('/orders') ? 'orders' : 'products');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [productSearch, setProductSearch] = useState('');
+  const [productCategory, setProductCategory] = useState('ALL');
+  const [productState, setProductState] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [variantProduct, setVariantProduct] = useState<Product | null>(null);
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
 
-  const { data: products = [], isLoading, isError } = useManageProducts();
-  const { data: orders = [], isLoading: ordersLoading } = useProductOrders();
+  const { data: products = [], isLoading, isError, error: productsError, refetch: refetchProducts } = useManageProducts();
+  const { data: orders = [], isLoading: ordersLoading, isError: ordersError, refetch: refetchOrders } = useProductOrders();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
@@ -62,9 +71,15 @@ export default function ShopManagementPage() {
 
   const isSaving = createProduct.isPending || updateProduct.isPending;
 
+  const filteredProducts = useMemo(() => products.filter((product) =>
+    (!productSearch.trim() || product.name.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase()))
+    && (productCategory === 'ALL' || product.category === productCategory)
+    && (productState === 'ALL' || (productState === 'ACTIVE' ? product.isActive : !product.isActive))),
+  [products, productSearch, productCategory, productState]);
+
   const groupedProducts = useMemo(() => {
     const groups = new Map<string, Product[]>();
-    for (const product of products) {
+    for (const product of filteredProducts) {
       const items = groups.get(product.category) ?? [];
       items.push(product);
       groups.set(product.category, items);
@@ -79,7 +94,7 @@ export default function ShopManagementPage() {
       category,
       products: groups.get(category) ?? [],
     }));
-  }, [products]);
+  }, [filteredProducts]);
 
   const closeForm = () => {
     setFormOpen(false);
@@ -122,13 +137,13 @@ export default function ShopManagementPage() {
     });
   };
 
-  const handleOrderStatus = (id: string, status: 'ACCEPTED' | 'REJECTED') => {
+  const handleOrderStatus = (id: string, status: 'CONFIRMED' | 'DELIVERED' | 'CANCELLED') => {
     setActiveOrderId(id);
     updateStatus.mutate(
       { id, status },
       {
         onSuccess: () => {
-          toast.success(t(status === 'ACCEPTED' ? 'manage.accepted' : 'manage.rejected'));
+          toast.success(status === 'CONFIRMED' ? 'Commande confirmée' : status === 'DELIVERED' ? 'Commande marquée comme livrée' : 'Commande annulée');
         },
         onError: (err) => toast.error(getApiErrorMessage(err, t('manage.statusError'))),
         onSettled: () => setActiveOrderId(null),
@@ -159,7 +174,7 @@ export default function ShopManagementPage() {
         >
           <ShoppingBag size={15} />
           {t('manage.tabs.products')}
-          <span className="rounded-full bg-background/60 px-1.5 text-[11px]">{products.length}</span>
+          <span className="rounded-full bg-background/60 px-1.5 text-[11px]" aria-label="Nombre de produits">{isLoading || isError ? '—' : products.length}</span>
         </Button>
         <Button
           variant={tab === 'orders' ? 'secondary' : 'outline'}
@@ -168,7 +183,7 @@ export default function ShopManagementPage() {
           onClick={() => setTab('orders')}
         >
           {t('manage.tabs.orders')}
-          <span className="rounded-full bg-background/60 px-1.5 text-[11px]">{orders.length}</span>
+          <span className="rounded-full bg-background/60 px-1.5 text-[11px]" aria-label="Nombre de commandes">{ordersLoading || ordersError ? '—' : orders.length}</span>
         </Button>
 
         {tab === 'products' && (
@@ -185,6 +200,12 @@ export default function ShopManagementPage() {
         )}
       </div>
 
+      {tab === 'products' && <div className="grid gap-3 sm:grid-cols-3">
+        <Input className="mt-5" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Rechercher un produit…" aria-label="Rechercher un produit" />
+        <label className="grid gap-1 text-xs font-medium text-muted-foreground">Catégorie<select className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-foreground" value={productCategory} onChange={(event) => setProductCategory(event.target.value)}><option value="ALL">Toutes les catégories</option>{[...new Set(products.map((product) => product.category))].map((category) => <option key={category} value={category}>{t(`categories.${category}`, { defaultValue: category })}</option>)}</select></label>
+        <label className="grid gap-1 text-xs font-medium text-muted-foreground">État<select className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-foreground" value={productState} onChange={(event) => setProductState(event.target.value as typeof productState)}><option value="ALL">Tous les états</option><option value="ACTIVE">Actifs</option><option value="INACTIVE">Inactifs</option></select></label>
+      </div>}
+
       {tab === 'products' ? (
         isLoading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -193,10 +214,11 @@ export default function ShopManagementPage() {
             ))}
           </div>
         ) : isError ? (
-          <p className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-            {t('manage.error')}
-          </p>
-        ) : products.length === 0 ? (
+          <div role="alert" className="rounded-xl border border-destructive/30 bg-card p-8 text-center">
+            <p className="text-sm text-foreground">{getApiErrorMessage(productsError, t('manage.error'))}</p>
+            <Button className="mt-4" variant="outline" onClick={() => void refetchProducts()}>{t('manage.retry', { defaultValue: 'Réessayer' })}</Button>
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <p className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
             {t('manage.productsEmpty')}
           </p>
@@ -314,12 +336,16 @@ export default function ShopManagementPage() {
         )
       ) : (
         <div className="flex flex-col gap-4">
+          {ordersError && <div role="alert" className="rounded-xl border border-destructive/30 bg-card p-4 text-sm text-foreground">
+            <p>{getApiErrorMessage(ordersError, t('manage.error'))}</p>
+            <Button className="mt-3" size="sm" variant="outline" onClick={() => void refetchOrders()}>{t('manage.retry', { defaultValue: 'Réessayer' })}</Button>
+          </div>}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              {t('manage.pendingCount', { count: pendingOrders.length })}
+              {ordersError ? '—' : t('manage.pendingCount', { count: pendingOrders.length })}
             </p>
             <div className="flex flex-wrap gap-2">
-              {(['ALL', 'PENDING', 'ACCEPTED', 'REJECTED'] as StatusFilter[]).map((status) => (
+              {(['ALL', 'PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'] as StatusFilter[]).map((status) => (
                 <Button
                   key={status}
                   size="sm"
@@ -338,7 +364,7 @@ export default function ShopManagementPage() {
                 <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
               ))}
             </div>
-          ) : visibleOrders.length === 0 ? (
+          ) : ordersError ? null : visibleOrders.length === 0 ? (
             <p className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
               {t('manage.ordersEmpty')}
             </p>
@@ -358,12 +384,13 @@ export default function ShopManagementPage() {
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="title-hover font-serif text-sm font-bold text-brand-green">{order.productName}</span>
                       <span className="text-xs text-muted-foreground">
-                        {t('manage.orderNumber', { id: order.id })} · {order.playerName}
+                        {order.orderNumber ?? t('manage.orderNumber', { id: order.id })} · {order.playerName}
                         {order.playerEmail ? ` · ${order.playerEmail}` : ''}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {t('manage.quantity')} : {order.quantity} × {money(order.unitPrice)} MAD · {formatDate(order.createdAt)}
                       </span>
+                      {order.items && order.items.length > 1 && <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{order.items.map((item) => <li key={`${item.productId}-${item.size ?? ''}-${item.color ?? ''}`}>{item.productName} × {item.quantity} · {money(item.totalPrice)} MAD</li>)}</ul>}
                       {(order.size || order.color) && (
                         <span className="text-xs text-muted-foreground">
                           {order.size ? `${t('manage.size')} : ${order.size}` : ''}
@@ -384,27 +411,11 @@ export default function ShopManagementPage() {
                         <span className="font-semibold text-brand-green">{money(order.amountDue)} MAD</span>
                       </div>
 
-                      {order.status === 'PENDING' ? (
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            className="gap-1"
-                            disabled={isBusy}
-                            onClick={() => handleOrderStatus(order.id, 'ACCEPTED')}
-                          >
-                            <Check size={14} />
-                            {t('manage.accept')}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-1"
-                            disabled={isBusy}
-                            onClick={() => handleOrderStatus(order.id, 'REJECTED')}
-                          >
-                            <X size={14} />
-                            {t('manage.reject')}
-                          </Button>
+                      {order.status === 'PENDING' || order.status === 'CONFIRMED' ? (
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {order.status === 'PENDING' && <Button size="sm" className="gap-1" disabled={isBusy} onClick={() => handleOrderStatus(order.id, 'CONFIRMED')}><Check size={14} />Confirmer</Button>}
+                          {order.status === 'CONFIRMED' && <Button size="sm" className="gap-1" disabled={isBusy} onClick={() => handleOrderStatus(order.id, 'DELIVERED')}>Marquer livrée</Button>}
+                          <Button size="sm" variant="outline" className="gap-1" disabled={isBusy} onClick={() => handleOrderStatus(order.id, 'CANCELLED')}><X size={14} />Annuler</Button>
                         </div>
                       ) : (
                         <span

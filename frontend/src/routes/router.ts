@@ -19,10 +19,6 @@ function LegacyPlayersRedirect() {
   return createElement(Navigate, { replace: true, to: params.get('tab') === 'guests' ? '/users?tab=guests' : '/users?role=players' });
 }
 
-function LegacyPlatformDashboardRedirect() {
-  return createElement(Navigate, { replace: true, to: '/admin/dashboard' });
-}
-
 function featureRoute(feature: Feature, route: RouteObject): RouteObject[] {
   if (featureFlags[feature]) return [route];
   unavailable.push({ path: route.path, Component: PageUnavailable });
@@ -56,7 +52,10 @@ const configuredRoutes: RouteObject[] = [
       ...featureRoute('campus', { path: 'campus/:packageId', ...L.campusDetail }),
       ...featureRoute('shop', { path: 'shop', ...L.shop }),
       ...featureRoute('shop', { path: 'shop/:productId', ...L.shopDetail }),
+      ...featureRoute('shop', { path: 'cart', ...L.cart }),
       { path: 'login', ...L.login },
+      { path: 'auth/callback', ...L.authCallback },
+      { path: 'complete-google-profile', ...L.googleProfile },
       { path: 'mfa-verification', ...L.mfaVerification },
       { path: 'register', ...L.register },
       { path: 'forgot-password', ...L.forgotPassword },
@@ -81,6 +80,10 @@ const configuredRoutes: RouteObject[] = [
               { Component: guardPage('managerPayments'), children: [{ path: 'manager/payments', ...L.clubPayments }] },
               { Component: guardPage('clubSubscriptions'), children: [{ path: 'manager/club-subscriptions', ...L.clubSubscriptions }] },
               { Component: guardPage('membershipCatalog'), children: [{ path: 'manager/membership-catalog', ...L.membershipCatalog }] },
+              { Component: guardPage('managerShop'), children: [
+                { path: 'manager/shop', ...L.managerShop },
+                { path: 'manager/shop/orders', ...L.managerShop },
+              ] },
             ],
           },
         ],
@@ -92,6 +95,7 @@ const configuredRoutes: RouteObject[] = [
       {
         Component: AppLayout,
         children: [
+          ...featureRoute('shop', { path: 'checkout', ...L.checkout }),
           ...featureRoute('notifications', { path: 'notifications', ...L.notifications }),
           { Component: guardPage('adminDashboard'), children: [{ path: 'admin/dashboard', ...L.adminDashboard }] },
           { Component: guardPage('responsibles'), children: [{ path: 'admin/responsibles', ...L.responsibles }] },

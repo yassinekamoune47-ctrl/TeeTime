@@ -26,6 +26,8 @@ class ApiIntegrationTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        Membership::where('title', 'Cotisation Individuelle')->update(['duration_months' => 12]);
+        Membership::where('title', 'Cotisation Couple')->update(['duration_months' => 24]);
     }
 
     /**
@@ -207,13 +209,13 @@ class ApiIntegrationTest extends TestCase
                 'size' => 50,
             ]);
 
-        $response->assertStatus(200)->assertJsonCount(4, 'data');
+        $response->assertStatus(200)->assertJsonCount(2, 'data');
 
         $data = collect($response->json('data'));
 
         $this->assertSame(['Royal Golf Anfa Mohammedia'], $data->pluck('club.name')->unique()->values()->all());
         $this->assertSame(
-            [1600.0, 3500.0, 10750.0, 13810.0],
+            [10750.0, 13810.0],
             $data->pluck('price')->map(fn ($price) => (float) $price)->sort()->values()->all(),
         );
     }
@@ -234,7 +236,7 @@ class ApiIntegrationTest extends TestCase
         $this->assertNotNull($individual);
         $this->assertSame('Royal Golf Anfa Mohammedia', $individual['club']['name']);
         $this->assertSame('Federal licence included', $individual['benefits'][0]);
-        $this->assertTrue($data->pluck('title')->contains('Student Membership (18-25)'));
+        $this->assertFalse($data->pluck('title')->contains('Student Membership (18-25)'));
     }
 
     public function test_memberships_search_stays_french_for_french_locale(): void
@@ -264,7 +266,7 @@ class ApiIntegrationTest extends TestCase
                 'clubName' => 'Anfa',
             ]);
 
-        $response->assertStatus(200)->assertJsonCount(4, 'data');
+        $response->assertStatus(200)->assertJsonCount(2, 'data');
 
         $this->assertSame('Individual Membership', $response->json('data.0.title'));
     }
@@ -294,7 +296,7 @@ class ApiIntegrationTest extends TestCase
         $this->assertSame([10750.0, 13810.0], $prices(['price' => 10750]));
 
         // Lower targets match the cheaper plans only.
-        $this->assertSame([1600.0], $prices(['price' => 2000]));
+        $this->assertSame([], $prices(['price' => 2000]));
 
         // Prices too far from the target return no results.
         $this->assertSame([], $prices(['price' => 6000]));
@@ -356,8 +358,8 @@ class ApiIntegrationTest extends TestCase
         $plans = Membership::query()->orderBy('id')->take(2)->get();
 
         $this->assertCount(2, $plans);
-        $plans[0]->update(['duration_months' => 1]);
-        $plans[1]->update(['duration_months' => 3]);
+        $plans[0]->update(['duration_months' => 12]);
+        $plans[1]->update(['duration_months' => 24]);
 
         foreach ($plans as $plan) {
             $this->actingAs($player)->postJson('/api/memberships-requests/request', [
@@ -392,8 +394,8 @@ class ApiIntegrationTest extends TestCase
         $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $player = User::where('email', 'player@teepal.com')->firstOrFail();
         $plans = Membership::query()->orderBy('id')->take(2)->get();
-        $plans[0]->update(['duration_months' => 1]);
-        $plans[1]->update(['duration_months' => 3]);
+        $plans[0]->update(['duration_months' => 12]);
+        $plans[1]->update(['duration_months' => 24]);
 
         $first = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
             'membershipId' => (string) $plans[0]->id,
@@ -455,11 +457,10 @@ class ApiIntegrationTest extends TestCase
             'club_id' => $clubId,
             'title' => 'Test Own Club Plan',
             'price' => 1000,
-            'duration_months' => 1,
+            'duration_months' => 24,
             'status' => 'ACTIVE',
         ]);
         $otherPlan = Membership::where('club_id', '!=', $clubId)->firstOrFail();
-        $otherPlan->update(['duration_months' => 3]);
 
         $ownRequest = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
             'membershipId' => (string) $ownPlan->id,
@@ -509,21 +510,21 @@ class ApiIntegrationTest extends TestCase
             ->count());
     }
 
-    public function test_admin_manages_five_formula_durations_and_paid_request_activation_uses_snapshots(): void
+    public function test_club_manager_manages_formula_durations_and_paid_request_activation_uses_snapshots(): void
     {
         $admin = User::where('email', 'admin@teepal.com')->firstOrFail();
         $player = User::where('email', 'player@teepal.com')->firstOrFail();
+        $formulaManager = User::factory()->create(['role' => User::ROLE_MANAGER, 'status' => 'ACTIVE']);
         $club = Club::create([
             'name' => 'Formula Test Club', 'city' => 'Rabat', 'address' => 'Rabat',
-            'owner_id' => $admin->id, 'status' => 'ACTIVE',
+            'owner_id' => $formulaManager->id, 'status' => 'ACTIVE',
         ]);
-        $durations = [1, 3, 6, 12, 24];
-        $prices = [101, 303, 606, 1212, 2424];
+        $durations = [12, 24];
+        $prices = [1212, 2424];
         $plans = [];
 
         foreach ($durations as $index => $months) {
-            $plans[] = $this->actingAs($admin)->postJson('/api/memberships/add', [
-                'clubId' => $club->id,
+            $plans[] = $this->actingAs($formulaManager)->postJson('/api/memberships/add', [
                 'title' => "Formule {$months} mois",
                 'description' => 'Tarif configuré dans le catalogue.',
                 'durationMonths' => $months,
@@ -535,26 +536,30 @@ class ApiIntegrationTest extends TestCase
             ->postJson('/api/memberships/add', ['clubId' => $club->id, 'title' => 'Non autorisé', 'price' => 1, 'durationMonths' => 1])
             ->assertForbidden();
 
+        $this->actingAs($admin)->postJson('/api/memberships/add', [
+            'clubId' => $club->id, 'title' => 'Admin interdit', 'price' => 1, 'durationMonths' => 24,
+        ])->assertForbidden();
         $inactive = Membership::findOrFail($plans[0]);
-        $this->actingAs($admin)->patchJson('/api/memberships/update', [
+        $this->actingAs($formulaManager)->patchJson('/api/memberships/update', [
             'id' => $inactive->id, 'status' => 'SUSPENDED',
         ])->assertOk();
         $available = $this->actingAs($player)->postJson('/api/memberships/all', [
             'formulasOnly' => true, 'page' => 0, 'size' => 100,
         ])->assertOk()->json('data');
-        $this->assertCount(4, $available);
+        $this->assertCount(3, $available);
+        $this->assertContains(24, array_column($available, 'durationMonths'));
 
-        $selected = Membership::findOrFail($plans[4]);
+        $selected = Membership::findOrFail($plans[1]);
         $requestId = $this->actingAs($player)->postJson('/api/memberships-requests/request', [
             'membershipId' => $selected->id,
         ])->assertCreated()->assertJsonPath('data.durationMonths', 24)
-            ->assertJsonPath('data.price', $prices[4])
+            ->assertJsonPath('data.price', $prices[1])
             ->assertJsonPath('data.paymentStatus', 'UNPAID')
             ->assertJsonPath('data.startDate', null)
             ->json('data.id');
         $this->assertDatabaseHas('membership_requests', [
             'id' => $requestId, 'user_id' => $player->id, 'membership_id' => $selected->id,
-            'price_snapshot' => $prices[4], 'duration_months' => 24,
+            'price_snapshot' => $prices[1], 'duration_months' => 24,
         ]);
 
         $this->actingAs($admin)->postJson('/api/memberships-requests/accept?requestId='.$requestId)->assertUnprocessable();

@@ -6,6 +6,7 @@ export const pageRoles = {
   members: ['MANAGER'],
   managerDashboard: ['MANAGER'],
   managerPayments: ['MANAGER'],
+  managerShop: ['MANAGER'],
   managerTournaments: ['MANAGER'],
   adminMembers: ['ADMIN'],
   clubSubscriptions: ['ADMIN', 'MANAGER'],

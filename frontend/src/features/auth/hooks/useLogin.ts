@@ -35,7 +35,7 @@ export function useLogin() {
             // MFA response has availableMethods, NOT success
             if (response.availableMethods) {
                 setMfaPending(true);
-                navigate('/mfa-verification');
+                navigate('/mfa-verification?mfa=required');
                 return;
             }
 

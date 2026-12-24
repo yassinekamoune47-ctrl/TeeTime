@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
 import type {ManagerListProps} from "@/features/manager/types.ts";
@@ -19,8 +19,6 @@ export default function AssignManagerDialog({isDesktop, assignOpen, setAssignOpe
     const availableManagers = managers.filter(manager => !manager.clubId || manager.clubId === selectedClub?.id);
 
     const [selectedManagerId, setSelectedManagerId] = useState<string | null>(selectedClub?.ownerId || null);
-
-    useEffect(() => setSelectedManagerId(selectedClub?.ownerId ?? null), [selectedClub?.id, selectedClub?.ownerId, assignOpen]);
 
     const handleAssignManager = () => {
         reassignManager.mutate(

@@ -148,7 +148,7 @@ class ClubSubscriptionController extends Controller
         $clubId = $this->clubs->isAdmin($user) ? $filters['clubId'] : $managerClub->id;
 
         $items = Membership::query()->where('club_id', $clubId)->where('status', 'ACTIVE')
-            ->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->orderBy('duration_months')->get()
+            ->whereIn('duration_months', Membership::ALLOWED_DURATIONS)->orderBy('duration_months')->get()
             ->map(fn (Membership $membership) => $membership->toMembershipDto())->values();
 
         return $this->successResponse($items->all());
@@ -176,7 +176,7 @@ class ClubSubscriptionController extends Controller
         }
 
         $membership = Membership::query()->whereKey($data['membershipId'])->where('club_id', $member->club_id)
-            ->where('status', 'ACTIVE')->whereBetween('duration_months', [Membership::DURATION_MIN, Membership::DURATION_MAX])->first();
+            ->where('status', 'ACTIVE')->whereIn('duration_months', Membership::ALLOWED_DURATIONS)->first();
         if (! $membership) {
             return $this->errorResponse('The selected formula is not active for this club.', 422);
         }
@@ -270,6 +270,31 @@ class ClubSubscriptionController extends Controller
         });
 
         return $this->successResponse($subscription->refresh()->load(['member', 'club', 'dueDates', 'revisions.changedBy'])->toClubSubscriptionDto(), 'Subscription updated.');
+    }
+
+    public function destroy(Request $request, string $clubSubscription): JsonResponse
+    {
+        $user = $request->user();
+        $subscription = $this->accessibleQuery($user)->find($clubSubscription);
+        if (! $subscription) {
+            return $this->errorResponse('Subscription not found.', 404);
+        }
+
+        return DB::transaction(function () use ($subscription, $user) {
+            $locked = $this->accessibleQuery($user)->lockForUpdate()->find($subscription->id);
+            if (! $locked) {
+                return $this->errorResponse('Subscription not found.', 404);
+            }
+            if ($locked->payments()->exists() || $locked->revisions()->exists()) {
+                return $this->errorResponse('Cet abonnement possède des paiements ou un historique de modifications et ne peut pas être supprimé.', 409);
+            }
+
+            AuditEvent::record($user, 'club_subscription.delete', $locked, ['clubId' => (string) $locked->club_id]);
+            $locked->dueDates()->delete();
+            $locked->delete();
+
+            return $this->successResponse(null, 'Subscription deleted.');
+        });
     }
 
     private function validated(Request $request, bool $updating = false): array

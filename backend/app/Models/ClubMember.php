@@ -5,13 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ClubMember extends Model
 {
+    use SoftDeletes;
+
     public const STATUSES = ['ACTIF', 'EN_ATTENTE_PAIEMENT', 'EXPIRE', 'SUSPENDU'];
 
     protected $fillable = [
-        'club_id', 'user_id', 'membership_id', 'membership_price_snapshot', 'membership_duration_months_snapshot',
+        'club_id', 'user_id', 'created_by', 'creation_source', 'membership_id', 'membership_price_snapshot', 'membership_duration_months_snapshot',
         'last_name', 'first_name', 'gender', 'cin_number', 'birth_date', 'phone', 'email', 'address', 'status',
         'cin_front_path', 'cin_back_path', 'emergency_contact_name', 'emergency_contact_phone',
     ];
@@ -36,6 +39,11 @@ class ClubMember extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function membership(): BelongsTo
@@ -71,6 +79,9 @@ class ClubMember extends Model
             'membershipPrice' => $this->membership_price_snapshot !== null ? (float) $this->membership_price_snapshot : ($this->membership ? (float) $this->membership->price : null),
             'membershipDurationMonths' => $this->membership_duration_months_snapshot ?? $this->membership?->duration_months,
             'createdAt' => $this->created_at?->toISOString(),
+            'createdBy' => $this->creator?->name,
+            'createdById' => $this->created_by ? (string) $this->created_by : null,
+            'creationSource' => $this->creation_source,
             'clubId' => (string) $this->club_id,
             'clubName' => $this->club?->localizedName(),
             'history' => $includeHistory ? $this->historyDto() : [],

@@ -40,6 +40,7 @@ class SendPasswordRecoveryCode implements ShouldQueue, ShouldBeEncrypted
             try {
                 Mail::mailer($mailer)->to($recipient)->locale($this->language)->send(new PasswordRecoveryCode($code));
             } catch (Throwable $error) {
+                $recovery->invalidate($recipient);
                 SafeErrors::report($error);
                 // Keep provider diagnostics out of the failed job payload.
                 throw new RuntimeException('Password recovery email delivery failed.');

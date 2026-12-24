@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\LeCercleService;
+use App\Services\ClubScopeService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class ProductController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Product::with('variants')->where('is_active', true)->latest();
+        $query = Product::with(['variants', 'club'])->where('is_active', true)->latest();
 
         if ($request->filled('category')) {
             $query->where('category', $request->input('category'));
@@ -41,30 +42,40 @@ class ProductController extends Controller
         return $this->successResponse($products, 'Products retrieved successfully');
     }
 
-    public function manage(): JsonResponse
+    public function manage(Request $request, ClubScopeService $scope): JsonResponse
     {
-        $products = Product::with('variants')->latest()->get()->map(fn (Product $product) => $product->toDto())->values()->all();
+        abort_unless($scope->isAdmin($request->user()) || $scope->isManager($request->user()), 403);
+        $query = Product::with(['variants', 'club'])->latest();
+        $club = $scope->managedClub($request->user());
+        abort_unless($scope->isAdmin($request->user()) || $club !== null, 403, 'Aucun club n’est affecté à ce compte.');
+        if ($club) $query->where('club_id', $club->id);
+        $products = $query->get()->map(fn (Product $product) => $product->toDto())->values()->all();
 
         return $this->successResponse($products, 'Products retrieved successfully');
     }
 
     public function show(int $id): JsonResponse
     {
-        $product = Product::with('variants')->where('is_active', true)->findOrFail($id);
+        $product = Product::with(['variants', 'club'])->where('is_active', true)->findOrFail($id);
 
         return $this->successResponse($product->toDto());
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, ClubScopeService $scope): JsonResponse
     {
-        abort_unless($this->isAdmin($request), 403);
+        abort_unless($scope->isAdmin($request->user()) || $scope->isManager($request->user()), 403);
         $validated = $this->validateProduct($request);
+        $club = $scope->managedClub($request->user());
+        abort_unless($scope->isAdmin($request->user()) || $club !== null, 403, 'Aucun club n’est affecté à ce compte.');
+        if ($scope->isAdmin($request->user()) && $request->filled('clubId')) $club = \App\Models\Club::findOrFail($request->input('clubId'));
 
         $attributes = [
             'name' => $validated['name'],
+            'club_id' => $club?->id,
             'description' => $validated['description'] ?? null,
             'category' => $validated['category'] ?? 'ACCESSORIES',
             'price' => $validated['price'] ?? null,
+            'stock' => (int) ($validated['stock'] ?? 0),
             'image_url' => $this->storeImage($request),
             'is_active' => $request->boolean('isActive', true),
         ];
@@ -77,13 +88,14 @@ class ProductController extends Controller
             return $product;
         }, 3);
 
-        return $this->successResponse($product->load('variants')->toDto(), 'Product created successfully', 201);
+        return $this->successResponse($product->load(['variants', 'club'])->toDto(), 'Product created successfully', 201);
     }
 
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id, ClubScopeService $scope): JsonResponse
     {
-        abort_unless($this->isAdmin($request), 403);
-        Product::findOrFail($id);
+        abort_unless($scope->isAdmin($request->user()) || $scope->isManager($request->user()), 403);
+        $existingProduct = Product::findOrFail($id);
+        $scope->assertClubAccessible($request->user(), $existingProduct->club_id);
         $validated = $this->validateProduct($request, true);
 
         $data = [
@@ -95,6 +107,7 @@ class ProductController extends Controller
         if (array_key_exists('price', $validated)) {
             $data['price'] = $validated['price'];
         }
+        if (array_key_exists('stock', $validated)) $data['stock'] = (int) $validated['stock'];
 
         $image = $this->storeImage($request);
         if ($image !== null) {
@@ -124,13 +137,14 @@ class ProductController extends Controller
         return $this->successResponse($product->fresh()->load('variants')->toDto(), 'Product updated successfully');
     }
 
-    public function updateVariants(Request $request, string $id): JsonResponse
+    public function updateVariants(Request $request, string $id, ClubScopeService $scope): JsonResponse
     {
-        if (! $this->isAdmin($request)) {
+        if (! $scope->isAdmin($request->user()) && ! $scope->isManager($request->user())) {
             return $this->errorResponse('Unauthorized', 403);
         }
 
         $product = Product::findOrFail($id);
+        $scope->assertClubAccessible($request->user(), $product->club_id);
 
         $validated = $request->validate([
             'variants' => 'present|array',
@@ -179,7 +193,8 @@ class ProductController extends Controller
             }
 
             $removedIds = $existing->pluck('id')->diff($keptIds);
-            if (DB::table('product_orders')->whereIn('product_variant_id', $removedIds)->exists()) {
+            if (DB::table('product_orders')->whereIn('product_variant_id', $removedIds)->exists()
+                || DB::table('product_order_items')->whereIn('product_variant_id', $removedIds)->exists()) {
                 abort(409, 'Une variante retirée est liée à des commandes conservées.');
             }
             $product->variants()->whereIn('id', $removedIds)->delete();
@@ -191,15 +206,18 @@ class ProductController extends Controller
         );
     }
 
-    public function destroy(Request $request, string $id): JsonResponse
+    public function destroy(Request $request, string $id, ClubScopeService $scope): JsonResponse
     {
-        abort_unless($this->isAdmin($request) && $request->user()->status === 'ACTIVE', 403);
+        abort_unless(($scope->isAdmin($request->user()) || $scope->isManager($request->user())) && $request->user()->status === 'ACTIVE', 403);
+        $scope->assertClubAccessible($request->user(), Product::findOrFail($id)->club_id);
 
         DB::transaction(function () use ($id) {
             $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
             $variantIds = $product->variants()->lockForUpdate()->pluck('id');
             if (DB::table('product_orders')->where('product_id', $id)->exists()
-                || DB::table('product_orders')->whereIn('product_variant_id', $variantIds)->exists()) {
+                || DB::table('product_orders')->whereIn('product_variant_id', $variantIds)->exists()
+                || DB::table('product_order_items')->where('product_id', $id)->exists()
+                || DB::table('product_order_items')->whereIn('product_variant_id', $variantIds)->exists()) {
                 abort(409, 'Ce produit est lié à des commandes conservées. Sa suppression est bloquée.');
             }
             $product->delete();
@@ -217,6 +235,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'category' => 'nullable|string|max:50',
             'price' => $partial ? 'sometimes|nullable|numeric|min:0' : 'nullable|numeric|min:0',
+            'stock' => $partial ? 'sometimes|integer|min:0' : 'nullable|integer|min:0',
             'image' => 'nullable|image|max:5120',
             'imageUrl' => 'nullable|string|max:2048',
         ]);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Search, ShoppingBag, Sparkles, Tag } from 'lucide-react';
+import { Search, ShoppingBag, ShoppingCart, Sparkles, Tag } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { useProducts } from '../hooks/useShop';
 import { PRODUCT_CATEGORIES, type Product } from '../types';
 import OrderDialog from '../components/OrderDialog';
 import ProductHoverImage from '../components/ProductHoverImage';
+import { useCartStore } from '@/store/cart.store';
 
 const money = (value: number) =>
   new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 0 }).format(value);
@@ -30,6 +31,7 @@ export default function ShopPage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<string>('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const cartCount = useCartStore((state) => state.items.reduce((sum, item) => sum + item.quantity, 0));
   const deferredSearch = useDebouncedSearch(search);
 
   // Hydrate the auth store so an existing session is recognised before ordering
@@ -47,6 +49,7 @@ export default function ShopPage() {
         <section className="relative overflow-hidden bg-secondary px-4 py-14 text-white sm:px-6 sm:py-18"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(203,164,79,0.3),transparent_40%)]" /><div className="relative mx-auto max-w-7xl space-y-3"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-highlight"><Sparkles size={15} /> Teepal Collection</div><h1 className="hero-title">{t('page.title')}</h1><p className="max-w-2xl text-sm text-on-forest-muted sm:text-base">{t('page.subtitle')}</p></div></section>
 
         <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mb-5 flex justify-end"><Link to="/cart" className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-brand-green hover:border-primary/50"><ShoppingCart size={16}/>Panier{cartCount ? ` · ${cartCount}` : ''}</Link></div>
 
         <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-panel sm:p-5">
           <div className="relative max-w-xl">
@@ -106,6 +109,10 @@ export default function ShopPage() {
                   <span className="text-[11px] font-medium uppercase tracking-widest text-primary">
                     {t(`categories.${product.category}`, { defaultValue: product.category })}
                   </span>
+                  {product.clubName && <span className="text-xs font-medium text-muted-foreground">{product.clubName}</span>}
+                  <span className={`text-xs ${(product.availableStock ?? product.stock ?? 0) > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>
+                    {(product.availableStock ?? product.stock ?? 0) > 0 ? `Disponible · ${product.availableStock ?? product.stock} en stock` : 'Rupture de stock'}
+                  </span>
                   <Link
                     to={`/shop/${product.id}`}
                     className="title-hover line-clamp-2 font-serif text-base font-bold text-brand-green hover:text-primary"
@@ -128,7 +135,7 @@ export default function ShopPage() {
                     <Button
                       size="sm"
                       className="gap-1"
-                      disabled={product.price === null}
+                      disabled={product.price === null || (product.availableStock ?? product.stock ?? 0) < 1}
                       onClick={() => setSelectedProduct(product)}
                     >
                       <ShoppingBag size={14} />

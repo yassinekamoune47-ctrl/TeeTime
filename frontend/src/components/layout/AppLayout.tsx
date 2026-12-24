@@ -5,7 +5,7 @@ import Sidebar, { type NavItem } from './Sidebar';
 import BottomNav from './BottomNav';
 import { AnimatedOutlet, ScrollToTop } from './RouteTransition';
 import { ChevronRight } from 'lucide-react';
-import { navigationForRole } from '@/routes/navigation';
+import { sidebarNavigationForRole } from '@/routes/navigation';
 import { featureFlags } from '@/routes/feature-flags';
 import { canAccessPage } from '@/routes/page-access';
 import NotificationDropdown from '@/features/notifications/components/NotificationDropdown';
@@ -17,7 +17,7 @@ export default function AppLayout() {
   const user = useAuthStore((s) => s.user);
   const { t } = useTranslation('app');
   const { pathname } = useLocation();
-  const items = navigationForRole(role);
+  const items = sidebarNavigationForRole(role);
   const canOpenProfile = canAccessPage('profile', role);
   const isAdminWorkspace = role === 'ADMIN';
   const isManagerWorkspace = role === 'MANAGER';
@@ -65,7 +65,7 @@ export default function AppLayout() {
         </header>
 
         <main className="mx-auto min-w-0 max-w-[1600px] p-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
-          <AnimatedOutlet routeOrder={items.map(item => item.to)} />
+          <AnimatedOutlet routeOrder={items.flatMap(item => [item.to, ...(item.children?.map(child => child.to) ?? [])])} />
         </main>
       </div>
 
@@ -75,7 +75,8 @@ export default function AppLayout() {
 }
 
 function getCurrentPageKey(pathname: string, items: NavItem[]): string {
+  if (pathname === '/admin/dashboard') return 'dashboard';
   if (pathname === '/notifications') return 'notifications';
-  const match = items.find(item => pathname.toLowerCase().replace(/\/+$/, '') === item.to || pathname.toLowerCase().startsWith(item.to + '/'));
+  const match = items.flatMap(item => [item, ...(item.children ?? [])]).find(item => pathname.toLowerCase().replace(/\/+$/, '') === item.to || pathname.toLowerCase().startsWith(item.to + '/'));
   return match ? match.key.replace('nav.', '') : 'tournaments';
 }

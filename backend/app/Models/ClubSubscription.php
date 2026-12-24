@@ -28,7 +28,7 @@ class ClubSubscription extends Model
 
     public function member(): BelongsTo
     {
-        return $this->belongsTo(ClubMember::class, 'club_member_id');
+        return $this->belongsTo(ClubMember::class, 'club_member_id')->withTrashed();
     }
 
     public function club(): BelongsTo
